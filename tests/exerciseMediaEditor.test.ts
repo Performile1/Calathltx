@@ -119,9 +119,10 @@ test('editor preserves rejected drafts, saves with revision checks, resets and h
     assert.equal(input().value, '');
     await change('https://example.com/broken.png');
     await act(async () => {
-      host
-        .querySelector('img[src="https://example.com/broken.png"]')!
-        .dispatchEvent(new window.Event('error'));
+      for (const image of host.querySelectorAll(
+        'img[src="https://example.com/broken.png"]'
+      ))
+        image.dispatchEvent(new window.Event('error'));
     });
     assert.equal(
       host.querySelector('img[src="https://example.com/broken.png"]'),

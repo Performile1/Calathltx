@@ -19,7 +19,7 @@ export function AdminExercises({
 }) {
   const { locale, t } = useI18n();
   const copy = exerciseCmsCopy(locale);
-  const { records, loading, error } = useExerciseMedia();
+  const { records, loading, error, retry } = useExerciseMedia();
   const { settings } = useCommunity();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -59,6 +59,33 @@ export function AdminExercises({
       {error && (
         <p role="alert" className="experience-card">
           {copy.unavailable}
+          <span className="block text-xs">
+            {error === 'permission-denied'
+              ? locale === 'sv'
+                ? 'Firestore nekade läsåtkomst. Kontrollera att reglerna är publicerade till rätt namngiven databas.'
+                : 'Firestore denied read access. Check that the rules are deployed to the correct named database.'
+              : locale === 'sv'
+                ? 'Kontrollera nätverksanslutningen och Firebase-konfigurationen.'
+                : 'Check the network connection and Firebase configuration.'}
+          </span>
+          <a
+            className="block underline"
+            href="https://github.com/Performile1/Calathltx/blob/main/docs/exercise-cms.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {locale === 'sv'
+              ? 'Aktiveringsinstruktioner för Firebase'
+              : 'Firebase activation instructions'}
+          </a>
+          <button
+            type="button"
+            className="experience-button secondary"
+            disabled={dirty}
+            onClick={retry}
+          >
+            {locale === 'sv' ? 'Försök ansluta igen' : 'Retry connection'}
+          </button>
         </p>
       )}
       <button
@@ -88,6 +115,10 @@ export function AdminExercises({
         <p className="my-3 text-sm">{copy.referenceHelp}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {[
+            'side-plank',
+            'burpees',
+            'glute-bridge',
+            'reverse-lunge',
             'push-core',
             'lower-body',
             'core-mobility',
@@ -173,7 +204,7 @@ export function AdminExercises({
             </button>
           ))}
         </div>
-        {!loading && (
+        {(!loading || dirty) && (
           <ExerciseMediaEditor
             key={selected.id}
             exerciseId={selected.id}

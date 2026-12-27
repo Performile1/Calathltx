@@ -1,3 +1,5 @@
+import { CroppedImage } from './CroppedImage';
+import type { ImageCrop } from '../utils/imageCrop';
 import { useState } from 'react';
 import { isMediaUrl, type ExerciseMedia } from '../utils/exerciseMedia';
 import { ArrowRight, Pause, RotateCw } from 'lucide-react';
@@ -117,6 +119,7 @@ export function ExerciseIllustration({
                 exerciseId={exerciseId}
                 onImageError={onImageError}
                 endpoint={endpoint}
+                crop={endpoint === 0 ? media?.startCrop : media?.endCrop}
                 url={endpoint === 0 ? media?.startImageUrl : media?.endImageUrl}
               />
               <span
@@ -168,11 +171,13 @@ function ExercisePoseImage({
   exerciseId,
   endpoint,
   url,
+  crop,
   onImageError,
 }: {
   exerciseId: string;
   endpoint: 0 | 1;
   url?: string;
+  crop?: ImageCrop;
   onImageError?: (url: string) => void;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
@@ -184,13 +189,10 @@ function ExercisePoseImage({
     (candidate) => candidate && !failed.includes(candidate)
   );
   return src ? (
-    <img
+    <CroppedImage
+      key={src}
       src={src}
-      alt=""
-      width={320}
-      height={220}
-      loading="lazy"
-      className="h-full w-full object-contain"
+      crop={src === url ? crop : undefined}
       onError={() => {
         setFailed((previous) => [...previous, src]);
         onImageError?.(src);

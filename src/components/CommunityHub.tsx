@@ -1,3 +1,4 @@
+import { SponsorBanners } from './SponsorBanners';
 import { winner } from '../../functions/domain.js';
 import { useEffect, useState } from 'react';
 import { useCommunity } from '../context/CommunityContext';
@@ -334,24 +335,7 @@ export function CommunityHub({ onSignIn }: { onSignIn: () => void }) {
             </article>
           );
         })}
-        {settings.sponsors
-          .filter((s) => s.enabled && s.startsAt <= today && s.endsAt >= today)
-          .map((s) => (
-            <aside key={s.id} className="experience-card">
-              <p className="text-xs uppercase tracking-widest">
-                Paid sponsorship · {s.name}
-              </p>
-              <p className="my-2">{s.message}</p>
-              <a
-                className="font-bold underline"
-                href={s.url}
-                target="_blank"
-                rel="sponsored noopener noreferrer"
-              >
-                Visit sponsor
-              </a>
-            </aside>
-          ))}
+        <SponsorBanners placement="community" />
         <p role="status">{notice}</p>
       </div>
     </section>

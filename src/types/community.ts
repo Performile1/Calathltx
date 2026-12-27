@@ -1,4 +1,7 @@
+import type { SponsorPlacement } from '../utils/sponsorPlacement';
+
 export interface Sponsor {
+  placement?: SponsorPlacement;
   id: string;
   name: string;
   message: string;

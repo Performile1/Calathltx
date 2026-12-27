@@ -59,11 +59,22 @@ export function validateSettings(input) {
         const startsAt = date(s.startsAt),
           endsAt = date(s.endsAt);
         if (endsAt < startsAt) throw new Error('Sponsor end precedes start');
+        if (
+          s.placement !== undefined &&
+          ![
+            'community',
+            'after-hero',
+            'before-exercises',
+            'before-membership',
+          ].includes(s.placement)
+        )
+          throw new Error('Invalid sponsor placement');
         return {
           id: text(s.id, 80),
           name: text(s.name, 100),
           message: text(s.message, 300),
           url: httpsUrl(s.url),
+          ...(s.placement === undefined ? {} : { placement: s.placement }),
           startsAt,
           endsAt,
           enabled: s.enabled === true,
