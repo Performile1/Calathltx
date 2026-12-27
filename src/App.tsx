@@ -1,3 +1,4 @@
+import { MemberOnly } from './components/MemberOnly';
 import { WorkoutCalendar } from './components/WorkoutCalendar';
 import { hasVerifiedAdminAccess } from './firebase';
 import { PublicShowcase } from './components/PublicShowcase';
@@ -481,6 +482,10 @@ export default function App() {
   }
 
   function handleStartDay(day: ScheduledDay) {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
     setActiveDayIndex(day.dayIndex);
     scrollToId('timer');
   }
@@ -1131,16 +1136,18 @@ export default function App() {
             theme={theme}
             user={user}
             onToggleTheme={handleToggleTheme}
-            onPrimaryAction={() => scrollToId('timer')}
+            onPrimaryAction={() => user ? scrollToId('timer') : setAuthModalOpen(true)}
             onOpenAuth={() => setAuthModalOpen(true)}
             onOpenAdmin={() => setAdminOpen(true)}
             onOpenAppMode={() => switchViewMode('app')}
           />
 
-          <DailyReminderBanner
-            reminder={reminder}
-            onStartWorkout={() => scrollToId('timer')}
-          />
+          <MemberOnly signedIn={Boolean(user)}>
+            <DailyReminderBanner
+              reminder={reminder}
+              onStartWorkout={() => scrollToId('workout-calendar')}
+            />
+          </MemberOnly>
 
           {user?.status === 'suspended' && (
             <div className="border-b border-[var(--accent-warning)]/40 bg-[var(--accent-warning)]/12">
@@ -1222,14 +1229,15 @@ export default function App() {
               onStartDay={handleStartDay}
             />
 
-            <WorkoutTimer
-              startRequest={startRequest}
-              activeDay={activeDay}
-              progressionPhase={profile.progressionPhase}
-              bodyWeightKg={profile.weightKg}
-              onLogWorkout={handleLogWorkout}
-            />
-
+            <MemberOnly signedIn={Boolean(user)}>
+              <WorkoutTimer
+                startRequest={startRequest}
+                activeDay={activeDay}
+                progressionPhase={profile.progressionPhase}
+                bodyWeightKg={profile.weightKg}
+                onLogWorkout={handleLogWorkout}
+              />
+            </MemberOnly>
             <SponsorBanners placement="before-exercises" />
             <ExerciseLibrary
               isLoggedIn={Boolean(user)}
