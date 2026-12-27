@@ -133,3 +133,24 @@ Storage security checks (local emulator only, not executed in this sandbox):
 ```sh
 firebase emulators:exec --project demo-calathltx-cms-storage --only storage 'bun run test:storage-rules'
 ```
+
+## Workout calendar and consecutive-day milestones
+
+Logged-in website members see **Workout calendar** beside gamification; signed-in app users find it in **Progress**. It marks completed logs automatically, supports month navigation and day details, and allows explicit manual completion for past days/today (1–180 whole minutes). A date with an existing completed workout cannot be double-marked. Future dates are disabled. Only manual calendar entries offer a calendar removal control; timer logs are retained unless explicitly removed from the existing workout history.
+
+Calendar entries use the existing **device-local workout history**. They are self-reported, earn/recalculate local workout XP, and never create shared reward points, wallet credit or server-timed session records. No new cloud syncing is claimed. Rest/recovery remain important; badges are not a reason to train through pain. Current streak counts back from today, or yesterday if today is not yet logged. Multiple logs on one day count as one streak day; incomplete/invalid/future dates do not count. Milestones at **3, 5, 7, 14 and 30 consecutive days** use the best historical streak and recalculate when logs are removed. Badge/calendar labels support all four languages.
+
+`/?demo=basic` and `/?demo=pro` → **progress** demonstrate the calendar and badges with clearly labelled sample logs and in-memory-only edits. Guest demo has no personal calendar. The real calendar remains signed-in only.
+
+## Exercise SEO for the full catalog
+
+All 30 exercises have default SEO title, description, comma-separated tags and descriptive text in EN/SV/FR/DE, derived from the existing translated exercise instructions—no invented clinical claims. In **Admin CMS → Exercises → Exercise SEO & descriptive text**, select a language, edit fields and save the exercise. Empty fields fall back to defaults, or restore that language’s defaults. Image alt text/captions remain in the existing language controls. Metadata is stored with the shared exercise-media record; publish the updated Firestore rules before saving new SEO fields.
+
+Expanded, accessible exercise cards show the descriptive text/tags and set browser title, description, keywords, canonical and Open Graph fields. `?exercise=<exercise-id>` opens a card only when it is not archived and the current guest/member plan can access it. These links never unlock Pro movements. As with article metadata, **client-side metadata does not guarantee search indexing or social-crawler previews**; server-rendered exercise pages remain separate work.
+
+## Where to upload images
+
+- **Admin CMS → Blog & CMS → Edit/New article → Upload article cover** covers both blog posts and articles; they share one content editor.
+- **Admin CMS → Exercises → Upload image to / Upload exercise image** can target start only, end only, or a shared start/end source for cropping.
+
+JPEG/PNG/WebP, max 5 MiB. Existing Storage authorization and owner deployment are still required; buttons do not bypass Firebase. No live Firebase activation or successful authenticated upload was performed in this session.

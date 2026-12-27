@@ -219,6 +219,7 @@ export interface WorkoutExerciseEntry {
 }
 
 export interface WorkoutLog {
+  source?: 'calendar';
   id: string;
   date: string;
   title: string;

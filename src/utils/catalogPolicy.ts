@@ -1,3 +1,4 @@
+import { validateExerciseSeo, type LocalizedExerciseSeo } from './exerciseSeo';
 import {
   ALL_INJURIES,
   type ExerciseMeta,
@@ -6,6 +7,7 @@ import {
 } from '../types/calcomp';
 export type InjurySuitability = 'ok' | 'avoid' | 'unreviewed';
 export interface ExerciseEditorial {
+  seo?: LocalizedExerciseSeo;
   archived?: boolean;
   injurySuitability?: Partial<Record<InjuryArea, InjurySuitability>>;
   captions?: Partial<
@@ -57,6 +59,7 @@ export function validateEditorial(input: ExerciseEditorial): ExerciseEditorial {
       };
     }
   }
+  if (input.seo !== undefined) result.seo = validateExerciseSeo(input.seo);
   return result;
 }
 // OK is an editorial note, not medical clearance: never remove a built-in

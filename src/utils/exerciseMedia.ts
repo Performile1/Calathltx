@@ -77,6 +77,7 @@ export function sameExerciseMedia(a: ExerciseMedia, b: ExerciseMedia): boolean {
     a.startImageUrl === b.startImageUrl &&
     a.endImageUrl === b.endImageUrl &&
     a.videoUrl === b.videoUrl &&
+    JSON.stringify(a.seo ?? {}) === JSON.stringify(b.seo ?? {}) &&
     (a.archived ?? false) === (b.archived ?? false) &&
     JSON.stringify(a.injurySuitability ?? {}) ===
       JSON.stringify(b.injurySuitability ?? {}) &&

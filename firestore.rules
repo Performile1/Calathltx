@@ -285,14 +285,28 @@ service cloud.firestore {
         && (!('en' in c) || validCaption(c.en)) && (!('sv' in c) || validCaption(c.sv))
         && (!('fr' in c) || validCaption(c.fr)) && (!('de' in c) || validCaption(c.de));
     }
+    function validExerciseSeoText(s) {
+      return s is map && s.keys().hasAll(['title', 'description', 'tags', 'text'])
+        && s.keys().hasOnly(['title', 'description', 'tags', 'text'])
+        && s.title is string && s.title.size() <= 300
+        && s.description is string && s.description.size() <= 500
+        && s.tags is string && s.tags.size() <= 500
+        && s.text is string && s.text.size() <= 4000;
+    }
+    function validExerciseSeo(s) {
+      return s is map && s.keys().hasOnly(['en', 'sv', 'fr', 'de'])
+        && (!('en' in s) || validExerciseSeoText(s.en)) && (!('sv' in s) || validExerciseSeoText(s.sv))
+        && (!('fr' in s) || validExerciseSeoText(s.fr)) && (!('de' in s) || validExerciseSeoText(s.de));
+    }
     function validExerciseMedia(data) {
       return data.keys().hasAll(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy', 'startCrop', 'endCrop', 'archived', 'injurySuitability', 'captions'])
+        && data.keys().hasOnly(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy', 'startCrop', 'endCrop', 'archived', 'injurySuitability', 'captions', 'seo'])
         && mediaUrl(data.startImageUrl, true)
         && mediaUrl(data.endImageUrl, true)
         && mediaUrl(data.videoUrl, false)
         && (!('archived' in data) || data.archived is bool)
         && (!('injurySuitability' in data) || validInjuryTags(data.injurySuitability))
+        && (!('seo' in data) || validExerciseSeo(data.seo))
         && (!('captions' in data) || validCaptions(data.captions))
         && (!('startCrop' in data) || validCrop(data.startCrop))
         && (!('endCrop' in data) || validCrop(data.endCrop))

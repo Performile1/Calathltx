@@ -1,3 +1,4 @@
+import { WorkoutCalendar } from './components/WorkoutCalendar';
 import { hasVerifiedAdminAccess } from './firebase';
 import { PublicShowcase } from './components/PublicShowcase';
 import { useExerciseMedia } from './context/ExerciseMediaContext';
@@ -103,7 +104,10 @@ import { FriendsCompetitionSection } from './components/FriendsCompetitionSectio
 import { Header } from './components/Header';
 import { LandingHero } from './components/LandingHero';
 import { useDailyReminder } from './hooks/useDailyReminder';
-import { computeGamification } from './services/gamificationStore';
+import {
+  computeGamification,
+  computeStreaks,
+} from './services/gamificationStore';
 import { DailyReminderBanner } from './components/DailyReminderBanner';
 import { GamificationSection } from './components/GamificationSection';
 import { MembershipSection } from './components/MembershipSection';
@@ -482,6 +486,11 @@ export default function App() {
   }
 
   function handleLogWorkout(entry: Omit<WorkoutLog, 'id'>) {
+    if (
+      entry.source === 'calendar' &&
+      workouts.some((w) => w.completed && w.date === entry.date)
+    )
+      return;
     const newLog: WorkoutLog = {
       ...entry,
       id: `w_${Date.now()}`,
@@ -503,7 +512,7 @@ export default function App() {
           return {
             ...m,
             totalWorkouts: m.totalWorkouts + 1,
-            currentStreakDays: m.currentStreakDays + 1,
+            currentStreakDays: computeStreaks(next).currentStreak,
             lastActiveDate: new Date().toISOString().slice(0, 10),
             progress: nextProgress,
           };
@@ -513,9 +522,21 @@ export default function App() {
   }
 
   function handleDeleteWorkout(id: string) {
+    const removed = workouts.find((w) => w.id === id);
     const next = workouts.filter((w) => w.id !== id);
     setWorkouts(next);
     saveWorkouts(next);
+    if (user && removed?.completed) {
+      persistMembers((previous) => previous.map((member) =>
+        member.email.toLowerCase() === user.email.toLowerCase()
+          ? {
+              ...member,
+              totalWorkouts: Math.max(0, member.totalWorkouts - 1),
+              currentStreakDays: computeStreaks(next).currentStreak,
+            }
+          : member
+      ));
+    }
   }
 
   function handleAddMeasurement(entry: Omit<BodyMeasurement, 'id'>) {
@@ -1218,6 +1239,13 @@ export default function App() {
               onOpenAuth={() => setAuthModalOpen(true)}
             />
 
+            {user && (
+              <WorkoutCalendar
+                workouts={workouts}
+                onLogWorkout={handleLogWorkout}
+                onDeleteWorkout={handleDeleteWorkout}
+              />
+            )}
             {user && (
               <GamificationSection
                 summary={gamification}

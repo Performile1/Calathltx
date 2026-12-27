@@ -172,3 +172,27 @@ test('editorial archive, injury tags and locale captions are admin-only and vali
     })
   );
 });
+
+test('exercise SEO accepts bounded locale fields and rejects malformed or unknown languages', async () => {
+  const ref = doc(adminDb(), 'exerciseMedia', 'pushup_standard');
+  const text = {
+    title: 'Push-up technique',
+    description: 'Controlled movement',
+    tags: 'push-up, bodyweight',
+    text: 'Use the exercise guidance.',
+  };
+  for (const seo of [
+    null,
+    { es: text },
+    { en: { ...text, title: 'x'.repeat(301) } },
+    { en: { ...text, text: 'x'.repeat(4001) } },
+    { en: { ...text, tags: 5 } },
+  ])
+    await assertFails(setDoc(ref, { ...fields(), seo }));
+  await assertSucceeds(
+    setDoc(ref, {
+      ...fields(),
+      seo: { en: text, sv: { ...text, title: 'Armhävningar' } },
+    })
+  );
+});
