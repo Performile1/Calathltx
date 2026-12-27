@@ -83,7 +83,7 @@ export function ThoracicMotion({
             strokeWidth="1.5"
           />
           <path
-            d={`M${points([p(0, 70)])} L${points([head])}`}
+            d={`M${points([p(0, 83)])} L${points([head])}`}
             stroke="#cf916b"
             strokeWidth="12"
           />
