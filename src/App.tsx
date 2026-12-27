@@ -1,3 +1,4 @@
+import { SponsorBanners } from './components/SponsorBanners';
 import { publishPost, removePost, watchPosts } from './services/blog';
 import { useCommunity } from './context/CommunityContext';
 import { CommunityHub } from './components/CommunityHub';
@@ -1163,6 +1164,8 @@ export default function App() {
 
           <main>
             <LandingHero
+              goal={profile.goal}
+              onSelectGoal={(goal) => handleSaveProfile({ ...profile, goal })}
               user={user}
               plan={effectivePlan}
               completedCount={workouts.length}
@@ -1172,6 +1175,7 @@ export default function App() {
               onOpenAppMode={() => switchViewMode('app')}
             />
 
+            <SponsorBanners placement="after-hero" />
             <TodayWorkout
               day={schedule[(new Date().getDay() + 6) % 7]}
               onStart={() => {
@@ -1200,6 +1204,7 @@ export default function App() {
               onLogWorkout={handleLogWorkout}
             />
 
+            <SponsorBanners placement="before-exercises" />
             <ExerciseLibrary
               isLoggedIn={Boolean(user)}
               plan={effectivePlan}
@@ -1240,6 +1245,7 @@ export default function App() {
               onOpenAuth={() => setAuthModalOpen(true)}
             />
 
+            <SponsorBanners placement="before-membership" />
             <MembershipSection
               user={user}
               plan={effectivePlan}

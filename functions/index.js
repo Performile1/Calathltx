@@ -73,7 +73,7 @@ export const community = onCall(
             previous: old.data() || null,
           });
         });
-        return { ok: true };
+        return { ok: true, sponsorPlacements: true };
       }
       if (action === 'claimCampaign') return await grantCampaign(uid, now);
       if (action === 'grantAllMembers') {

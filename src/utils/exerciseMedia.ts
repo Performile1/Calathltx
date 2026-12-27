@@ -1,9 +1,12 @@
+import { validateCrop, FULL_IMAGE, type ImageCrop } from './imageCrop';
 import { MOTION_CONFIGS } from '../data/exerciseMotion';
 
 export interface ExerciseMedia {
   startImageUrl: string;
   endImageUrl: string;
   videoUrl: string;
+  startCrop?: ImageCrop;
+  endCrop?: ImageCrop;
 }
 export interface SavedExerciseMedia extends ExerciseMedia {
   revision: number;
@@ -39,12 +42,17 @@ export function validateExerciseMedia(
 ): ExerciseMedia {
   if (!EXERCISE_MEDIA_IDS.includes(id)) throw new Error('Unknown exercise');
   const result = { ...EMPTY_EXERCISE_MEDIA };
-  for (const field of Object.keys(result) as (keyof ExerciseMedia)[]) {
+  for (const field of Object.keys(result) as (
+    'startImageUrl' | 'endImageUrl' | 'videoUrl'
+  )[]) {
     if (typeof input[field] !== 'string')
       throw new Error('Invalid media field');
     result[field] = input[field].trim();
     if (!isMediaUrl(result[field], field !== 'videoUrl'))
       throw new Error('Use an HTTPS media URL or a local image path');
+  }
+  for (const field of ['startCrop', 'endCrop'] as const) {
+    if (input[field] !== undefined) result[field] = validateCrop(input[field]);
   }
   return result;
 }
@@ -67,7 +75,11 @@ export function sameExerciseMedia(a: ExerciseMedia, b: ExerciseMedia): boolean {
   return (
     a.startImageUrl === b.startImageUrl &&
     a.endImageUrl === b.endImageUrl &&
-    a.videoUrl === b.videoUrl
+    a.videoUrl === b.videoUrl &&
+    JSON.stringify(a.startCrop ?? FULL_IMAGE) ===
+      JSON.stringify(b.startCrop ?? FULL_IMAGE) &&
+    JSON.stringify(a.endCrop ?? FULL_IMAGE) ===
+      JSON.stringify(b.endCrop ?? FULL_IMAGE)
   );
 }
 export function youtubeVideoId(value: string): string | null {

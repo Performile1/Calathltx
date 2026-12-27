@@ -1,3 +1,9 @@
+import { SponsorBanner } from './SponsorBanners';
+import {
+  SPONSOR_PLACEMENTS,
+  SPONSOR_PLACEMENT_LABELS,
+  type SponsorPlacement,
+} from '../utils/sponsorPlacement';
 import { LIFESTYLE_POSTS } from '../data/lifestylePosts';
 import { publishPost } from '../services/blog';
 import { useEffect, useState } from 'react';
@@ -18,7 +24,7 @@ interface QueueItem {
 }
 export function AdminCommunity() {
   const { settings, ready, run, busy, error } = useCommunity();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [draft, setDraft] = useState<CommunitySettings>(settings);
   const [notice, setNotice] = useState('');
   const [metrics, setMetrics] = useState<Record<string, number> | null>(null);
@@ -157,9 +163,16 @@ export function AdminCommunity() {
         className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (await run('saveSettings', draft))
+          const result = await run<{
+            ok: boolean;
+            sponsorPlacements?: boolean;
+          }>('saveSettings', draft);
+          if (result?.ok)
             setNotice(
-              'Shared settings saved. Existing membership grants and redemption terms remain unchanged.'
+              draft.sponsors.some((s) => s.placement) &&
+                !result.sponsorPlacements
+                ? 'Server did not confirm sponsor placement support. Other settings may have saved, but positions are NOT confirmed. Deploy the updated community Cloud Function and reload before retrying.'
+                : 'Shared settings saved, including sponsor positions. Existing membership grants and redemption terms remain unchanged.'
             );
         }}
       >
@@ -225,7 +238,9 @@ export function AdminCommunity() {
           <h2 className="text-xl font-bold">Paid sponsor banners</h2>
           <p>
             Only enabled placements within their dates are shown. All are
-            labelled paid sponsorship.
+            labelled paid sponsorship. Choose a position for each sponsor;
+            existing banners remain in the community section. Publishing
+            positions requires the updated community Cloud Function.
           </p>
           {draft.sponsors.map((s, index) => (
             <fieldset
@@ -233,6 +248,38 @@ export function AdminCommunity() {
               className="space-y-2 border-t border-[var(--border-subtle)] pt-3"
             >
               <legend>Sponsor {index + 1}</legend>
+              <label className="block">
+                {locale === 'sv'
+                  ? 'Placering på webbplatsen'
+                  : 'Position on the website'}
+                <select
+                  className="experience-input"
+                  value={s.placement ?? 'community'}
+                  onChange={(e) =>
+                    update(
+                      'sponsors',
+                      draft.sponsors.map((x) =>
+                        x.id === s.id
+                          ? {
+                              ...x,
+                              placement: e.target.value as SponsorPlacement,
+                            }
+                          : x
+                      )
+                    )
+                  }
+                >
+                  {SPONSOR_PLACEMENTS.map((placement) => (
+                    <option key={placement} value={placement}>
+                      {
+                        SPONSOR_PLACEMENT_LABELS[locale === 'sv' ? 'sv' : 'en'][
+                          placement
+                        ]
+                      }
+                    </option>
+                  ))}
+                </select>
+              </label>
               {(['name', 'message', 'url', 'startsAt', 'endsAt'] as const).map(
                 (key) => (
                   <label key={key} className="block">
@@ -298,6 +345,12 @@ export function AdminCommunity() {
               >
                 Remove sponsor
               </button>
+              <p className="text-xs">
+                {locale === 'sv'
+                  ? 'Utkastförhandsvisning – visas först när sparad, aktiverad och inom datumintervallet. Placeringarna gäller webbplatsen, inte app-läget.'
+                  : 'Draft preview – shown only after saving, enabling and within the date range. Positions apply to the website, not app mode.'}
+              </p>
+              <SponsorBanner sponsor={s} swedish={locale === 'sv'} />
             </fieldset>
           ))}
           <button
@@ -314,6 +367,7 @@ export function AdminCommunity() {
                   startsAt: new Date().toISOString().slice(0, 10),
                   endsAt: '',
                   enabled: false,
+                  placement: 'community',
                 },
               ])
             }

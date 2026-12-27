@@ -1,3 +1,5 @@
+import { ImageCropEditor } from './ImageCropEditor';
+import { FULL_IMAGE, type ImageCrop } from '../utils/imageCrop';
 import { useEffect, useState } from 'react';
 import { MOTION_CONFIGS } from '../data/exerciseMotion';
 import {
@@ -29,7 +31,7 @@ const COPY = {
     start: 'Bild-URL – startposition',
     end: 'Bild-URL – slutposition',
     video: 'Videolänk (HTTPS, YouTube eller videofil)',
-    help: 'Ange en direkt HTTPS-länk till en bild eller en lokal bildsökväg. Tomt bildfält använder den befintliga illustrationen. Tom videolänk tar bort videon för denna övning efter att du sparat. Filer laddas inte upp här.',
+    help: 'Ange en direkt HTTPS-länk till en bild eller en lokal bildsökväg. Tomt bildfält använder den befintliga illustrationen. Tom videolänk tar bort videon för denna övning efter att du sparat. Dra en beskärningsruta för varje position när båda finns i samma bild. Filer laddas inte upp här.',
     hold: 'Statisk övning: använd samma hållposition i båda rutorna.',
     copy: 'Använd startbild även som slutbild',
     save: 'Spara & publicera övning',
@@ -47,7 +49,7 @@ const COPY = {
     note: 'Kontrollera att bilderna visar rätt övning och position. En sparad länk innebär inte att tekniken är tränargranskad.',
     references: 'Uppladdade bildförlagor',
     referenceHelp:
-      'Dina fem planscher som referens för korrigeringar. De används inte automatiskt som start- eller slutbild; beskär rätt figur och publicera en direkt bildlänk.',
+      'Dina uppladdade planscher. Välj en förlaga i redigeraren och beskär start och slut separat.',
     imageError:
       'En bild kunde inte laddas. Standardbilden visas i stället; kontrollera bildlänken före publicering.',
     noResults: 'Inga övningar matchar sökningen.',
@@ -71,7 +73,7 @@ const COPY = {
     start: 'Image URL – start position',
     end: 'Image URL – end position',
     video: 'Video link (HTTPS, YouTube or video file)',
-    help: 'Enter a direct HTTPS image URL or local image path. Empty image fields use the existing illustration. An empty video link removes this exercise’s video after saving. This form does not upload files.',
+    help: 'Enter a direct HTTPS image URL or local image path. Empty image fields use the existing illustration. An empty video link removes this exercise’s video after saving. Drag a crop rectangle for each position when both share a source image. This form does not upload files.',
     hold: 'Static exercise: use the same hold position in both panels.',
     copy: 'Use start image as end image',
     save: 'Save & publish exercise',
@@ -89,7 +91,7 @@ const COPY = {
     note: 'Check that each image shows the correct exercise and position. Saving a link does not imply coach review.',
     references: 'Uploaded image references',
     referenceHelp:
-      'Your five posters for reference when correcting images. They are not automatically used as endpoints; crop the correct figure and publish a direct image URL.',
+      'Your uploaded posters. Select a source in the editor and crop the start and end separately.',
     imageError:
       'An image could not load. The default is shown instead; check the image URL before publishing.',
     noResults: 'No exercises match your search.',
@@ -146,7 +148,23 @@ export function ExerciseMediaEditor({
     window.addEventListener('beforeunload', beforeUnload);
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [dirty]);
-  function update(field: keyof ExerciseMedia, value: string) {
+  function update(
+    field: 'startImageUrl' | 'endImageUrl' | 'videoUrl',
+    value: string
+  ) {
+    setDraft((d) => ({
+      ...d,
+      [field]: value,
+      ...(field === 'startImageUrl'
+        ? { startCrop: FULL_IMAGE }
+        : field === 'endImageUrl'
+          ? { endCrop: FULL_IMAGE }
+          : {}),
+    }));
+    setNotice('');
+    setError('');
+  }
+  function updateCrop(field: 'startCrop' | 'endCrop', value: ImageCrop) {
     setDraft((d) => ({ ...d, [field]: value }));
     setNotice('');
     setError('');
@@ -193,6 +211,46 @@ export function ExerciseMediaEditor({
       {conflict && <p role="alert">{copy.conflict}</p>}
       <fieldset disabled={busy} className="space-y-4 min-w-0">
         <p className="text-sm">{copy.help}</p>
+        <label className="block text-sm">
+          {locale === 'sv'
+            ? 'Välj en uppladdad bildförlaga för båda positionerna'
+            : 'Choose an uploaded poster for both positions'}
+          <select
+            className="experience-input"
+            value=""
+            onChange={(e) => {
+              const source = e.target.value;
+              if (!source) return;
+              setDraft((d) => ({
+                ...d,
+                startImageUrl: source,
+                endImageUrl: source,
+                startCrop: FULL_IMAGE,
+                endCrop: FULL_IMAGE,
+              }));
+              setNotice('');
+            }}
+          >
+            <option value="">
+              {locale === 'sv' ? 'Välj bild…' : 'Choose image…'}
+            </option>
+            {[
+              'side-plank',
+              'burpees',
+              'glute-bridge',
+              'reverse-lunge',
+              'push-core',
+              'lower-body',
+              'core-mobility',
+              'pull-stability',
+              'full-body',
+            ].map((id) => (
+              <option key={id} value={`/exercise-posters/${id}.jpg`}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
         {(['startImageUrl', 'endImageUrl', 'videoUrl'] as const).map(
           (field, index) => (
             <label className="block text-sm" key={field}>
@@ -213,6 +271,43 @@ export function ExerciseMediaEditor({
             </label>
           )
         )}
+        <button
+          type="button"
+          className="experience-button secondary"
+          disabled={!draft.startImageUrl}
+          onClick={() => {
+            setDraft((d) => ({
+              ...d,
+              endImageUrl: d.startImageUrl,
+              endCrop: FULL_IMAGE,
+            }));
+            setNotice('');
+          }}
+        >
+          {locale === 'sv'
+            ? 'Samma källbild för start och slut – beskär separat'
+            : 'Use the same source for start and end – crop separately'}
+        </button>
+        {(['start', 'end'] as const).map((endpoint) => {
+          const url =
+            endpoint === 'start' ? draft.startImageUrl : draft.endImageUrl;
+          return (
+            <ImageCropEditor
+              key={`${endpoint}:${url}`}
+              src={url}
+              crop={endpoint === 'start' ? draft.startCrop : draft.endCrop}
+              onChange={(crop) =>
+                updateCrop(endpoint === 'start' ? 'startCrop' : 'endCrop', crop)
+              }
+              label={
+                locale === 'sv'
+                  ? `Beskär ${endpoint === 'start' ? 'startbild' : 'slutbild'}`
+                  : `Crop ${endpoint} image`
+              }
+              swedish={locale === 'sv'}
+            />
+          );
+        })}
         {MOTION_CONFIGS[exerciseId]?.isometric && (
           <p className="text-sm">{copy.hold}</p>
         )}
@@ -220,7 +315,14 @@ export function ExerciseMediaEditor({
           <button
             type="button"
             className="experience-button secondary"
-            onClick={() => update('endImageUrl', draft.startImageUrl)}
+            onClick={() => {
+              setDraft((d) => ({
+                ...d,
+                endImageUrl: d.startImageUrl,
+                endCrop: d.startCrop ?? FULL_IMAGE,
+              }));
+              setNotice('');
+            }}
           >
             {copy.copy}
           </button>
@@ -228,7 +330,13 @@ export function ExerciseMediaEditor({
             type="button"
             className="experience-button secondary"
             onClick={() => {
-              setDraft((d) => ({ ...d, startImageUrl: '', endImageUrl: '' }));
+              setDraft((d) => ({
+                ...d,
+                startImageUrl: '',
+                endImageUrl: '',
+                startCrop: FULL_IMAGE,
+                endCrop: FULL_IMAGE,
+              }));
               setNotice('');
             }}
           >

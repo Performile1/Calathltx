@@ -1,3 +1,5 @@
+import { HeroGoalPicker } from './HeroGoalPicker';
+import type { FunnelGoal } from '../types/calcomp';
 import { useState } from 'react';
 import { ArrowDown, ArrowRight, Smartphone, User } from 'lucide-react';
 import { APP_SHELL_COPY } from '../data/appShellI18n';
@@ -8,6 +10,8 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 interface LandingHeroProps {
   user: AppUser | null;
+  goal: FunnelGoal;
+  onSelectGoal: (goal: FunnelGoal) => void;
   plan: UserPlan;
   completedCount: number;
   onBuildSchedule: () => void;
@@ -18,6 +22,8 @@ interface LandingHeroProps {
 
 export function LandingHero({
   user,
+  goal,
+  onSelectGoal,
   plan,
   completedCount,
   onBuildSchedule,
@@ -72,6 +78,8 @@ export function LandingHero({
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
               {t.hero.subtitle}
             </p>
+
+            <HeroGoalPicker locale={locale} goal={goal} onSelect={onSelectGoal} />
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button

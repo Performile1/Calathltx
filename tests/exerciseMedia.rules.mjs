@@ -124,3 +124,23 @@ test('updates require the next revision, and blank fields can restore built-in m
   );
   assert.equal((await getDoc(ref)).data().revision, 2);
 });
+
+test('independent crops are accepted, malformed or out-of-bounds crops are denied', async () => {
+  const ref = doc(adminDb(), 'exerciseMedia', 'glute_bridge');
+  const startCrop = { x: 0, y: 20, width: 50, height: 60 };
+  const endCrop = { x: 50, y: 20, width: 50, height: 60 };
+  for (const crop of [
+    null,
+    {},
+    { ...startCrop, x: -1 },
+    { ...startCrop, width: 101 },
+    { ...startCrop, height: 0 },
+    { ...startCrop, x: '0' },
+    { ...startCrop, extra: 1 },
+  ])
+    await assertFails(setDoc(ref, { ...fields(), startCrop: crop }));
+  await assertSucceeds(setDoc(ref, { ...fields(), startCrop, endCrop }));
+  const saved = (await getDoc(ref)).data();
+  assert.deepEqual(saved.startCrop, startCrop);
+  assert.deepEqual(saved.endCrop, endCrop);
+});

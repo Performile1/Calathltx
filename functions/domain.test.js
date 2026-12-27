@@ -74,3 +74,33 @@ test('wins require ended challenge, goal, other competitors and no ties', () => 
   assert.equal(winner({ ...c, scores: { a: 3, b: 3 } }, 'a', 100), false);
   assert.equal(winner({ ...c, members: ['a'] }, 'a', 100), false);
 });
+
+test('sponsor placement persists valid slots, defaults legacy records and rejects unknown slots', () => {
+  const sponsor = {
+    id: 's',
+    name: 'Sponsor',
+    message: 'Message',
+    url: 'https://example.com/',
+    startsAt: '2026-12-01',
+    endsAt: '2026-12-31',
+    enabled: true,
+  };
+  const legacy = validateSettings({ ...settings, sponsors: [sponsor] });
+  assert.equal(legacy.sponsors[0].placement, undefined);
+  for (const placement of [
+    'community',
+    'after-hero',
+    'before-exercises',
+    'before-membership',
+  ]) {
+    const result = validateSettings({
+      ...settings,
+      sponsors: [{ ...sponsor, placement }],
+    });
+    assert.equal(result.sponsors[0].placement, placement);
+  }
+  for (const placement of ['unknown', '', null, 'timer-overlay'])
+    assert.throws(() =>
+      validateSettings({ ...settings, sponsors: [{ ...sponsor, placement }] })
+    );
+});

@@ -252,12 +252,21 @@ service cloud.firestore {
         (image && url.matches('/[a-zA-Z0-9_/-]+\\.(png|jpg|jpeg|webp|svg)'))
       );
     }
+    function validCrop(crop) {
+      return crop is map && crop.keys().hasAll(['x', 'y', 'width', 'height'])
+        && crop.keys().hasOnly(['x', 'y', 'width', 'height'])
+        && crop.x is number && crop.y is number && crop.width is number && crop.height is number
+        && crop.x >= 0 && crop.y >= 0 && crop.width >= 1 && crop.height >= 1
+        && crop.x + crop.width <= 100.001 && crop.y + crop.height <= 100.001;
+    }
     function validExerciseMedia(data) {
       return data.keys().hasAll(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy', 'startCrop', 'endCrop'])
         && mediaUrl(data.startImageUrl, true)
         && mediaUrl(data.endImageUrl, true)
         && mediaUrl(data.videoUrl, false)
+        && (!('startCrop' in data) || validCrop(data.startCrop))
+        && (!('endCrop' in data) || validCrop(data.endCrop))
         && data.revision is int && data.revision >= 1 && data.revision <= 1000000000
         && data.updatedAt == request.time
         && data.updatedBy == request.auth.uid;
