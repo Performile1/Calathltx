@@ -438,6 +438,10 @@ export function AdminCommunity() {
             checked its movement, breathing cues, camera views and easier
             alternatives. The animated schematics are not medical instruction.
           </p>
+          <p className="text-sm">
+            Manage images and videos in the Exercises tab. These legacy video
+            links only apply to exercises without a saved exercise-media record.
+          </p>
           {draft.videos.map((v, i) => (
             <fieldset
               key={i}

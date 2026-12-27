@@ -75,3 +75,7 @@ partner wallet/shop, invitation challenges, private sharing, admin sponsor/campa
 exercise video drafts, lifestyle blog and **required Firebase activation**. The frontend build
 alone does not deploy Cloud Functions or Firestore rules. Existing paid subscription dates
 must be extended with the payment provider; campaign grants never silently change charges.
+
+## Exercise media CMS
+
+All 30 exercises are available under **Admin CMS → Övningar / Exercises** for start/end image and video URL corrections. Shared saves require the Firestore rules to be deployed by a Firebase project owner; the Vercel build alone does not activate them. See [setup, editing and tests](docs/exercise-cms.md).

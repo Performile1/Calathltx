@@ -1,3 +1,5 @@
+import { useExerciseMedia } from '../context/ExerciseMediaContext';
+import { ExerciseVideoPreview } from './ExerciseVideoPreview';
 import { useCommunity } from '../context/CommunityContext';
 import { useI18n } from '../i18n';
 import { ExerciseIllustration } from './ExerciseIllustration';
@@ -20,6 +22,8 @@ export function ExerciseVisual({
   const { locale, t } = useI18n();
   const guidance = t.library.exercises[exerciseId];
   const { settings } = useCommunity();
+  const { records } = useExerciseMedia();
+  const media = records[exerciseId];
   const reviewed = settings.videos.find(
     (video) => video.exerciseId === exerciseId
   );
@@ -29,6 +33,7 @@ export function ExerciseVisual({
       alt={alt}
       locale={locale}
       compact={compact}
+      media={media}
     />
   );
 
@@ -76,7 +81,21 @@ export function ExerciseVisual({
           </p>
         </details>
       )}
-      {showPlayer && reviewed && (
+      {showPlayer && media?.videoUrl && (
+        <ExerciseVideoPreview
+          key={media.videoUrl}
+          url={media.videoUrl}
+          title={
+            {
+              sv: 'Se övningsvideo',
+              en: 'Watch exercise video',
+              fr: 'Voir la vidéo',
+              de: 'Übungsvideo ansehen',
+            }[locale]
+          }
+        />
+      )}
+      {showPlayer && !media && reviewed && (
         <a
           className="block text-xs text-[var(--text-secondary)] underline"
           href={`https://www.youtube.com/watch?v=${reviewed.youtubeId}`}

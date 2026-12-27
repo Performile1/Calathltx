@@ -1,0 +1,126 @@
+// Run ONLY against a local Firestore emulator, never production.
+import { before, after, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+
+if (!process.env.FIRESTORE_EMULATOR_HOST)
+  throw new Error('Start the Firestore emulator first');
+let env;
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-calathltx-exercise-cms',
+    firestore: {
+      rules: readFileSync(
+        new URL('../firestore.rules', import.meta.url),
+        'utf8'
+      ),
+    },
+  });
+});
+after(async () => {
+  await env?.cleanup();
+});
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'admins', 'editor'), { active: true });
+  });
+});
+const fields = (uid = 'editor', revision = 1) => ({
+  startImageUrl: 'https://example.com/start.png',
+  endImageUrl: '',
+  videoUrl: 'https://youtu.be/dQw4w9WgXcQ',
+  revision,
+  updatedAt: serverTimestamp(),
+  updatedBy: uid,
+});
+const adminDb = () =>
+  env.authenticatedContext('editor', { email_verified: true }).firestore();
+test('only a verified registered admin can create a known exercise', async () => {
+  for (const context of [
+    env.unauthenticatedContext(),
+    env.authenticatedContext('member', { email_verified: true }),
+    env.authenticatedContext('editor', { email_verified: false }),
+  ]) {
+    await assertFails(
+      setDoc(doc(context.firestore(), 'exerciseMedia', 'bird_dog'), fields())
+    );
+  }
+  await assertSucceeds(
+    setDoc(doc(adminDb(), 'exerciseMedia', 'bird_dog'), fields())
+  );
+  await assertFails(
+    setDoc(doc(adminDb(), 'exerciseMedia', 'unknown'), fields())
+  );
+});
+test('public visitors can read/list images, but cannot modify or delete them', async () => {
+  await setDoc(doc(adminDb(), 'exerciseMedia', 'bird_dog'), fields());
+  const guest = env.unauthenticatedContext().firestore();
+  assert.equal(
+    (
+      await assertSucceeds(getDoc(doc(guest, 'exerciseMedia', 'bird_dog')))
+    ).exists(),
+    true
+  );
+  assert.equal(
+    (await assertSucceeds(getDocs(collection(guest, 'exerciseMedia')))).size,
+    1
+  );
+  await assertFails(
+    updateDoc(doc(guest, 'exerciseMedia', 'bird_dog'), { startImageUrl: '' })
+  );
+  await assertFails(deleteDoc(doc(adminDb(), 'exerciseMedia', 'bird_dog')));
+});
+test('fields, attribution, URL schemes and server timestamps are validated', async () => {
+  const ref = doc(adminDb(), 'exerciseMedia', 'bird_dog');
+  for (const changes of [
+    { startImageUrl: 'javascript:alert(1)' },
+    { startImageUrl: '//example.com/start.png' },
+    { videoUrl: 'http://example.com/video.mp4' },
+    { videoUrl: '/video.mp4' },
+    { videoUrl: 'https://example.com/a b.mp4' },
+    { updatedBy: 'member' },
+    { extra: true },
+    { updatedAt: 'today' },
+    { revision: 2 },
+    { endImageUrl: 3 },
+  ])
+    await assertFails(setDoc(ref, { ...fields(), ...changes }));
+  await assertSucceeds(
+    setDoc(ref, {
+      ...fields(),
+      startImageUrl: '/exercise-reference/bird_dog.png',
+    })
+  );
+});
+test('updates require the next revision, and blank fields can restore built-in media', async () => {
+  const ref = doc(adminDb(), 'exerciseMedia', 'bird_dog');
+  await setDoc(ref, fields());
+  await assertFails(
+    setDoc(ref, { ...fields(), endImageUrl: 'https://example.com/stale.png' })
+  );
+  await assertSucceeds(
+    setDoc(ref, {
+      ...fields('editor', 2),
+      startImageUrl: '',
+      endImageUrl: '',
+      videoUrl: '',
+    })
+  );
+  assert.equal((await getDoc(ref)).data().revision, 2);
+});
