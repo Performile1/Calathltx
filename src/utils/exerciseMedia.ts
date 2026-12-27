@@ -1,7 +1,8 @@
+import { validateEditorial, type ExerciseEditorial } from './catalogPolicy';
 import { validateCrop, FULL_IMAGE, type ImageCrop } from './imageCrop';
 import { MOTION_CONFIGS } from '../data/exerciseMotion';
 
-export interface ExerciseMedia {
+export interface ExerciseMedia extends ExerciseEditorial {
   startImageUrl: string;
   endImageUrl: string;
   videoUrl: string;
@@ -54,7 +55,7 @@ export function validateExerciseMedia(
   for (const field of ['startCrop', 'endCrop'] as const) {
     if (input[field] !== undefined) result[field] = validateCrop(input[field]);
   }
-  return result;
+  return { ...result, ...validateEditorial(input) };
 }
 export function readExerciseMedia(
   id: string,
@@ -76,6 +77,10 @@ export function sameExerciseMedia(a: ExerciseMedia, b: ExerciseMedia): boolean {
     a.startImageUrl === b.startImageUrl &&
     a.endImageUrl === b.endImageUrl &&
     a.videoUrl === b.videoUrl &&
+    (a.archived ?? false) === (b.archived ?? false) &&
+    JSON.stringify(a.injurySuitability ?? {}) ===
+      JSON.stringify(b.injurySuitability ?? {}) &&
+    JSON.stringify(a.captions ?? {}) === JSON.stringify(b.captions ?? {}) &&
     JSON.stringify(a.startCrop ?? FULL_IMAGE) ===
       JSON.stringify(b.startCrop ?? FULL_IMAGE) &&
     JSON.stringify(a.endCrop ?? FULL_IMAGE) ===

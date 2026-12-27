@@ -119,7 +119,7 @@ function formatClock(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function WorkoutTimer({
+function WorkoutTimerRunner({
   startRequest = 0,
   activeDay,
   progressionPhase,
@@ -923,4 +923,13 @@ export function WorkoutTimer({
       </div>
     </section>
   );
+}
+
+
+export function WorkoutTimer(props: WorkoutTimerProps) {
+  if (!props.activeDay.main.length) {
+    return <section id="timer" className="experience-card mx-auto my-8 max-w-6xl" role="status">No suitable active exercises are available for this day. Review the catalog and injury settings with a qualified professional. Do not substitute a movement marked avoid.</section>;
+  }
+  const ids = [...props.activeDay.warmup, ...props.activeDay.main, ...props.activeDay.cooldown].map((e) => e.exerciseId).join(',');
+  return <WorkoutTimerRunner key={`${props.activeDay.dayIndex}:${ids}`} {...props} />;
 }

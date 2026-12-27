@@ -51,7 +51,7 @@ export const community = onCall(
     const accountRef = db.doc(`communityAccounts/${uid}`);
     const now = Date.now(),
       today = new Date(now).toISOString().slice(0, 10);
-    const admin =
+    const admin = request.auth.token.admin === true ||
       request.auth.token.email === 'wigrund81@gmail.com' ||
       (await db.doc(`admins/${uid}`).get()).exists;
     const requireAdmin = () => {

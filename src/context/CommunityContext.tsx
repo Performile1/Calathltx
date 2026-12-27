@@ -36,7 +36,13 @@ interface State {
   ) => Promise<T | undefined>;
 }
 const Context = createContext<State | null>(null);
-export function CommunityProvider({ children }: { children: ReactNode }) {
+export function CommunityProvider({
+  children,
+  readOnly = false,
+}: {
+  children: ReactNode;
+  readOnly?: boolean;
+}) {
   const [settings, setSettings] = useState(DEFAULT_COMMUNITY);
   const [ready, setReady] = useState(false);
   const [uid, setUid] = useState<string | null>(null);
@@ -45,27 +51,27 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(
-    () =>
-      watchCommunity(
-        (s) => {
-          setSettings(s || DEFAULT_COMMUNITY);
-          setReady(Boolean(s));
-        },
-        () => {
-          setReady(false);
-          setError(
-            'Shared services are unavailable. Rewards and billing changes are disabled; local workouts still work.'
-          );
-        }
-      ),
-    []
-  );
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, (u) => setUid(u?.emailVerified ? u.uid : null)),
-    []
-  );
+  useEffect(() => {
+    if (readOnly) return;
+    return watchCommunity(
+      (s) => {
+        setSettings(s || DEFAULT_COMMUNITY);
+        setReady(Boolean(s));
+      },
+      () => {
+        setReady(false);
+        setError(
+          'Shared services are unavailable. Rewards and billing changes are disabled; local workouts still work.'
+        );
+      }
+    );
+  }, [readOnly]);
+  useEffect(() => {
+    if (readOnly) return;
+    return onAuthStateChanged(auth, (u) =>
+      setUid(u?.emailVerified ? u.uid : null)
+    );
+  }, [readOnly]);
   useEffect(() => {
     setAccount(null);
     setRedemptions([]);
@@ -86,6 +92,10 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
     action: string,
     payload: unknown = {}
   ): Promise<T | undefined> {
+    if (readOnly) {
+      setError('Demo mode: shared services are disabled.');
+      return undefined;
+    }
     setBusy(true);
     setError('');
     try {

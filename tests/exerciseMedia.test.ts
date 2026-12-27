@@ -17,7 +17,7 @@ import { ExerciseMediaEditor } from '../src/components/ExerciseMediaEditor.tsx';
 const image = 'https://example.com/start.png';
 test('all catalog exercises have CMS identities and matching rules', () => {
   const catalog = readFileSync(
-    new URL('../src/data/exercises.ts', import.meta.url),
+    new URL('../src/data/exerciseCatalog.ts', import.meta.url),
     'utf8'
   );
   const ids = [...catalog.matchAll(/^    id: '([^']+)'/gm)].map(

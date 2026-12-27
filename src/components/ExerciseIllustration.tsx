@@ -82,6 +82,7 @@ export function ExerciseIllustration({
 }) {
   const copy = COPY[locale];
   const guide = getIllustrationGuide(exerciseId);
+  const captions = media?.captions?.[locale];
   const shortLabels = {
     sv: ['Start', 'Slut'],
     en: ['Start', 'End'],
@@ -105,14 +106,14 @@ export function ExerciseIllustration({
                 {compact
                   ? shortLabels[endpoint]
                   : endpoint === 0
-                    ? copy.start
-                    : copy.end}
+                    ? captions?.start || copy.start
+                    : captions?.end || copy.end}
               </span>
             </div>
             <div
               className="relative aspect-[320/220]"
               role="img"
-              aria-label={`${alt} — ${endpoint === 0 ? copy.start : copy.end}`}
+              aria-label={`${captions?.alt || alt} — ${endpoint === 0 ? captions?.start || copy.start : captions?.end || copy.end}`}
             >
               <ExercisePoseImage
                 key={`${exerciseId}:${endpoint}:${endpoint === 0 ? media?.startImageUrl : media?.endImageUrl}`}

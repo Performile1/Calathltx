@@ -1,3 +1,5 @@
+import { useExerciseMedia } from '../context/ExerciseMediaContext';
+import { applyCatalogPolicy } from '../utils/catalogPolicy';
 import { useCommunity } from '../context/CommunityContext';
 import { useMemo, useState } from 'react';
 import {
@@ -12,7 +14,7 @@ import {
   EXERCISES,
   PUBLIC_PREVIEW_EXERCISE_IDS,
   getExerciseMetaById,
-} from '../data/exercises';
+} from '../data/exerciseCatalog';
 import { useI18n } from '../i18n';
 import {
   ALL_CATEGORIES,
@@ -77,6 +79,11 @@ export function ExerciseLibrary({
   onUpgradeClick,
   onOpenAuth,
 }: ExerciseLibraryProps) {
+  const { records } = useExerciseMedia();
+  const catalog = useMemo(
+    () => applyCatalogPolicy(EXERCISES, records),
+    [records]
+  );
   const { locale, t } = useI18n();
   const { settings } = useCommunity();
   const gate = GATE_COPY[locale];
@@ -99,12 +106,18 @@ export function ExerciseLibrary({
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const basicCount = EXERCISES.filter((e) => !e.isPro).length;
+  const publicCount = catalog.filter((e) =>
+    PUBLIC_PREVIEW_EXERCISE_IDS.includes(e.id)
+  ).length;
+  const previewTitle = gate.previewTitle
+    .replace('4', String(publicCount))
+    .replace('30', String(catalog.length));
+  const basicCount = catalog.filter((e) => !e.isPro).length;
 
   const filtered = useMemo(() => {
     const basePool = isLoggedIn
-      ? EXERCISES
-      : EXERCISES.filter((ex) => PUBLIC_PREVIEW_EXERCISE_IDS.includes(ex.id));
+      ? catalog
+      : catalog.filter((ex) => PUBLIC_PREVIEW_EXERCISE_IDS.includes(ex.id));
 
     const q = query.trim().toLowerCase();
     return basePool.filter((ex) => {
@@ -119,7 +132,7 @@ export function ExerciseLibrary({
         catLabel.toLowerCase().includes(q)
       );
     });
-  }, [isLoggedIn, category, query, t]);
+  }, [isLoggedIn, category, query, t, catalog]);
 
   return (
     <section
@@ -130,11 +143,11 @@ export function ExerciseLibrary({
         <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-              {t.library.heading.replace('{count}', String(EXERCISES.length))}
+              {t.library.heading.replace('{count}', String(catalog.length))}
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
               {!isLoggedIn
-                ? gate.previewTitle
+                ? previewTitle
                 : plan === 'pro'
                   ? t.library.proSummary
                   : t.library.basicSummary.replace(
@@ -337,6 +350,20 @@ export function ExerciseLibrary({
                     </div>
                   </div>
 
+                  {userInjuries.length > 0 && (
+                    <p className="mt-2 text-xs">
+                      {userInjuries
+                        .map((injury) => {
+                          const tag =
+                            records[ex.id]?.injurySuitability?.[injury];
+                          return tag
+                            ? `${t.builder.injuries[injury]}: ${tag === 'ok' ? 'editorial OK (not medical clearance)' : tag === 'avoid' ? 'avoid' : 'not reviewed'}`
+                            : '';
+                        })
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                   <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                     {copy?.cue}
                   </p>
@@ -414,13 +441,10 @@ export function ExerciseLibrary({
               aria-hidden="true"
             />
             <h3 className="mt-3 font-display text-xl font-bold text-[var(--text-primary)]">
-              {gate.previewTitle}
+              {previewTitle}
             </h3>
             <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-              {gate.previewBody(
-                PUBLIC_PREVIEW_EXERCISE_IDS.length,
-                EXERCISES.length
-              )}
+              {gate.previewBody(publicCount, catalog.length)}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button

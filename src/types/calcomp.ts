@@ -116,6 +116,13 @@ export interface BlogPost {
   reviewedAt?: string;
   sourceUrl?: string;
   relatedExerciseIds?: string[];
+  seoTitle?: string;
+  seoDescription?: string;
+  canonicalUrl?: string;
+  socialImageUrl?: string;
+  imageAlt?: string;
+  imageCaption?: string;
+  tags?: string;
 }
 
 export interface BillingSettings {

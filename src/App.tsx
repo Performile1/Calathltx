@@ -1,3 +1,8 @@
+import { hasVerifiedAdminAccess } from './firebase';
+import { PublicShowcase } from './components/PublicShowcase';
+import { useExerciseMedia } from './context/ExerciseMediaContext';
+import { applyCatalogPolicy } from './utils/catalogPolicy';
+import { EXERCISES } from './data/exerciseCatalog';
 import { SponsorBanners } from './components/SponsorBanners';
 import { publishPost, removePost, watchPosts } from './services/blog';
 import { useCommunity } from './context/CommunityContext';
@@ -130,6 +135,8 @@ function getInitialViewMode(): 'site' | 'app' {
 
 export default function App() {
   const community = useCommunity();
+  const { records: exerciseRecords } = useExerciseMedia();
+  const activeCatalog = useMemo(() => applyCatalogPolicy(EXERCISES, exerciseRecords), [exerciseRecords]);
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [locale, setLocaleState] = useState<Locale>(() => loadLocale());
   const [user, setUser] = useState<AppUser | null>(() => loadUser());
@@ -174,7 +181,6 @@ export default function App() {
   const firebaseUidRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!community.ready) return;
     return watchPosts(
       user?.authSource === 'firebase' && user.role === 'admin',
       setPosts,
@@ -183,7 +189,7 @@ export default function App() {
           'Unable to load shared articles. Publishing is not confirmed.'
         )
     );
-  }, [community.ready, user?.role, user?.authSource]);
+  }, [user?.role, user?.authSource]);
   const [postError, setPostError] = useState('');
 
   const t = DICTIONARIES[locale];
@@ -244,11 +250,9 @@ export default function App() {
       }
 
       firebaseUidRef.current = fbUser.uid;
-      void syncUserAccountDoc(fbUser, theme, locale)
-        .then((account) => {
-          const role = isAdminEmail(fbUser.email, fbUser.emailVerified)
-            ? 'admin'
-            : 'member';
+      void Promise.all([syncUserAccountDoc(fbUser, theme, locale), hasVerifiedAdminAccess(fbUser)])
+        .then(([account, admin]) => {
+          const role = admin ? 'admin' : 'member';
           const appUser: AppUser = {
             uid: fbUser.uid,
             email: account.email,
@@ -271,7 +275,7 @@ export default function App() {
           });
         })
         .catch((err) => {
-          console.error('Firebase user sync failed:', err);
+          setPostError('Firebase sign-in succeeded but account initialization failed. Ask the site owner to deploy the configured Firestore rules; do not use a local demo as an admin workaround.');
         });
     });
 
@@ -375,10 +379,6 @@ export default function App() {
     [locale, t, setLocale, formatDate, formatNumber]
   );
 
-  const schedule = useMemo(() => generateWeeklySchedule(profile), [profile]);
-  const activeDay = schedule[activeDayIndex] ?? schedule[0];
-
-  // Enforce lockout: suspended accounts drop to basic view until reactivated
   const campaignActive =
     community.uid === user?.uid &&
     community.account?.grant &&
@@ -391,6 +391,8 @@ export default function App() {
         : user?.authSource === 'firebase'
           ? user.plan
           : plan;
+  const schedule = useMemo(() => generateWeeklySchedule(profile, activeCatalog.filter((e) => effectivePlan === 'pro' || !e.isPro)), [profile, activeCatalog, effectivePlan]);
+  const activeDay = schedule[activeDayIndex] ?? schedule[0];
 
   const userWeeklyWorkouts = useMemo(() => {
     const sevenDaysAgo = new Date();
@@ -1176,6 +1178,7 @@ export default function App() {
             />
 
             <SponsorBanners placement="after-hero" />
+            {user && <>
             <TodayWorkout
               day={schedule[(new Date().getDay() + 6) % 7]}
               onStart={() => {
@@ -1185,6 +1188,8 @@ export default function App() {
               }}
             />
             <CommunityHub onSignIn={() => setAuthModalOpen(true)} />
+            </>}
+            {!user && <PublicShowcase />}
             <SuccessStories />
 
             <BlogSection posts={posts} />
@@ -1221,6 +1226,7 @@ export default function App() {
               />
             )}
 
+            {user && <>
             <ProgressionDashboard
               plan={effectivePlan}
               profile={profile}
@@ -1245,6 +1251,7 @@ export default function App() {
               onOpenAuth={() => setAuthModalOpen(true)}
             />
 
+            </>}
             <SponsorBanners placement="before-membership" />
             <MembershipSection
               user={user}

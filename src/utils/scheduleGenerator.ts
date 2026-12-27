@@ -1,4 +1,4 @@
-import { EXERCISES, getExerciseMetaById } from '../data/exercises';
+import { EXERCISES } from '../data/exerciseCatalog';
 import {
   ExerciseMeta,
   InjuryArea,
@@ -99,17 +99,18 @@ const WEEK_5_UPGRADES: Record<string, string> = {
 function findSafeAlternative(
   exercise: ExerciseMeta,
   injuries: InjuryArea[],
-  depth = 0
-): ExerciseMeta {
+  depth = 0,
+  catalog: ExerciseMeta[] = EXERCISES
+): ExerciseMeta | undefined {
   if (depth > 4) {
     return (
-      EXERCISES.find(
+      catalog.find(
         (ex) => !ex.contraindications.some((c) => injuries.includes(c))
-      ) ?? exercise
+      ) ?? undefined
     );
   }
   if (exercise.safeAlternativeId) {
-    const preferred = getExerciseMetaById(exercise.safeAlternativeId);
+    const preferred = catalog.find((e) => e.id === exercise.safeAlternativeId);
     if (
       preferred &&
       !preferred.contraindications.some((c) => injuries.includes(c))
@@ -117,26 +118,23 @@ function findSafeAlternative(
       return preferred;
     }
     if (preferred) {
-      return findSafeAlternative(preferred, injuries, depth + 1);
+      return findSafeAlternative(preferred, injuries, depth + 1, catalog);
     }
   }
-  const sameCategorySafe = EXERCISES.find(
+  const sameCategorySafe = catalog.find(
     (ex) =>
       ex.category === exercise.category &&
       !ex.contraindications.some((c) => injuries.includes(c))
   );
   if (sameCategorySafe) return sameCategorySafe;
   return (
-    EXERCISES.find(
+    catalog.find(
       (ex) => !ex.contraindications.some((c) => injuries.includes(c))
-    ) ?? exercise
+    ) ?? undefined
   );
 }
 
-function adaptRepsForPhase(
-  baseValue: string,
-  phase: ProgressionPhase
-): string {
+function adaptRepsForPhase(baseValue: string, phase: ProgressionPhase): string {
   if (phase === 'week_1_2') return `${baseValue} (3s tempo)`;
   if (phase === 'week_3_4') {
     if (baseValue.includes('reps')) return `${baseValue} (+1–2)`;
@@ -150,14 +148,22 @@ function adaptExercise(
   phase: 'warmup' | 'main' | 'cooldown',
   injuries: InjuryArea[],
   level: TrainingLevel,
-  progressionPhase: ProgressionPhase
-): ScheduledExercise {
+  progressionPhase: ProgressionPhase,
+  catalog: ExerciseMeta[]
+): ScheduledExercise | null {
   let effectiveId = rawId;
-  if (phase === 'main' && progressionPhase === 'week_5_plus' && WEEK_5_UPGRADES[rawId]) {
+  if (
+    phase === 'main' &&
+    progressionPhase === 'week_5_plus' &&
+    WEEK_5_UPGRADES[rawId]
+  ) {
     effectiveId = WEEK_5_UPGRADES[rawId];
   }
 
-  const original = getExerciseMetaById(effectiveId) ?? EXERCISES[0];
+  const original =
+    catalog.find((e) => e.id === effectiveId) ??
+    catalog.find((e) => !e.contraindications.some((c) => injuries.includes(c)));
+  if (!original) return null;
   let candidate = original;
   let beginnerReplacement: ScheduledExercise['replacedFrom'];
 
@@ -167,7 +173,7 @@ function adaptExercise(
     original.level === 'advanced' &&
     original.safeAlternativeId
   ) {
-    const easier = getExerciseMetaById(original.safeAlternativeId);
+    const easier = catalog.find((e) => e.id === original.safeAlternativeId);
     if (easier) {
       candidate = easier;
       beginnerReplacement = {
@@ -186,13 +192,17 @@ function adaptExercise(
     return {
       exerciseId: candidate.id,
       category: candidate.category,
-      repsOrSec: adaptRepsForPhase(candidate.defaultRepsValue, progressionPhase),
+      repsOrSec: adaptRepsForPhase(
+        candidate.defaultRepsValue,
+        progressionPhase
+      ),
       phase,
       replacedFrom: beginnerReplacement,
     };
   }
 
-  const safe = findSafeAlternative(candidate, injuries);
+  const safe = findSafeAlternative(candidate, injuries, 0, catalog);
+  if (!safe) return null;
   return {
     exerciseId: safe.id,
     category: safe.category,
@@ -206,38 +216,50 @@ function adaptExercise(
   };
 }
 
-export function generateWeeklySchedule(profile: UserProfile): ScheduledDay[] {
+export function generateWeeklySchedule(
+  profile: UserProfile,
+  catalog: ExerciseMeta[] = EXERCISES
+): ScheduledDay[] {
   return WEEK_BLUEPRINT.map((day, idx) => {
-    const warmup = day.warmupIds.map((id) =>
-      adaptExercise(
-        id,
-        'warmup',
-        profile.injuries,
-        profile.level,
-        profile.progressionPhase
+    const warmup = day.warmupIds
+      .map((id) =>
+        adaptExercise(
+          id,
+          'warmup',
+          profile.injuries,
+          profile.level,
+          profile.progressionPhase,
+          catalog
+        )
       )
-    );
-    const main = day.mainIds.map((id) =>
-      adaptExercise(
-        id,
-        'main',
-        profile.injuries,
-        profile.level,
-        profile.progressionPhase
+      .filter((e): e is ScheduledExercise => e !== null);
+    const main = day.mainIds
+      .map((id) =>
+        adaptExercise(
+          id,
+          'main',
+          profile.injuries,
+          profile.level,
+          profile.progressionPhase,
+          catalog
+        )
       )
-    );
-    const cooldown = day.cooldownIds.map((id) =>
-      adaptExercise(
-        id,
-        'cooldown',
-        profile.injuries,
-        profile.level,
-        profile.progressionPhase
+      .filter((e): e is ScheduledExercise => e !== null);
+    const cooldown = day.cooldownIds
+      .map((id) =>
+        adaptExercise(
+          id,
+          'cooldown',
+          profile.injuries,
+          profile.level,
+          profile.progressionPhase,
+          catalog
+        )
       )
-    );
+      .filter((e): e is ScheduledExercise => e !== null);
 
-    const adaptationsCount = [...warmup, ...main, ...cooldown].filter(
-      (ex) => Boolean(ex.replacedFrom)
+    const adaptationsCount = [...warmup, ...main, ...cooldown].filter((ex) =>
+      Boolean(ex.replacedFrom)
     ).length;
 
     return {
@@ -245,7 +267,7 @@ export function generateWeeklySchedule(profile: UserProfile): ScheduledDay[] {
       dayKey: day.dayKey,
       mode: day.forceMode ?? profile.preferredMode,
       durationMin: 15,
-      isRestDay: Boolean(day.isRestDay),
+      isRestDay: Boolean(day.isRestDay) || main.length === 0,
       warmup,
       main,
       cooldown,
@@ -278,5 +300,8 @@ export function computeReadinessScore(profile: UserProfile): number {
     )
   );
   const ageFactor = profile.age > 55 ? -4 : profile.age < 22 ? 2 : 0;
-  return Math.max(52, Math.min(98, 78 + repBonus + ageFactor - bmiPenalty - injPenalty));
+  return Math.max(
+    52,
+    Math.min(98, 78 + repBonus + ageFactor - bmiPenalty - injPenalty)
+  );
 }

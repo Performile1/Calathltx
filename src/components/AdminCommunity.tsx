@@ -1,3 +1,4 @@
+import { FirebaseActivationHelp } from './FirebaseActivationHelp';
 import { SponsorBanner } from './SponsorBanners';
 import {
   SPONSOR_PLACEMENTS,
@@ -82,6 +83,7 @@ export function AdminCommunity() {
   }
   return (
     <div className="space-y-5 text-[var(--text-primary)]">
+      <FirebaseActivationHelp />
       <section className="experience-card space-y-3">
         <h2 className="text-xl font-bold">Live business overview</h2>
         <p>These counters use shared records, never seeded demo members.</p>
