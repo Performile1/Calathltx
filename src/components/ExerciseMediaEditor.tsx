@@ -1,3 +1,4 @@
+import { ExerciseSeoEditor } from './ExerciseSeoEditor';
 import { CmsImageUpload } from './CmsImageUpload';
 import { ExerciseEditorialEditor } from './ExerciseEditorialEditor';
 import { ImageCropEditor } from './ImageCropEditor';
@@ -133,6 +134,9 @@ export function ExerciseMediaEditor({
   const [revision, setRevision] = useState(saved?.revision ?? 0);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadTarget, setUploadTarget] = useState<'both' | 'start' | 'end'>(
+    'both'
+  );
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState<string[]>([]);
@@ -213,6 +217,36 @@ export function ExerciseMediaEditor({
       </p>
       {conflict && <p role="alert">{copy.conflict}</p>}
       <fieldset disabled={busy || uploading} className="space-y-4 min-w-0">
+        <label className="block text-sm">
+          Upload image to
+          <select
+            className="experience-input"
+            value={uploadTarget}
+            onChange={(e) =>
+              setUploadTarget(e.target.value as 'both' | 'start' | 'end')
+            }
+          >
+            <option value="both">Start & end — shared source to crop</option>
+            <option value="start">Start image only</option>
+            <option value="end">End image only</option>
+          </select>
+        </label>
+        <CmsImageUpload
+          onBusy={setUploading}
+          label="Upload exercise image"
+          onUploaded={(url) => {
+            setDraft((d) => ({
+              ...d,
+              ...(uploadTarget !== 'end'
+                ? { startImageUrl: url, startCrop: FULL_IMAGE }
+                : {}),
+              ...(uploadTarget !== 'start'
+                ? { endImageUrl: url, endCrop: FULL_IMAGE }
+                : {}),
+            }));
+            setNotice('');
+          }}
+        />
         <ExerciseEditorialEditor
           draft={draft}
           onChange={(next) => {
@@ -220,17 +254,11 @@ export function ExerciseMediaEditor({
             setNotice('');
           }}
         />
-        <CmsImageUpload
-          onBusy={setUploading}
-          label="Upload shared source image for start/end"
-          onUploaded={(url) => {
-            setDraft((d) => ({
-              ...d,
-              startImageUrl: url,
-              endImageUrl: url,
-              startCrop: FULL_IMAGE,
-              endCrop: FULL_IMAGE,
-            }));
+        <ExerciseSeoEditor
+          exerciseId={exerciseId}
+          draft={draft}
+          onChange={(next) => {
+            setDraft(next);
             setNotice('');
           }}
         />

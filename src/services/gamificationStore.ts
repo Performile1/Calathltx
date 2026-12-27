@@ -1,3 +1,9 @@
+import {
+  completedWorkoutDays,
+  dayNumber,
+  offsetDay,
+  STREAK_MILESTONES,
+} from '../utils/workoutCalendar';
 import { WorkoutLog } from '../types/calcomp';
 
 const NOTIF_KEY = 'calcomp_notifications_v1';
@@ -18,7 +24,10 @@ export type BadgeId =
   | 'first_rep'
   | 'week_warrior'
   | 'streak_3'
+  | 'streak_5'
   | 'streak_7'
+  | 'streak_14'
+  | 'streak_30'
   | 'volume_10'
   | 'iron_core'
   | 'social_spark'
@@ -117,34 +126,28 @@ export function hasWorkoutToday(workouts: WorkoutLog[]): boolean {
   return workouts.some((w) => w.completed && w.date === today);
 }
 
-function addDays(iso: string, delta: number): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + delta);
-  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(
-    2,
-    '0'
-  )}-${String(dt.getDate()).padStart(2, '0')}`;
-}
-
-export function computeStreaks(workouts: WorkoutLog[]): {
+export function computeStreaks(
+  workouts: WorkoutLog[],
+  today = getTodayIso()
+): {
   currentStreak: number;
   bestStreak: number;
 } {
-  const daysSet = new Set(
-    workouts.filter((w) => w.completed).map((w) => w.date)
-  );
+  const daysSet = completedWorkoutDays(workouts, today);
   if (daysSet.size === 0) return { currentStreak: 0, bestStreak: 0 };
 
-  const today = getTodayIso();
-  const yesterday = addDays(today, -1);
+  const yesterday = offsetDay(today, -1);
 
   // Current streak counts back from today, or from yesterday if user hasn't trained yet today
   let currentStreak = 0;
-  let cursor = daysSet.has(today) ? today : daysSet.has(yesterday) ? yesterday : '';
+  let cursor = daysSet.has(today)
+    ? today
+    : daysSet.has(yesterday)
+      ? yesterday
+      : '';
   while (cursor && daysSet.has(cursor)) {
     currentStreak += 1;
-    cursor = addDays(cursor, -1);
+    cursor = offsetDay(cursor, -1);
   }
 
   // Best streak across all logged dates
@@ -152,7 +155,7 @@ export function computeStreaks(workouts: WorkoutLog[]): {
   let bestStreak = 1;
   let run = 1;
   for (let i = 1; i < sorted.length; i += 1) {
-    if (sorted[i] === addDays(sorted[i - 1], 1)) {
+    if (sorted[i] === offsetDay(sorted[i - 1], 1)) {
       run += 1;
       if (run > bestStreak) bestStreak = run;
     } else {
@@ -168,11 +171,13 @@ export function computeGamification(
   measurementCount: number,
   friendsCount: number
 ): GamificationSummary {
-  const completed = workouts.filter((w) => w.completed);
+  const completed = workouts.filter(
+    (w) => w.completed && dayNumber(w.date) !== null && w.date <= getTodayIso()
+  );
   const trainedToday = hasWorkoutToday(workouts);
   const { currentStreak, bestStreak } = computeStreaks(workouts);
 
-  const sevenDaysAgo = addDays(getTodayIso(), -6);
+  const sevenDaysAgo = offsetDay(getTodayIso(), -6);
   const weeklyCount = completed.filter((w) => w.date >= sevenDaysAgo).length;
   const weeklyTarget = 4;
 
@@ -215,18 +220,12 @@ export function computeGamification(
       current: Math.min(3, weeklyCount),
       target: 3,
     },
-    {
-      id: 'streak_3',
-      unlocked: bestStreak >= 3,
-      current: Math.min(3, bestStreak),
-      target: 3,
-    },
-    {
-      id: 'streak_7',
-      unlocked: bestStreak >= 7,
-      current: Math.min(7, bestStreak),
-      target: 7,
-    },
+    ...STREAK_MILESTONES.map((target) => ({
+      id: `streak_${target}` as BadgeId,
+      unlocked: bestStreak >= target,
+      current: Math.min(target, bestStreak),
+      target,
+    })),
     {
       id: 'volume_10',
       unlocked: completed.length >= 10,
@@ -271,10 +270,7 @@ export function computeGamification(
 }
 
 export type BrowserNotifPermission =
-  | 'granted'
-  | 'denied'
-  | 'default'
-  | 'unsupported';
+  'granted' | 'denied' | 'default' | 'unsupported';
 
 export function getNotificationPermission(): BrowserNotifPermission {
   if (typeof window === 'undefined' || !('Notification' in window)) {

@@ -1,3 +1,4 @@
+import { getTodayIso } from '../services/gamificationStore';
 import { ShareAchievement } from './ShareAchievement';
 import { useCommunity } from '../context/CommunityContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -497,7 +498,7 @@ function WorkoutTimerRunner({
     }));
 
     onLogWorkout({
-      date: new Date().toISOString().slice(0, 10),
+      date: getTodayIso(),
       title: `${dayCopy.dayName}: ${dayCopy.title}`,
       mode,
       durationMin: 15,

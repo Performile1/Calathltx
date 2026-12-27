@@ -1,7 +1,11 @@
+import { PageMetadata } from './PageMetadata';
+import { resolveExerciseSeo } from '../utils/exerciseSeo';
+import { articleTags } from '../utils/articleSeo';
+import { getReferencePoseImage } from '../utils/exerciseIllustration';
 import { useExerciseMedia } from '../context/ExerciseMediaContext';
 import { applyCatalogPolicy } from '../utils/catalogPolicy';
 import { useCommunity } from '../context/CommunityContext';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ChevronDown,
@@ -134,11 +138,55 @@ export function ExerciseLibrary({
     });
   }, [isLoggedIn, category, query, t, catalog]);
 
+  // Deep links cannot unlock an archived, signed-out or Pro-locked exercise.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('exercise');
+    const exercise = catalog.find((e) => e.id === id);
+    if (
+      exercise &&
+      (isLoggedIn || PUBLIC_PREVIEW_EXERCISE_IDS.includes(exercise.id)) &&
+      !(exercise.isPro && plan === 'basic')
+    )
+      setExpandedId(exercise.id);
+  }, [catalog, isLoggedIn, plan]);
+  const pageMetadata = useMemo(() => {
+    const exercise = catalog.find((e) => e.id === expandedId);
+    if (
+      !exercise ||
+      (!isLoggedIn && !PUBLIC_PREVIEW_EXERCISE_IDS.includes(exercise.id)) ||
+      (exercise.isPro && plan === 'basic')
+    )
+      return null;
+    const seo = resolveExerciseSeo(
+      t.library.exercises[exercise.id],
+      t.library.categories[exercise.category],
+      records[exercise.id]?.seo?.[locale]
+    );
+    const image =
+      records[exercise.id]?.startImageUrl ||
+      getReferencePoseImage(exercise.id, 0) ||
+      '';
+    const url = new URL(window.location.href);
+    url.searchParams.delete('article');
+    url.searchParams.set('exercise', exercise.id);
+    url.hash = 'ovningar';
+    return {
+      title: seo.title,
+      description: seo.description,
+      tags: articleTags(seo.tags),
+      image: image ? new URL(image, window.location.origin).href : '',
+      alt:
+        records[exercise.id]?.captions?.[locale]?.alt ||
+        t.library.exercises[exercise.id].name,
+      canonical: url.href,
+    };
+  }, [catalog, expandedId, isLoggedIn, plan, records, locale, t]);
   return (
     <section
       id="ovningar"
       className="scroll-mt-20 border-b border-[var(--border-subtle)] py-14 sm:py-18"
     >
+      <PageMetadata data={pageMetadata} />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
@@ -255,6 +303,11 @@ export function ExerciseLibrary({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {filtered.map((ex) => {
               const copy = t.library.exercises[ex.id];
+              const seo = resolveExerciseSeo(
+                copy,
+                t.library.categories[ex.category],
+                records[ex.id]?.seo?.[locale]
+              );
               const isLocked = isLoggedIn && ex.isPro && plan === 'basic';
               const isExpanded = expandedId === ex.id;
               const conflicts = ex.contraindications.filter((c) =>
@@ -389,6 +442,19 @@ export function ExerciseLibrary({
 
                   {!isLocked && isExpanded && copy && (
                     <div className="mt-4 space-y-4 border-t border-[var(--border-subtle)] pt-4 text-sm">
+                      <div className="space-y-2 text-sm">
+                        {seo.text
+                          .split(/\n\s*\n/)
+                          .filter(Boolean)
+                          .map((paragraph, i) => (
+                            <p key={i}>{paragraph}</p>
+                          ))}
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          {articleTags(seo.tags)
+                            .map((tag) => `#${tag}`)
+                            .join(' · ')}
+                        </p>
+                      </div>
                       <ExerciseVisual
                         exerciseId={ex.id}
                         alt={copy.name}

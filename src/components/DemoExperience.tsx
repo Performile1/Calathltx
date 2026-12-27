@@ -1,3 +1,11 @@
+import { WorkoutCalendar } from './WorkoutCalendar';
+import { GamificationSection } from './GamificationSection';
+import {
+  computeGamification,
+  getTodayIso,
+} from '../services/gamificationStore';
+import { offsetDay } from '../utils/workoutCalendar';
+import type { WorkoutLog } from '../types/calcomp';
 import { useMemo, useState } from 'react';
 import { DICTIONARIES, I18nContext } from '../i18n';
 import { DEFAULT_PROFILE } from '../services/localStore';
@@ -14,7 +22,26 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
   const [locale, setLocale] = useState<Locale>('en');
   const [tab, setTab] = useState<'library' | 'train' | 'progress'>('library');
   const [notice, setNotice] = useState('');
-  const [completed, setCompleted] = useState(4);
+  const [demoWorkouts, setDemoWorkouts] = useState<WorkoutLog[]>(() =>
+    Array.from({ length: 4 }, (_, i) => ({
+      id: `demo-${i}`,
+      date: offsetDay(getTodayIso(), -(i + 1)),
+      title: 'Sample workout',
+      mode: 'circle',
+      durationMin: 15,
+      exercises: [],
+      completed: true,
+    }))
+  );
+  const completed = demoWorkouts.length;
+  function logDemo(entry: Omit<WorkoutLog, 'id'>) {
+    setDemoWorkouts((previous) =>
+      previous.some((w) => w.completed && w.date === entry.date) &&
+      entry.source === 'calendar'
+        ? previous
+        : [...previous, { ...entry, id: crypto.randomUUID() }]
+    );
+  }
   const { records } = useExerciseMedia();
   const schedule = useMemo(
     () =>
@@ -121,14 +148,30 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
                 startRequest={0}
                 progressionPhase="week_1_2"
                 bodyWeightKg={76}
-                onLogWorkout={() => {
-                  setCompleted((n) => n + 1);
+                onLogWorkout={(entry) => {
+                  logDemo(entry);
                   setNotice(
                     'Demo workout logged in memory only. No shared points awarded.'
                   );
                 }}
               />
             ))}
+          {tab === 'progress' && mode !== 'guest' && (
+            <>
+              <WorkoutCalendar
+                demo
+                workouts={demoWorkouts}
+                onLogWorkout={logDemo}
+                onDeleteWorkout={(id) =>
+                  setDemoWorkouts((items) => items.filter((w) => w.id !== id))
+                }
+              />
+              <GamificationSection
+                summary={computeGamification(demoWorkouts, 0, 0)}
+                showNotifControls={false}
+              />
+            </>
+          )}
           {tab === 'progress' && (
             <section className="experience-card">
               <h2 className="text-xl font-bold">Sample progression</h2>

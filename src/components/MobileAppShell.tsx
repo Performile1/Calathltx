@@ -1,3 +1,4 @@
+import { WorkoutCalendar } from './WorkoutCalendar';
 import { CommunityHub } from './CommunityHub';
 import { TodayWorkout } from './TodayWorkout';
 import { useState } from 'react';
@@ -456,6 +457,13 @@ export function MobileAppShell({
 
         {activeTab === 'progress' && (
           <div>
+            {user && (
+              <WorkoutCalendar
+                workouts={workouts}
+                onLogWorkout={onLogWorkout}
+                onDeleteWorkout={onDeleteWorkout}
+              />
+            )}
             <GamificationSection
               summary={gamification}
               reminder={reminder}
