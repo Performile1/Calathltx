@@ -255,6 +255,8 @@ interface ExerciseMotionDemoProps {
   exerciseId: string;
   playing: boolean;
   slowMo?: boolean;
+  /** Render a fixed endpoint without animation controls or cycle indicators. */
+  staticPose?: 0 | 1;
   onPhaseChange?: (phaseIdx: 0 | 1 | 2) => void;
   onTogglePlay?: () => void;
 }
@@ -263,6 +265,7 @@ export function ExerciseMotionDemo({
   exerciseId,
   playing,
   slowMo = false,
+  staticPose,
   onPhaseChange,
   onTogglePlay,
 }: ExerciseMotionDemoProps) {
@@ -286,7 +289,7 @@ export function ExerciseMotionDemo({
   }, [exerciseId]);
 
   useEffect(() => {
-    if (!playing) {
+    if (!playing || staticPose !== undefined) {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -326,7 +329,7 @@ export function ExerciseMotionDemo({
         rafRef.current = null;
       }
     };
-  }, [playing, slowMo, config.cycleSec, onPhaseChange]);
+  }, [playing, slowMo, config.cycleSec, onPhaseChange, staticPose]);
 
   // Convert cycle progress into pose blend factor 0 -> 1 -> 0
   let blend = 0;
@@ -338,6 +341,8 @@ export function ExerciseMotionDemo({
     blend = 1 - easeInOutSine((progress - 0.58) / 0.42);
   }
 
+  if (staticPose !== undefined) blend = config.isometric ? 1 : staticPose;
+
   const pose =
     exerciseId === 'pushup_pike'
       ? pikePose(blend)
@@ -346,6 +351,7 @@ export function ExerciseMotionDemo({
     return (
       <ThoracicMotion
         blend={blend}
+        staticView={staticPose !== undefined}
         playing={playing}
         onTogglePlay={onTogglePlay}
       />
@@ -534,14 +540,20 @@ export function ExerciseMotionDemo({
   const liveGuidePt: Pt | null =
     guideJoint !== 'none' && !config.isometric ? pose[guideJoint] : null;
 
+  const Frame = staticPose === undefined ? 'button' : 'div';
+
   return (
-    <button
-      type="button"
-      onClick={onTogglePlay}
+    <Frame
+      type={staticPose === undefined ? 'button' : undefined}
+      onClick={staticPose === undefined ? onTogglePlay : undefined}
       aria-label={
-        playing ? 'Pause exercise animation' : 'Play exercise animation'
+        staticPose === undefined
+          ? playing
+            ? 'Pause exercise animation'
+            : 'Play exercise animation'
+          : undefined
       }
-      className="block h-full w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+      className="block h-full w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
     >
       <svg
         viewBox="0 0 320 220"
@@ -739,7 +751,7 @@ export function ExerciseMotionDemo({
         )}
 
         {/* Subtle directional motion guide curve behind athlete */}
-        {trail?.d && (
+        {staticPose === undefined && trail?.d && (
           <path
             d={trail.d}
             fill="none"
@@ -888,7 +900,7 @@ export function ExerciseMotionDemo({
         </g>
 
         {/* Live movement path tracking point */}
-        {liveGuidePt && (
+        {staticPose === undefined && liveGuidePt && (
           <g>
             <circle
               cx={liveGuidePt[0]}
@@ -908,40 +920,44 @@ export function ExerciseMotionDemo({
           </g>
         )}
 
-        {/* Sleek cycle progress bar with phase notches */}
-        <rect
-          x="44"
-          y="207.5"
-          width="232"
-          height="3.5"
-          rx="1.75"
-          fill="#D8D0C1"
-        />
-        <rect
-          x="44"
-          y="207.5"
-          width={Math.max(5, Math.round(232 * progress))}
-          height="3.5"
-          rx="1.75"
-          fill={topFront}
-        />
-        <line
-          x1="141"
-          y1="206.5"
-          x2="141"
-          y2="212"
-          stroke="#F9F6F0"
-          strokeWidth="1.2"
-        />
-        <line
-          x1="179"
-          y1="206.5"
-          x2="179"
-          y2="212"
-          stroke="#F9F6F0"
-          strokeWidth="1.2"
-        />
+        {/* Cycle indicators belong only to the animated view. */}
+        {staticPose === undefined && (
+          <g>
+            <rect
+              x="44"
+              y="207.5"
+              width="232"
+              height="3.5"
+              rx="1.75"
+              fill="#D8D0C1"
+            />
+            <rect
+              x="44"
+              y="207.5"
+              width={Math.max(5, Math.round(232 * progress))}
+              height="3.5"
+              rx="1.75"
+              fill={topFront}
+            />
+            <line
+              x1="141"
+              y1="206.5"
+              x2="141"
+              y2="212"
+              stroke="#F9F6F0"
+              strokeWidth="1.2"
+            />
+            <line
+              x1="179"
+              y1="206.5"
+              x2="179"
+              y2="212"
+              stroke="#F9F6F0"
+              strokeWidth="1.2"
+            />
+          </g>
+        )}
       </svg>
-    </button>
+    </Frame>
   );
 }
