@@ -1,3 +1,4 @@
+import { useCommunity } from '../context/CommunityContext';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -35,7 +36,6 @@ const GATE_COPY: Record<
   {
     previewTitle: string;
     previewBody: (shown: number, total: number) => string;
-    ctaFreeMonth: string;
     ctaSignIn: string;
     lockedTag: string;
   }
@@ -44,7 +44,6 @@ const GATE_COPY: Record<
     previewTitle: 'Previewing 4 of 30 exercises',
     previewBody: (shown, total) =>
       `Create a free account (no credit card required) to unlock the full exercise library, motion tempo guides, and injury swaps — ${shown} of ${total} shown right now.`,
-    ctaFreeMonth: 'Start 1 free month (no card)',
     ctaSignIn: 'Sign in',
     lockedTag: 'Member library',
   },
@@ -52,7 +51,6 @@ const GATE_COPY: Record<
     previewTitle: 'Visar 4 av 30 övningar som exempel',
     previewBody: (shown, total) =>
       `Skapa ett gratis konto (inget kreditkort krävs) för att låsa upp hela övningsbiblioteket, tempoguider och skadebyten — just nu visas ${shown} av ${total}.`,
-    ctaFreeMonth: 'Starta 1 gratis månad (inget kort)',
     ctaSignIn: 'Logga in',
     lockedTag: 'Medlemsbibliotek',
   },
@@ -60,7 +58,6 @@ const GATE_COPY: Record<
     previewTitle: 'Aperçu de 4 exercices sur 30',
     previewBody: (shown, total) =>
       `Créez un compte gratuit (sans carte bancaire) pour débloquer toute la bibliothèque — ${shown} sur ${total} affichés.`,
-    ctaFreeMonth: '1 mois gratuit (sans carte)',
     ctaSignIn: 'Connexion',
     lockedTag: 'Réservé aux membres',
   },
@@ -68,7 +65,6 @@ const GATE_COPY: Record<
     previewTitle: 'Vorschau: 4 von 30 Übungen',
     previewBody: (shown, total) =>
       `Erstelle ein kostenloses Konto (ohne Kreditkarte), um alle 30 Übungen freizuschalten — aktuell ${shown} von ${total} sichtbar.`,
-    ctaFreeMonth: '1 Monat gratis (ohne Karte)',
     ctaSignIn: 'Anmelden',
     lockedTag: 'Mitgliederbereich',
   },
@@ -82,7 +78,23 @@ export function ExerciseLibrary({
   onOpenAuth,
 }: ExerciseLibraryProps) {
   const { locale, t } = useI18n();
+  const { settings } = useCommunity();
   const gate = GATE_COPY[locale];
+  const campaignLabel =
+    !settings.campaign.enabled ||
+    settings.campaign.endsAt < new Date().toISOString().slice(0, 10)
+      ? {
+          en: 'View membership',
+          sv: 'Visa medlemskap',
+          fr: 'Voir les abonnements',
+          de: 'Mitgliedschaft ansehen',
+        }[locale]
+      : {
+          en: `Explore the ${settings.campaign.months}-month launch offer`,
+          sv: `Se lanseringserbjudandet: ${settings.campaign.months} månader`,
+          fr: `Offre de lancement : ${settings.campaign.months} mois`,
+          de: `Startangebot: ${settings.campaign.months} Monate`,
+        }[locale];
   const [category, setCategory] = useState<'all' | ExerciseCategory>('all');
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -124,21 +136,21 @@ export function ExerciseLibrary({
               {!isLoggedIn
                 ? gate.previewTitle
                 : plan === 'pro'
-                ? t.library.proSummary
-                : t.library.basicSummary.replace(
-                    '{basicCount}',
-                    String(basicCount)
-                  )}
+                  ? t.library.proSummary
+                  : t.library.basicSummary.replace(
+                      '{basicCount}',
+                      String(basicCount)
+                    )}
             </p>
           </div>
           {!isLoggedIn ? (
             <button
               type="button"
-              onClick={onOpenAuth}
+              onClick={onUpgradeClick}
               className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-primary-hover)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <UserCheck className="h-4 w-4" aria-hidden="true" />
-              <span>{gate.ctaFreeMonth}</span>
+              <span>{campaignLabel}</span>
             </button>
           ) : (
             plan === 'basic' && (
@@ -309,9 +321,15 @@ export function ExerciseLibrary({
                                 : t.library.techniqueBtn}
                             </span>
                             {isExpanded ? (
-                              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                              <ChevronUp
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                             ) : (
-                              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                              <ChevronDown
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                             )}
                           </button>
                         )}
@@ -407,10 +425,10 @@ export function ExerciseLibrary({
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={onOpenAuth}
+                onClick={onUpgradeClick}
                 className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--accent-primary)] px-6 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
               >
-                {gate.ctaFreeMonth}
+                {campaignLabel}
               </button>
               <button
                 type="button"

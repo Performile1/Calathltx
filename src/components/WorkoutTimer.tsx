@@ -1,3 +1,4 @@
+import { ShareAchievement } from './ShareAchievement';
 import { useCommunity } from '../context/CommunityContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -910,6 +911,12 @@ export function WorkoutTimer({
                 <p className="mt-2.5 text-center text-xs font-medium text-[var(--accent-success)]">
                   {t.timer.savedMsg}
                 </p>
+              )}
+              {loggedJustNow && (
+                <ShareAchievement
+                  text="I logged a 15-minute calathltx workout. Join me!"
+                  label="Share my workout"
+                />
               )}
             </div>
           </div>

@@ -1174,7 +1174,6 @@ export default function App() {
 
             <TodayWorkout
               day={schedule[(new Date().getDay() + 6) % 7]}
-              weeklyCount={userWeeklyWorkouts}
               onStart={() => {
                 setActiveDayIndex((new Date().getDay() + 6) % 7);
                 setStartRequest((n) => n + 1);

@@ -9,7 +9,7 @@
 - Server-written wallet, lifetime points separate from XP, transactional balance deductions, immutable redemption terms, private history and admin fulfillment queue. Points do not expire. No invented partner inventory or codes.
 - One server-timed award (25 points) per UTC completion day; server time must show at least 15 minutes and less than 24 hours since session start. This records participation/time, **not actual physical activity, form, biometric validation or anti-cheat certification**. Device-local workout history never mints partner points.
 - Invitation-based challenges: target, deadline, shared anonymous scores, ties, final unique-winner sharing, membership limit and bounded active challenges. One challenge creation per day, replay-safe. Join is deliberate; links do not auto-enroll. Scores/names are never publicly readable. Invitation holders can join; do not post a link if you want it kept within a small group.
-- Native sharing, clipboard/manual fallback, PNG card downloads, own-workout achievements and challenge invitations/wins. No automatic social posting. No friends' names, photos or health data on cards.
+- Native sharing, clipboard/manual fallback, PNG card downloads, deliberately logged workout achievements and challenge invitations/wins. No automatic social posting. No friends' names, photos or health data on cards.
 - Nutrition, sleep and recovery categories, English editorial starters, source links, credentials/review fields, related movements and shared CMS publication. Non-English visitors can opt into English starters; new member/admin feature copy currently uses an English fallback.
 - Live shared counters for reward accounts, active challenges, pending redemptions and billing reviews. Legacy seeded charts/competitors and membership simulations are explicitly labelled local demos.
 
@@ -54,5 +54,7 @@ Trial-to-paid conversion, cancellations, actual revenue and partner cash-cost me
 - No application test account/bypass is documented in the original repository. Browser checks can cover public/guest screens, but not Google-authenticated wallet/admin operations without an authorized test account.
 
 ## Checks
+
+Achievements do not use seeded workout data: Today shares only real shared participation points; an explicitly logged workout can be shared as a self-reported log.
 
 `npm test` runs targeted motion and pure business-rule checks. `npm run lint` type-checks the client; `npm run build` builds the frontend. Function-module import is smoke-tested separately. These checks do **not** replace Firebase Emulator Suite security/concurrency tests or live two-user acceptance tests; no Java runtime is available in this sandbox to run Firestore's emulator. Before production activation, test unauthorized writes/reads, concurrent redemption and session replay, cross-user isolation, bulk-grant retries, sponsor expiry, challenge ties/end dates and billing confirmation permissions.

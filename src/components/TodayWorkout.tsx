@@ -1,3 +1,4 @@
+import { useCommunity } from '../context/CommunityContext';
 import { useState } from 'react';
 import { useI18n } from '../i18n';
 import { ScheduledDay } from '../types/calcomp';
@@ -6,13 +7,12 @@ import { ShareAchievement } from './ShareAchievement';
 export function TodayWorkout({
   day,
   onStart,
-  weeklyCount,
 }: {
   day: ScheduledDay;
   onStart: () => void;
-  weeklyCount: number;
 }) {
   const { t } = useI18n();
+  const { account } = useCommunity();
   const [readiness, setReadiness] = useState('ready');
   const [started, setStarted] = useState(false);
   const name = t.builder.days[day.dayKey];
@@ -61,9 +61,9 @@ export function TodayWorkout({
           Start today’s workout
         </button>
         {started && <p role="status">Your workout timer has started below.</p>}
-        {weeklyCount > 0 && (
+        {Boolean(account?.lifetimePoints) && (
           <ShareAchievement
-            text={`I completed ${weeklyCount} calathltx workouts this week. Join me for 15 minutes!`}
+            text={`I earned ${account?.lifetimePoints} participation points on calathltx. Join me for 15 minutes!`}
             label="Share my progress"
           />
         )}

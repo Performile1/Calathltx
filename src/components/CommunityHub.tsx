@@ -1,3 +1,4 @@
+import { winner } from '../../functions/domain.js';
 import { useEffect, useState } from 'react';
 import { useCommunity } from '../context/CommunityContext';
 import { useI18n } from '../i18n';
@@ -15,7 +16,8 @@ export function CommunityHub({ onSignIn }: { onSignIn: () => void }) {
     busy,
     run,
   } = useCommunity();
-  const { formatDate } = useI18n();
+  const { formatDate: formatLocaleDate } = useI18n();
+  const formatDate = (iso: string) => formatLocaleDate(iso.slice(0, 10));
   const [title, setTitle] = useState('15-minute friends challenge');
   const [target, setTarget] = useState(5);
   const [days, setDays] = useState(7);
@@ -295,13 +297,8 @@ export function CommunityHub({ onSignIn }: { onSignIn: () => void }) {
           </div>
         </div>
         {challenges.map((c) => {
-          const ended = clock >= c.endsAt,
-            score = c.scores[uid || ''] || 0;
-          const won =
-            ended &&
-            c.members.length > 1 &&
-            score >= c.target &&
-            c.members.every((id) => id === uid || score > (c.scores[id] || 0));
+          const ended = clock >= c.endsAt;
+          const won = uid ? winner(c, uid, clock) : false;
           return (
             <article className="experience-card space-y-3" key={c.id}>
               <h3 className="text-xl font-bold">{c.title}</h3>
