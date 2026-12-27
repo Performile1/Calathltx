@@ -1,10 +1,10 @@
+import { CheckoutReview } from './CheckoutReview';
 import { useCommunity } from '../context/CommunityContext';
 import { useState } from 'react';
 import {
   Check,
   Code2,
   Copy,
-  CreditCard,
   ExternalLink,
   Gift,
   Minus,
@@ -49,9 +49,6 @@ const PRICING_COPY: Record<
     trialBtn: string;
     trialActive: string;
     trialNote: string;
-    cardToggleTitle: string;
-    cardToggleSave: string;
-    cardToggleOff: string;
     regularPriceLabel: string;
     yearlySaveLabel: string;
     discountApplied: (pct: number) => string;
@@ -80,9 +77,6 @@ const PRICING_COPY: Record<
     trialActive: 'Free month active (no credit card required)',
     trialNote:
       'Start with 1 free month. Add a credit card during your free month for $39/mo Basic or $59/mo Pro ($29/$49 per month billed yearly). Skipping a card adds $5/mo.',
-    cardToggleTitle: 'Add credit card during free month (save $5/mo)',
-    cardToggleSave: 'Credit card added — lowest rate unlocked',
-    cardToggleOff: 'No credit card added — +$5/mo extra applies',
     regularPriceLabel: 'without card',
     yearlySaveLabel: 'Save $10/mo with yearly billing',
     discountApplied: (pct) => `Incl. ${pct}% referral discount on next month`,
@@ -112,9 +106,6 @@ const PRICING_COPY: Record<
     trialActive: 'Gratis månad aktiv (inget kreditkort krävs)',
     trialNote:
       'Starta med 1 gratis månad. Lägg till kreditkort under gratismånaden för $39/mån Basic eller $59/mån Pro ($29/$49 per månad vid årsbetalning). Utan kort tillkommer $5/mån.',
-    cardToggleTitle: 'Lägg till kreditkort under gratismånaden (spara $5/mån)',
-    cardToggleSave: 'Kreditkort tillagt — lägsta pris aktiverat',
-    cardToggleOff: 'Inget kreditkort tillagt — +$5/mån tillkommer',
     regularPriceLabel: 'utan kort',
     yearlySaveLabel: 'Spara $10/mån med årsbetalning',
     discountApplied: (pct) => `Inkl. ${pct}% inbjudningsrabatt nästa månad`,
@@ -144,9 +135,6 @@ const PRICING_COPY: Record<
     trialActive: 'Mois gratuit actif (sans carte bancaire)',
     trialNote:
       'Commencez avec 1 mois gratuit. Ajoutez une carte pour 39 $/mois Basic ou 59 $/mois Pro (29 $/49 $ par mois en paiement annuel). Sans carte : +5 $/mois.',
-    cardToggleTitle: 'Ajouter une carte pendant le mois gratuit (-5 $/mois)',
-    cardToggleSave: 'Carte ajoutée — meilleur tarif actif',
-    cardToggleOff: 'Sans carte bancaire — +5 $/mois appliqués',
     regularPriceLabel: 'sans carte',
     yearlySaveLabel: 'Économisez 10 $/mois avec le paiement annuel',
     discountApplied: (pct) => `Incl. ${pct}% de parrainage le mois prochain`,
@@ -176,9 +164,6 @@ const PRICING_COPY: Record<
     trialActive: 'Gratismonat aktiv (keine Kreditkarte nötig)',
     trialNote:
       'Starte mit 1 Gratismonat. Mit Kreditkarte: $39/Monat Basic oder $59/Monat Pro ($29/$49 pro Monat bei Jahreszahlung). Ohne Karte: +$5/Monat.',
-    cardToggleTitle: 'Kreditkarte im Gratismonat hinterlegen ($5/Monat sparen)',
-    cardToggleSave: 'Karte hinterlegt — günstigster Tarif aktiv',
-    cardToggleOff: 'Keine Kreditkarte — +$5/Monat Aufpreis',
     regularPriceLabel: 'ohne Karte',
     yearlySaveLabel: '$10/Monat sparen mit Jahresabo',
     discountApplied: (pct) => `Inkl. ${pct}% Empfehlungsrabatt nächsten Monat`,
@@ -223,6 +208,7 @@ export function MembershipSection({
   const pc = PRICING_COPY[locale];
 
   const [interval, setInterval] = useState<BillingInterval>('yearly');
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
   const [inviteEmail, setInviteEmail] = useState('');
   const [giftEmail, setGiftEmail] = useState('');
@@ -230,9 +216,8 @@ export function MembershipSection({
   const [copiedGiftId, setCopiedGiftId] = useState<string | null>(null);
 
   const currency = 'USD' as const;
-  const surcharge = rewards.cardAddedUpfront
-    ? 0
-    : pricing.noCardSurchargeMonthly;
+  // A legacy local toggle is not proof that a payment card exists.
+  const surcharge = pricing.noCardSurchargeMonthly;
 
   const acceptedCount = rewards.referrals.filter(
     (r) => r.status === 'accepted'
@@ -317,24 +302,6 @@ export function MembershipSection({
         : locale === 'de'
           ? `Inkl. −$${usdOff} Empfehlungsrabatt nächsten Monat`
           : `Incl. −$${usdOff} referral discount on next month`;
-
-  const dynamicCardTitle =
-    locale === 'sv'
-      ? `Lägg till kreditkort under gratismånaden (spara $${pricing.noCardSurchargeMonthly}/mån)`
-      : locale === 'fr'
-        ? `Ajouter une carte pendant le mois gratuit (-${pricing.noCardSurchargeMonthly} $/mois)`
-        : locale === 'de'
-          ? `Kreditkarte im Gratismonat hinterlegen ($${pricing.noCardSurchargeMonthly}/Monat sparen)`
-          : `Add credit card during free month (save $${pricing.noCardSurchargeMonthly}/mo)`;
-
-  const dynamicCardOff =
-    locale === 'sv'
-      ? `Inget kreditkort tillagt — +$${pricing.noCardSurchargeMonthly}/mån tillkommer`
-      : locale === 'fr'
-        ? `Sans carte bancaire — +${pricing.noCardSurchargeMonthly} $/mois appliqués`
-        : locale === 'de'
-          ? `Keine Kreditkarte — +$${pricing.noCardSurchargeMonthly}/Monat Aufpreis`
-          : `No credit card added — +$${pricing.noCardSurchargeMonthly}/mo extra applies`;
 
   const campaign = useCommunity();
   const giftCredits = computeGiftCredits(rewards);
@@ -437,51 +404,17 @@ export function MembershipSection({
         </div>
 
         <p className="experience-card mb-5 text-sm">
-          The referral, card and gift simulations below are legacy device-local
+          The referral and gift simulations below are legacy device-local
           previews. They do not charge a card, change a live subscription, or
           issue a real voucher. Real launch grants and partner rewards are in
           Community.
         </p>
-        {/* Upfront Card Commit Discount Toggle */}
-        <div className="mb-6 flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3">
-            <CreditCard
-              className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-primary)]"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
-                {dynamicCardTitle}
-              </p>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {rewards.cardAddedUpfront ? pc.cardToggleSave : dynamicCardOff}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={rewards.cardAddedUpfront}
-            onClick={() =>
-              onUpdateRewards({
-                ...rewards,
-                cardAddedUpfront: !rewards.cardAddedUpfront,
-              })
-            }
-            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
-              rewards.cardAddedUpfront
-                ? 'border-[var(--accent-success)] bg-[var(--accent-success)]'
-                : 'border-[var(--border-strong)] bg-[var(--bg-subtle)]'
-            }`}
-          >
-            <span
-              className={`inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
-                rewards.cardAddedUpfront ? 'translate-x-7' : 'translate-x-0.5'
-              }`}
-            />
-          </button>
-        </div>
-
+        <p className="mb-4 text-xs text-[var(--text-secondary)]">{{
+          en: 'Displayed rates are estimates. Review the final amount, trial eligibility and billing date in secure checkout.',
+          sv: 'Priserna är uppskattningar. Kontrollera slutbelopp, eventuell provperiod och debiteringsdatum i den säkra kassan.',
+          fr: 'Tarifs indicatifs. Vérifiez le montant final, l’essai éventuel et la date de facturation lors du paiement sécurisé.',
+          de: 'Preise sind Schätzungen. Endbetrag, mögliche Testphase und Rechnungsdatum im sicheren Checkout prüfen.',
+        }[locale]}</p>
         {/* Basic vs Pro cards */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
@@ -493,8 +426,7 @@ export function MembershipSection({
               <h3 className="font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {basicPriceDisplay}
               </h3>
-              {(rewards.cardAddedUpfront ||
-                (interval === 'monthly' && basicRefDiscountUsd > 0)) && (
+              {(interval === 'monthly' && basicRefDiscountUsd > 0) && (
                 <span className="text-xs text-[var(--text-muted)] line-through tabular-nums">
                   {formatCurrency(basicNoCardMonthly, currency, locale)}{' '}
                   {pc.regularPriceLabel}
@@ -509,7 +441,6 @@ export function MembershipSection({
             </div>
             <p
               className={`mt-1.5 text-xs font-semibold ${
-                !rewards.cardAddedUpfront &&
                 interval === 'monthly' &&
                 basicRefDiscountUsd === 0
                   ? 'text-[var(--accent-warning)]'
@@ -517,12 +448,10 @@ export function MembershipSection({
               }`}
             >
               {interval === 'yearly'
-                ? `${locale === 'sv' ? `Spara $${basicYearlySavings}/mån med årsbetalning` : locale === 'fr' ? `Économisez ${basicYearlySavings} $/mois en annuel` : locale === 'de' ? `$${basicYearlySavings}/Monat sparen mit Jahresabo` : `Save $${basicYearlySavings}/mo with yearly billing`}${!rewards.cardAddedUpfront ? ` · +$${pricing.noCardSurchargeMonthly} ${pc.regularPriceLabel}` : ''}`
+                ? `${locale === 'sv' ? `Spara $${basicYearlySavings}/mån med årsbetalning` : locale === 'fr' ? `Économisez ${basicYearlySavings} $/mois en annuel` : locale === 'de' ? `$${basicYearlySavings}/Monat sparen mit Jahresabo` : `Save $${basicYearlySavings}/mo with yearly billing`}`
                 : basicRefDiscountUsd > 0
                   ? discountLabel(basicRefDiscountUsd)
-                  : rewards.cardAddedUpfront
-                    ? pc.cardToggleSave
-                    : dynamicCardOff}
+                  : ''}
             </p>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
               {t.membership.basicTagline}
@@ -576,8 +505,7 @@ export function MembershipSection({
               <h3 className="font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {proPriceDisplay}
               </h3>
-              {(rewards.cardAddedUpfront ||
-                (interval === 'monthly' && proRefDiscountUsd > 0)) && (
+              {(interval === 'monthly' && proRefDiscountUsd > 0) && (
                 <span className="text-xs text-[var(--text-muted)] line-through tabular-nums">
                   {formatCurrency(proNoCardMonthly, currency, locale)}{' '}
                   {pc.regularPriceLabel}
@@ -592,7 +520,6 @@ export function MembershipSection({
             </div>
             <p
               className={`mt-1.5 text-xs font-semibold ${
-                !rewards.cardAddedUpfront &&
                 interval === 'monthly' &&
                 proRefDiscountUsd === 0
                   ? 'text-[var(--accent-warning)]'
@@ -600,12 +527,10 @@ export function MembershipSection({
               }`}
             >
               {interval === 'yearly'
-                ? `${locale === 'sv' ? `Spara $${proYearlySavings}/mån med årsbetalning` : locale === 'fr' ? `Économisez ${proYearlySavings} $/mois en annuel` : locale === 'de' ? `$${proYearlySavings}/Monat sparen mit Jahresabo` : `Save $${proYearlySavings}/mo with yearly billing`}${!rewards.cardAddedUpfront ? ` · +$${pricing.noCardSurchargeMonthly} ${pc.regularPriceLabel}` : ''}`
+                ? `${locale === 'sv' ? `Spara $${proYearlySavings}/mån med årsbetalning` : locale === 'fr' ? `Économisez ${proYearlySavings} $/mois en annuel` : locale === 'de' ? `$${proYearlySavings}/Monat sparen mit Jahresabo` : `Save $${proYearlySavings}/mo with yearly billing`}`
                 : proRefDiscountUsd > 0
                   ? discountLabel(proRefDiscountUsd)
-                  : rewards.cardAddedUpfront
-                    ? pc.cardToggleSave
-                    : dynamicCardOff}
+                  : ''}
             </p>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
               {t.membership.proTagline}
@@ -614,7 +539,7 @@ export function MembershipSection({
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
               <button
                 type="button"
-                onClick={handleUpgradeClick}
+                onClick={() => setCheckoutOpen(true)}
                 className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-primary-hover)] whitespace-nowrap cursor-pointer"
               >
                 <span>{t.membership.goToCheckout}</span>
@@ -638,6 +563,10 @@ export function MembershipSection({
             )}
           </div>
         </div>
+
+        {checkoutOpen && <CheckoutReview locale={locale} interval={interval} pricing={pricing}
+          onClose={() => setCheckoutOpen(false)}
+          onContinue={() => { setCheckoutOpen(false); handleUpgradeClick(); }} />}
 
         {/* Referral Discount + 6-Month Gift Subscriptions */}
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
