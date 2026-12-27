@@ -1,3 +1,5 @@
+import { AdminExercises } from './AdminExercises';
+import { exerciseCmsCopy } from './ExerciseMediaEditor';
 import { AdminCommunity } from './AdminCommunity';
 import { useMemo, useState } from 'react';
 import {
@@ -59,6 +61,7 @@ import { PricingConfig } from '../services/socialRewardsStore';
 
 interface AdminDashboardProps {
   open: boolean;
+  canEditExerciseMedia: boolean;
   postError: string;
   members: MemberRecord[];
   posts: BlogPost[];
@@ -86,7 +89,7 @@ interface AdminDashboardProps {
 }
 
 type AdminTab =
-  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community';
+  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community' | 'exercises';
 
 const BLOG_CATEGORIES: BlogCategory[] = [
   'training',
@@ -123,6 +126,7 @@ function createEmptyPostDraft() {
 
 export function AdminDashboard({
   open,
+  canEditExerciseMedia,
   postError,
   members,
   posts,
@@ -150,6 +154,7 @@ export function AdminDashboard({
   const copy = ADMIN_COPY[locale].admin;
   const blogCopy = ADMIN_COPY[locale].blog;
 
+  const [exerciseDirty, setExerciseDirty] = useState(false);
   const [tab, setTab] = useState<AdminTab>('community');
   const [memberSearch, setMemberSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -296,6 +301,11 @@ export function AdminDashboard({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
+    {
+      id: 'exercises',
+      label: locale === 'sv' ? 'Övningar' : 'Exercises',
+      icon: Play,
+    },
     { id: 'community', label: 'Growth & partners', icon: Activity },
     { id: 'overview', label: copy.tabs.overview, icon: BarChart3 },
     { id: 'members', label: copy.tabs.members, icon: Users },
@@ -337,7 +347,10 @@ export function AdminDashboard({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              if (!exerciseDirty || window.confirm(exerciseCmsCopy(locale).discard))
+                onClose();
+            }}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -353,7 +366,14 @@ export function AdminDashboard({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  if (
+                    item.id === tab ||
+                    (exerciseDirty && !window.confirm(exerciseCmsCopy(locale).discard))
+                  ) return;
+                  setExerciseDirty(false);
+                  setTab(item.id);
+                }}
                 className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-[var(--accent-primary)] text-white'
@@ -993,12 +1013,18 @@ export function AdminDashboard({
           )}
 
           {/* BLOG & CMS */}
-          {tab !== 'community' && (
+          {tab !== 'community' && tab !== 'exercises' && (
             <p className="experience-card text-sm">
               Legacy member and revenue charts are device-local demonstrations,
               not live business metrics. Articles publish to shared Firestore;
               use Growth & partners for live reward and challenge counters.
             </p>
+          )}
+          {tab === 'exercises' && (
+            <AdminExercises
+              canEdit={canEditExerciseMedia}
+              onDirtyChange={setExerciseDirty}
+            />
           )}
           {tab === 'community' && <AdminCommunity />}
           {postError && (

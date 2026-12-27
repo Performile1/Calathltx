@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { isMediaUrl, type ExerciseMedia } from '../utils/exerciseMedia';
 import { ArrowRight, Pause, RotateCw } from 'lucide-react';
 import type { Locale } from '../types/calcomp';
 import {
@@ -66,11 +68,15 @@ export function ExerciseIllustration({
   alt,
   locale,
   compact = false,
+  media,
+  onImageError,
 }: {
   exerciseId: string;
   alt: string;
   locale: Locale;
   compact?: boolean;
+  media?: ExerciseMedia;
+  onImageError?: (url: string) => void;
 }) {
   const copy = COPY[locale];
   const guide = getIllustrationGuide(exerciseId);
@@ -106,22 +112,13 @@ export function ExerciseIllustration({
               role="img"
               aria-label={`${alt} — ${endpoint === 0 ? copy.start : copy.end}`}
             >
-              {getReferencePoseImage(exerciseId, endpoint) ? (
-                <img
-                  src={getReferencePoseImage(exerciseId, endpoint)}
-                  alt=""
-                  width={320}
-                  height={220}
-                  loading="lazy"
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <ExerciseMotionDemo
-                  exerciseId={exerciseId}
-                  playing={false}
-                  staticPose={endpoint}
-                />
-              )}
+              <ExercisePoseImage
+                key={`${exerciseId}:${endpoint}:${endpoint === 0 ? media?.startImageUrl : media?.endImageUrl}`}
+                exerciseId={exerciseId}
+                onImageError={onImageError}
+                endpoint={endpoint}
+                url={endpoint === 0 ? media?.startImageUrl : media?.endImageUrl}
+              />
               <span
                 aria-hidden="true"
                 className={`absolute right-1 top-1 flex items-center justify-center rounded-full border border-[#D96B43]/30 bg-[#FFF9EF] text-[#9C3F20] ${compact ? 'h-3 w-3' : 'h-7 w-7'}`}
@@ -162,5 +159,48 @@ export function ExerciseIllustration({
         </figcaption>
       )}
     </figure>
+  );
+}
+
+// Broken or unsafe overrides fall back to the built-in image/pose, never a blank
+// technique panel. A key on this component resets failures when the URL changes.
+function ExercisePoseImage({
+  exerciseId,
+  endpoint,
+  url,
+  onImageError,
+}: {
+  exerciseId: string;
+  endpoint: 0 | 1;
+  url?: string;
+  onImageError?: (url: string) => void;
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const candidates = [
+    url && isMediaUrl(url, true) ? url : '',
+    getReferencePoseImage(exerciseId, endpoint),
+  ];
+  const src = candidates.find(
+    (candidate) => candidate && !failed.includes(candidate)
+  );
+  return src ? (
+    <img
+      src={src}
+      alt=""
+      width={320}
+      height={220}
+      loading="lazy"
+      className="h-full w-full object-contain"
+      onError={() => {
+        setFailed((previous) => [...previous, src]);
+        onImageError?.(src);
+      }}
+    />
+  ) : (
+    <ExerciseMotionDemo
+      exerciseId={exerciseId}
+      playing={false}
+      staticPose={endpoint}
+    />
   );
 }

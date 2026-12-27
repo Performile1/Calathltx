@@ -1320,6 +1320,9 @@ export default function App() {
 
       <AdminDashboard
         open={adminOpen}
+        canEditExerciseMedia={
+          user?.authSource === 'firebase' && user.role === 'admin'
+        }
         postError={postError}
         members={members}
         posts={posts}
