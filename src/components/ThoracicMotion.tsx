@@ -4,15 +4,18 @@ import type { Pt } from './anatomyRenderer';
 
 export function ThoracicMotion({
   blend,
+  staticView = false,
   playing,
   onTogglePlay,
 }: {
   blend: number;
+  staticView?: boolean;
   playing: boolean;
   onTogglePlay?: () => void;
 }) {
   const [view, setView] = useState<'front' | 'oblique'>('front');
   // Seated rotation matches the written exercise. Pelvis stays still; ribs, arms and gaze rotate.
+  const Frame = staticView ? 'div' : 'button';
   const yaw = -0.55 + blend * 1.1;
   const p = (x: number, y: number, z = 0) =>
     thoracicProjection(x, y, z, yaw, view);
@@ -27,30 +30,34 @@ export function ThoracicMotion({
   const points = (ps: Pt[]) => ps.map((x) => x.join(',')).join(' ');
   return (
     <div className="h-full w-full">
-      <div
-        className="absolute left-2 top-2 z-10 flex gap-1"
-        role="group"
-        aria-label="Camera view"
-      >
-        {(['front', 'oblique'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            className="rounded bg-white px-2 py-1 text-xs text-slate-900"
-            onClick={() => setView(v)}
-          >
-            {v === 'front' ? 'Front' : 'Oblique'}
-          </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        onClick={onTogglePlay}
+      {!staticView && (
+        <div
+          className="absolute left-2 top-2 z-10 flex gap-1"
+          role="group"
+          aria-label="Camera view"
+        >
+          {(['front', 'oblique'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              className="rounded bg-white px-2 py-1 text-xs text-slate-900"
+              onClick={() => setView(v)}
+            >
+              {v === 'front' ? 'Front' : 'Oblique'}
+            </button>
+          ))}
+        </div>
+      )}
+      <Frame
+        type={staticView ? undefined : 'button'}
+        onClick={staticView ? undefined : onTogglePlay}
         aria-label={
-          playing
-            ? 'Pause seated thoracic rotation'
-            : 'Play seated thoracic rotation'
+          staticView
+            ? undefined
+            : playing
+              ? 'Pause seated thoracic rotation'
+              : 'Play seated thoracic rotation'
         }
         className="block h-full w-full"
       >
@@ -109,14 +116,30 @@ export function ThoracicMotion({
             strokeWidth="8"
             strokeLinecap="round"
           />
-          <text x="160" y="24" textAnchor="middle" fontSize="9" fill="#344155">
-            Seated · pelvis stable · rotate within comfort
-          </text>
-          <text x="160" y="218" textAnchor="middle" fontSize="8" fill="#344155">
-            Schematic — awaiting qualified coach review
-          </text>
+          {!staticView && (
+            <text
+              x="160"
+              y="24"
+              textAnchor="middle"
+              fontSize="9"
+              fill="#344155"
+            >
+              Seated · pelvis stable · rotate within comfort
+            </text>
+          )}
+          {!staticView && (
+            <text
+              x="160"
+              y="218"
+              textAnchor="middle"
+              fontSize="8"
+              fill="#344155"
+            >
+              Schematic — awaiting qualified coach review
+            </text>
+          )}
         </svg>
-      </button>
+      </Frame>
     </div>
   );
 }

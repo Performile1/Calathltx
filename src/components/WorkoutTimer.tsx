@@ -728,7 +728,6 @@ export function WorkoutTimer({
                     exerciseId={currentSegment.exerciseId}
                     alt={currentSegment.exerciseName}
                     showPlayer
-                    autoPlay={isRunning || pausedBetween}
                   />
                 </div>
               )}
