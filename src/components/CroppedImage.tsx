@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { cropViewBox, type ImageCrop } from '../utils/imageCrop';
 
 // The browser clips the original image, without a canvas, CORS readback or
@@ -15,6 +15,11 @@ export function CroppedImage({
   const [size, setSize] = useState<{ width: number; height: number } | null>(
     null
   );
+  const clipId = useId().replace(/:/g, '');
+  const rectangle =
+    crop && size
+      ? cropViewBox(crop, size.width, size.height).split(' ').map(Number)
+      : null;
   return (
     <>
       <img
@@ -39,7 +44,22 @@ export function CroppedImage({
           preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
-          <image href={src} width={size.width} height={size.height} />
+          <defs>
+            <clipPath id={clipId}>
+              <rect
+                x={rectangle![0]}
+                y={rectangle![1]}
+                width={rectangle![2]}
+                height={rectangle![3]}
+              />
+            </clipPath>
+          </defs>
+          <image
+            href={src}
+            width={size.width}
+            height={size.height}
+            clipPath={`url(#${clipId})`}
+          />
         </svg>
       )}
     </>

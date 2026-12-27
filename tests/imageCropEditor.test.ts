@@ -94,6 +94,10 @@ test('crop presets and numeric controls update the displayed source viewport wit
       host.querySelector('#output svg')?.getAttribute('viewBox'),
       '800 0 480 1000'
     );
+    const clip = host.querySelector('#output clipPath rect');
+    assert.equal(clip?.getAttribute('x'), '800');
+    assert.equal(clip?.getAttribute('width'), '480');
+    assert.ok(host.querySelector('#output image')?.getAttribute('clip-path'));
     await click('Hela bilden');
     assert.deepEqual(latest, FULL_IMAGE);
   } finally {
