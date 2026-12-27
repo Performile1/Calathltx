@@ -1,10 +1,5 @@
-import { WorkoutCalendar } from './WorkoutCalendar';
-import { GamificationSection } from './GamificationSection';
-import {
-  computeGamification,
-  getTodayIso,
-} from '../services/gamificationStore';
-import { offsetDay } from '../utils/workoutCalendar';
+import { DemoProgress } from './DemoProgress';
+import { sampleWorkouts } from '../utils/demoProgress';
 import type { WorkoutLog } from '../types/calcomp';
 import { useMemo, useState } from 'react';
 import { DICTIONARIES, I18nContext } from '../i18n';
@@ -20,20 +15,15 @@ import type { DemoMode } from '../utils/demoMode';
 export { parseDemoMode } from '../utils/demoMode';
 export function DemoExperience({ mode }: { mode: DemoMode }) {
   const [locale, setLocale] = useState<Locale>('en');
-  const [tab, setTab] = useState<'library' | 'train' | 'progress'>('library');
-  const [notice, setNotice] = useState('');
-  const [demoWorkouts, setDemoWorkouts] = useState<WorkoutLog[]>(() =>
-    Array.from({ length: 4 }, (_, i) => ({
-      id: `demo-${i}`,
-      date: offsetDay(getTodayIso(), -(i + 1)),
-      title: 'Sample workout',
-      mode: 'circle',
-      durationMin: 15,
-      exercises: [],
-      completed: true,
-    }))
+  const [tab, setTab] = useState<'library' | 'train' | 'progress'>(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('tab') === 'progress'
+      ? 'progress'
+      : 'library'
   );
-  const completed = demoWorkouts.length;
+  const [notice, setNotice] = useState('');
+  const [demoWorkouts, setDemoWorkouts] =
+    useState<WorkoutLog[]>(sampleWorkouts);
   function logDemo(entry: Omit<WorkoutLog, 'id'>) {
     setDemoWorkouts((previous) =>
       previous.some((w) => w.completed && w.date === entry.date) &&
@@ -156,38 +146,39 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
                 }}
               />
             ))}
-          {tab === 'progress' && mode !== 'guest' && (
-            <>
-              <WorkoutCalendar
-                demo
+          {tab === 'progress' &&
+            (mode === 'guest' ? (
+              <section className="experience-card space-y-3">
+                <h2 className="text-xl font-bold">Member progress preview</h2>
+                <p>
+                  Sign in for your own workout calendar, achievements and
+                  history, or try the isolated member demos with sample data.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    className="experience-button"
+                    href="/?demo=basic&tab=progress"
+                  >
+                    Try Basic progress demo
+                  </a>
+                  <a
+                    className="experience-button"
+                    href="/?demo=pro&tab=progress"
+                  >
+                    Try Pro progress demo
+                  </a>
+                </div>
+              </section>
+            ) : (
+              <DemoProgress
+                plan={mode}
                 workouts={demoWorkouts}
                 onLogWorkout={logDemo}
                 onDeleteWorkout={(id) =>
                   setDemoWorkouts((items) => items.filter((w) => w.id !== id))
                 }
               />
-              <GamificationSection
-                summary={computeGamification(demoWorkouts, 0, 0)}
-                showNotifControls={false}
-              />
-            </>
-          )}
-          {tab === 'progress' && (
-            <section className="experience-card">
-              <h2 className="text-xl font-bold">Sample progression</h2>
-              <p>
-                Completed workouts: {completed} · Sample weekly goal: 2 / 4 ·
-                Streaks, XP & achievements
-              </p>
-              <p>
-                {mode === 'guest'
-                  ? 'Sign in to build your own history.'
-                  : mode === 'basic'
-                    ? 'Basic includes workout and weight history. Pro adds measurements, charts, photos and exports.'
-                    : 'Pro preview: measurements, personal records, charts, photos and exports. No private member data is used here.'}
-              </p>
-            </section>
-          )}
+            ))}
         </div>
       </main>
     </I18nContext.Provider>

@@ -27,6 +27,7 @@ import {
 } from '../types/calcomp';
 
 interface ProgressionDashboardProps {
+  demo?: boolean;
   plan: UserPlan;
   profile: UserProfile;
   workouts: WorkoutLog[];
@@ -42,6 +43,7 @@ interface ProgressionDashboardProps {
 const PHOTO_CATEGORIES: PhotoCategory[] = ['front', 'side', 'back', 'form'];
 
 export function ProgressionDashboard({
+  demo = false,
   plan,
   profile,
   workouts,
@@ -598,7 +600,9 @@ export function ProgressionDashboard({
                     {t.progression.photosHeading}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {t.progression.photosSub}
+                    {demo
+                      ? 'Demo photos are held in memory only on this page, never uploaded or saved. Use a non-private test image.'
+                      : t.progression.photosSub}
                   </p>
                 </div>
                 {isPro && photos.length > 0 && (

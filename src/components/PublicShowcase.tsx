@@ -1,3 +1,4 @@
+import { ProgressShowcase } from './ProgressShowcase';
 import { useI18n } from '../i18n';
 export function PublicShowcase() {
   const { locale } = useI18n();
@@ -83,6 +84,7 @@ export function PublicShowcase() {
           <span>{sv ? 'Framsteg' : 'Progress'}</span>
         </div>
       </div>
+      <ProgressShowcase />
       <p className="text-sm">
         {sv
           ? 'Jämför gäst, Basic och Pro utan konto:'

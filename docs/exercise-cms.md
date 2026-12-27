@@ -162,3 +162,15 @@ The live website timer, daily focus, reminder controls, partner offers, real cha
 The app's explicit guest preview can still browse exercise examples/account/install information, but Train, Progress, Community and Leaderboard show a sign-in prompt rather than personal tools. Real reminder settings are hidden for guests. The separate `?demo=basic/pro` experiences remain deliberately labelled isolated examples, not real sessions or shared-service access.
 
 The reminder now asks **Have you logged your workout?** and opens the workout calendar. It no longer promises a fixed +140 XP or pressures the visitor to protect a streak. English, Swedish, French and German banner/push copy include recovery-friendly language. This visibility boundary does not replace Firebase authorization or activate unavailable shared services.
+
+## Expanded progress showcase and complete member demos
+
+Signed-out visitors now see a dedicated **progress showcase** within the public app showcase: a fixed illustrative calendar, 3/5/7/14/30 milestone examples, XP/achievement preview, optional-reminder explanation, sample trend chart, photo-feature explanation and a clearly fictitious leaderboard. It contains no live completion/measurement/photo/notification forms and never loads personal records. The preview uses sample labels throughout and links straight to the member progress demos.
+
+- `/?demo=basic&tab=progress`: interactive sample calendar/achievements, simulated reminder settings, weight/workout history and sample friends board. Pro-only charts/measurements/photos/exports remain gated.
+- `/?demo=pro&tab=progress`: the same components plus measurements, trend charts, personal records, in-memory photo previews and sample CSV/JSON exports.
+- `/?demo=guest&tab=progress`: explains the sign-in requirement and links to Basic/Pro sample dashboards; it does not present a fake logged-in account.
+
+Sample workouts, measurements and friends are freshly constructed without calling any real-session/local-storage loaders. Calendar edits, measurements, reminder preferences, sample friends and photo previews stay in React memory and reset on navigation/remount. Demo photos are never uploaded; use a non-private test image (at most three in memory). Reminder controls only show simulation feedback: no notification permission requests, scheduled notifications or actual test alerts. A sample friend challenge only marks the demo board; no email, invitation or backend call is sent. Sample exports are deliberate downloads of sample data, not member exports. Sample contact domains use `.invalid` and the demo user is never an administrator.
+
+The full interactive calendar, gamification/reminders, progression and friends sections remain in signed-in website accounts and their existing app Progress/Board views. This change does not expose real account tools on the public page or activate Firebase services. The new public progress illustration currently has Swedish and English copy with English fallback for French/German; reused member/demo dashboard components retain their existing locale behavior.
