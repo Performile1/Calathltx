@@ -1,0 +1,6 @@
+{
+  "name": "CalComp",
+  "description": "15-minuters kalistenikplattform med skadeanpassad schemagenerator, timer, övningsbibliotek, progressionslogg och medlemskap.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

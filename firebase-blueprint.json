@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private member account profile and preferences synced per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["basic", "pro"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["day", "night"]
+        },
+        "locale": {
+          "type": "string",
+          "enum": ["en", "sv", "fr", "de"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "plan", "theme", "locale", "createdAt", "updatedAt"]
+    },
+    "UserStateDoc": {
+      "title": "UserStateDoc",
+      "description": "Compact user-owned state document for rewards or training profile settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cardAddedUpfront": { "type": "boolean" },
+        "paidMonths": { "type": "number" },
+        "referralCode": { "type": "string", "maxLength": 40 },
+        "trialStartedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "updatedAt"]
+    },
+    "WorkoutEntry": {
+      "title": "WorkoutEntry",
+      "description": "Single completed 15-minute workout log owned by a signed-in member.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": { "type": "string", "maxLength": 32 },
+        "dayTitle": { "type": "string", "maxLength": 140 },
+        "mode": { "type": "string", "enum": ["circuit", "emom"] },
+        "durationMin": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "dayTitle", "mode", "durationMin", "createdAt"]
+    },
+    "PricingConfig": {
+      "title": "PricingConfig",
+      "description": "Global membership pricing and referral discount configuration managed by admins and publicly readable.",
+      "type": "object",
+      "properties": {
+        "basicYearlyMonthly": { "type": "number" },
+        "basicMonthlyWithCard": { "type": "number" },
+        "proYearlyMonthly": { "type": "number" },
+        "proMonthlyWithCard": { "type": "number" },
+        "noCardSurchargeMonthly": { "type": "number" },
+        "referralDiscountBasicUsd": { "type": "number" },
+        "referralDiscountProUsd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "basicYearlyMonthly",
+        "basicMonthlyWithCard",
+        "proYearlyMonthly",
+        "proMonthlyWithCard",
+        "noCardSurchargeMonthly",
+        "referralDiscountBasicUsd",
+        "referralDiscountProUsd",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "CMS blog article; published posts are publicly readable and writable only by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": ["training", "technique", "injury", "story", "update"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published"]
+        },
+        "author": { "type": "string", "maxLength": 120 },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "body": { "type": "string", "maxLength": 20000 },
+        "date": { "type": "string", "maxLength": 32 },
+        "readMinutes": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "category", "status", "author", "excerpt", "body", "date", "readMinutes", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only member profile document synced on login/logout."
+    },
+    "/users/{uid}/state/{docId}": {
+      "schema": { "$ref": "#/entities/UserStateDoc" },
+      "description": "Owner-only rewards/trial state document."
+    },
+    "/users/{uid}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutEntry" },
+      "description": "Owner-only completed workout logs."
+    },
+    "/settings/pricing": {
+      "schema": { "$ref": "#/entities/PricingConfig" },
+      "description": "Publicly readable, admin-managed membership pricing & referral discounts."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Published blog posts (public read, admin write)."
+    }
+  }
+}

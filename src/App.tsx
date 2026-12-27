@@ -1,0 +1,1326 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import {
+  clearCheckoutStatusFromUrl,
+  CheckoutStatus,
+  getCheckoutStatusFromUrl,
+} from './config/creem';
+import {
+  auth,
+  fetchPricingFromFirestore,
+  isAdminEmail,
+  onAuthStateChanged,
+  savePricingToFirestore,
+  signInWithGoogle,
+  signOutFirebase,
+  syncUserAccountDoc,
+  testConnection,
+  updateUserPreferencesInFirestore,
+} from './firebase';
+import { ADMIN_COPY } from './data/adminI18n';
+import {
+  DICTIONARIES,
+  formatLocaleDate,
+  formatLocaleNumber,
+  I18nContext,
+} from './i18n';
+import {
+  loadAuditLog,
+  loadBillingSettings,
+  loadBlogPosts,
+  loadMembers,
+  loadQaChecks,
+  runAutoSuspensionCheck,
+  saveAuditLog,
+  saveBillingSettings,
+  saveBlogPosts,
+  saveMembers,
+  saveQaChecks,
+} from './services/cmsStore';
+import {
+  createLocalUser,
+  loadLocale,
+  loadMeasurements,
+  loadPhotos,
+  loadProfile,
+  loadTheme,
+  loadUser,
+  loadWorkouts,
+  saveLocale,
+  saveMeasurements,
+  savePhotos,
+  saveProfile,
+  saveTheme,
+  saveUser,
+  saveWorkouts,
+} from './services/localStore';
+import {
+  DEFAULT_PRICING_CONFIG,
+  FriendCompetitor,
+  PricingConfig,
+  RewardsState,
+  generateGiftCode,
+  loadFriends,
+  loadPricingConfig,
+  loadRewards,
+  saveFriends,
+  savePricingConfig,
+  saveRewards,
+} from './services/socialRewardsStore';
+import {
+  AppUser,
+  AuditLogEntry,
+  BillingSettings,
+  BlogPost,
+  BodyMeasurement,
+  Locale,
+  MemberRecord,
+  ProgressPhoto,
+  QaCheckItem,
+  ScheduledDay,
+  ThemeMode,
+  UserPlan,
+  UserProfile,
+  WorkoutLog,
+} from './types/calcomp';
+import { generateWeeklySchedule } from './utils/scheduleGenerator';
+import { AdminDashboard } from './components/AdminDashboard';
+import { ArchitectureModal } from './components/ArchitectureModal';
+import { AuthModal } from './components/AuthModal';
+import { BlogSection } from './components/BlogSection';
+import { CheckoutBanner } from './components/CheckoutBanner';
+import { ExerciseLibrary } from './components/ExerciseLibrary';
+import { FriendsCompetitionSection } from './components/FriendsCompetitionSection';
+import { Header } from './components/Header';
+import { LandingHero } from './components/LandingHero';
+import { useDailyReminder } from './hooks/useDailyReminder';
+import { computeGamification } from './services/gamificationStore';
+import { DailyReminderBanner } from './components/DailyReminderBanner';
+import { GamificationSection } from './components/GamificationSection';
+import { MembershipSection } from './components/MembershipSection';
+import { MobileAppShell } from './components/MobileAppShell';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { OnboardingBuilder } from './components/OnboardingBuilder';
+import { ProgressionDashboard } from './components/ProgressionDashboard';
+import { SuccessStories } from './components/SuccessStories';
+import { WorkoutTimer } from './components/WorkoutTimer';
+
+function addDaysIso(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function getInitialViewMode(): 'site' | 'app' {
+  if (typeof window === 'undefined') return 'site';
+  const params = new URLSearchParams(window.location.search);
+  const modeParam = params.get('mode');
+  if (modeParam === 'app') return 'app';
+  if (modeParam === 'site') return 'site';
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+  return isStandalone ? 'app' : 'site';
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
+  const [locale, setLocaleState] = useState<Locale>(() => loadLocale());
+  const [user, setUser] = useState<AppUser | null>(() => loadUser());
+  const [plan, setPlan] = useState<UserPlan>(() => loadUser()?.plan ?? 'basic');
+  const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
+  const [workouts, setWorkouts] = useState<WorkoutLog[]>(() => loadWorkouts());
+  const [measurements, setMeasurements] = useState<BodyMeasurement[]>(() =>
+    loadMeasurements()
+  );
+  const [photos, setPhotos] = useState<ProgressPhoto[]>(() => loadPhotos());
+  const [checkoutStatus, setCheckoutStatus] = useState<CheckoutStatus>(() =>
+    getCheckoutStatusFromUrl()
+  );
+  const [activeDayIndex, setActiveDayIndex] = useState(0);
+  const [viewMode, setViewMode] = useState<'site' | 'app'>(() =>
+    getInitialViewMode()
+  );
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [docsModalOpen, setDocsModalOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+
+  // CMS, Member Registry, Billing & Playbook state
+  const [members, setMembers] = useState<MemberRecord[]>(() => loadMembers());
+  const [posts, setPosts] = useState<BlogPost[]>(() => loadBlogPosts());
+  const [billingSettings, setBillingSettings] = useState<BillingSettings>(() =>
+    loadBillingSettings()
+  );
+  const [qaChecks, setQaChecks] = useState<QaCheckItem[]>(() => loadQaChecks());
+  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(() => loadAuditLog());
+  const [rewards, setRewards] = useState<RewardsState>(() => loadRewards());
+  const [friends, setFriends] = useState<FriendCompetitor[]>(() => loadFriends());
+  const [pricing, setPricing] = useState<PricingConfig>(() => loadPricingConfig());
+  const firebaseUidRef = useRef<string | null>(null);
+
+  const t = DICTIONARIES[locale];
+  const adminCopy = ADMIN_COPY[locale];
+
+  const appendAudit = useCallback(
+    (entry: Omit<AuditLogEntry, 'id' | 'timestamp'>) => {
+      const nextEntry: AuditLogEntry = {
+        ...entry,
+        id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toISOString(),
+      };
+      setAuditLog((prev) => {
+        const next = [nextEntry, ...prev].slice(0, 120);
+        saveAuditLog(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  // Run automatic unpaid suspension check on initial app load
+  useEffect(() => {
+    const initialMembers = loadMembers();
+    const initialSettings = loadBillingSettings();
+    const result = runAutoSuspensionCheck(initialMembers, initialSettings);
+    if (result.newlySuspended.length > 0) {
+      setMembers(result.updatedMembers);
+      saveMembers(result.updatedMembers);
+      setAuditLog((prev) => {
+        const next = [...result.newLogs, ...prev].slice(0, 120);
+        saveAuditLog(next);
+        return next;
+      });
+    }
+  }, []);
+
+  // Firebase startup connectivity check, public pricing fetch, and Auth state gate
+  useEffect(() => {
+    void testConnection();
+    void fetchPricingFromFirestore().then((remote) => {
+      if (remote) {
+        setPricing(remote);
+        savePricingConfig(remote);
+      }
+    });
+
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      if (!fbUser) {
+        if (firebaseUidRef.current) {
+          firebaseUidRef.current = null;
+          saveUser(null);
+          setUser(null);
+          setPlan('basic');
+          setAdminOpen(false);
+        }
+        return;
+      }
+
+      firebaseUidRef.current = fbUser.uid;
+      void syncUserAccountDoc(fbUser, theme, locale)
+        .then((account) => {
+          const role = isAdminEmail(fbUser.email, fbUser.emailVerified)
+            ? 'admin'
+            : 'member';
+          const appUser: AppUser = {
+            uid: fbUser.uid,
+            email: account.email,
+            displayName: account.displayName,
+            role,
+            status: 'active',
+            plan: role === 'admin' ? 'pro' : account.plan,
+            authSource: 'firebase',
+            theme: account.theme,
+            locale: account.locale,
+            updatedAt: new Date().toISOString(),
+          };
+          setUser(appUser);
+          setPlan(appUser.plan);
+          saveUser(appUser);
+          appendAudit({
+            actor: appUser.email,
+            type: 'auth',
+            message: `${appUser.displayName} signed in with Google (Firebase, ${role}).`,
+          });
+        })
+        .catch((err) => {
+          console.error('Firebase user sync failed:', err);
+        });
+    });
+
+    return () => unsubscribe();
+    // Intentionally run once on boot for auth readiness gate
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync active user session whenever the member registry updates
+  useEffect(() => {
+    if (!user) return;
+    const match = members.find(
+      (m) => m.email.toLowerCase() === user.email.toLowerCase()
+    );
+    if (!match) return;
+    if (
+      match.status !== user.status ||
+      match.plan !== user.plan ||
+      match.role !== user.role ||
+      match.suspendedReason !== user.suspendedReason
+    ) {
+      const updated: AppUser = {
+        ...user,
+        status: match.status,
+        plan: match.plan,
+        role: match.role,
+        suspendedReason: match.suspendedReason,
+        updatedAt: new Date().toISOString(),
+      };
+      setUser(updated);
+      setPlan(match.plan);
+      saveUser(updated);
+    }
+  }, [members, user]);
+
+  // Apply Day/Night mode to <html> and persist locally
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'night') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    saveTheme(theme);
+    setUser((prev) => {
+      if (!prev || prev.theme === theme) return prev;
+      const updated: AppUser = {
+        ...prev,
+        theme,
+        updatedAt: new Date().toISOString(),
+      };
+      saveUser(updated);
+      return updated;
+    });
+  }, [theme]);
+
+  // Sync locale with <html lang>, document title/meta, and localStorage
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t.meta.title;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) {
+      descMeta.setAttribute('content', t.meta.description);
+    }
+    saveLocale(locale);
+    setUser((prev) => {
+      if (!prev || prev.locale === locale) return prev;
+      const updated: AppUser = {
+        ...prev,
+        locale,
+        updatedAt: new Date().toISOString(),
+      };
+      saveUser(updated);
+      return updated;
+    });
+  }, [locale, t.meta.description, t.meta.title]);
+
+  const setLocale = useCallback((next: Locale) => {
+    setLocaleState(next);
+  }, []);
+
+  const formatDate = useCallback(
+    (isoDate: string) => formatLocaleDate(isoDate, locale),
+    [locale]
+  );
+
+  const formatNumber = useCallback(
+    (value: number, decimals = 1) => formatLocaleNumber(value, locale, decimals),
+    [locale]
+  );
+
+  const i18nValue = useMemo(
+    () => ({
+      locale,
+      t,
+      setLocale,
+      formatDate,
+      formatNumber,
+    }),
+    [locale, t, setLocale, formatDate, formatNumber]
+  );
+
+  const schedule = useMemo(() => generateWeeklySchedule(profile), [profile]);
+  const activeDay = schedule[activeDayIndex] ?? schedule[0];
+
+  // Enforce lockout: suspended accounts drop to basic view until reactivated
+  const effectivePlan: UserPlan = user?.status === 'suspended' ? 'basic' : plan;
+
+  const userWeeklyWorkouts = useMemo(() => {
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const cutoff = sevenDaysAgo.toISOString().slice(0, 10);
+    return workouts.filter((w) => w.date >= cutoff).length;
+  }, [workouts]);
+
+  const userStreakDays = useMemo(() => {
+    if (user) {
+      const match = members.find(
+        (m) => m.email.toLowerCase() === user.email.toLowerCase()
+      );
+      if (match) return match.currentStreakDays;
+    }
+    return workouts.length;
+  }, [members, user, workouts.length]);
+
+  const gamification = useMemo(
+    () => computeGamification(workouts, measurements.length, friends.length),
+    [workouts, measurements.length, friends.length]
+  );
+
+  const reminder = useDailyReminder(Boolean(user), workouts, locale);
+
+  function scrollToId(id: string) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function switchViewMode(nextMode: 'site' | 'app', scrollTarget?: string) {
+    setViewMode(nextMode);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (nextMode === 'app') {
+        url.searchParams.set('mode', 'app');
+      } else {
+        url.searchParams.delete('mode');
+      }
+      window.history.replaceState({}, '', url.toString());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (nextMode === 'site' && scrollTarget) {
+      window.setTimeout(() => scrollToId(scrollTarget), 80);
+    }
+  }
+
+  function persistMembers(updater: (prev: MemberRecord[]) => MemberRecord[]) {
+    setMembers((prev) => {
+      const next = updater(prev);
+      saveMembers(next);
+      return next;
+    });
+  }
+
+  function handleToggleTheme() {
+    setTheme((prev) => {
+      const next = prev === 'day' ? 'night' : 'day';
+      if (firebaseUidRef.current) {
+        void updateUserPreferencesInFirestore(firebaseUidRef.current, {
+          theme: next,
+        }).catch(() => {});
+      }
+      return next;
+    });
+  }
+
+  function handleSaveProfile(next: UserProfile) {
+    setProfile(next);
+    saveProfile(next);
+    if (user) {
+      persistMembers((prev) =>
+        prev.map((m) =>
+          m.email.toLowerCase() === user.email.toLowerCase()
+            ? { ...m, injuries: next.injuries }
+            : m
+        )
+      );
+    }
+  }
+
+  function handleStartDay(day: ScheduledDay) {
+    setActiveDayIndex(day.dayIndex);
+    scrollToId('timer');
+  }
+
+  function handleLogWorkout(entry: Omit<WorkoutLog, 'id'>) {
+    const newLog: WorkoutLog = {
+      ...entry,
+      id: `w_${Date.now()}`,
+    };
+    const next = [newLog, ...workouts];
+    setWorkouts(next);
+    saveWorkouts(next);
+
+    // Sync live progress back to logged-in member's record for admin charts
+    if (user) {
+      persistMembers((prev) =>
+        prev.map((m) => {
+          if (m.email.toLowerCase() !== user.email.toLowerCase()) return m;
+          const nextProgress = m.progress.map((pt, idx) =>
+            idx === m.progress.length - 1
+              ? { ...pt, workouts: pt.workouts + 1 }
+              : pt
+          );
+          return {
+            ...m,
+            totalWorkouts: m.totalWorkouts + 1,
+            currentStreakDays: m.currentStreakDays + 1,
+            lastActiveDate: new Date().toISOString().slice(0, 10),
+            progress: nextProgress,
+          };
+        })
+      );
+    }
+  }
+
+  function handleDeleteWorkout(id: string) {
+    const next = workouts.filter((w) => w.id !== id);
+    setWorkouts(next);
+    saveWorkouts(next);
+  }
+
+  function handleAddMeasurement(entry: Omit<BodyMeasurement, 'id'>) {
+    const nextEntry: BodyMeasurement = {
+      ...entry,
+      id: `m_${Date.now()}`,
+    };
+    const next = [...measurements, nextEntry];
+    setMeasurements(next);
+    saveMeasurements(next);
+    handleSaveProfile({ ...profile, weightKg: entry.weightKg });
+
+    if (user) {
+      persistMembers((prev) =>
+        prev.map((m) => {
+          if (m.email.toLowerCase() !== user.email.toLowerCase()) return m;
+          const nextProgress = m.progress.map((pt, idx) =>
+            idx === m.progress.length - 1
+              ? { ...pt, weightKg: entry.weightKg }
+              : pt
+          );
+          return { ...m, progress: nextProgress };
+        })
+      );
+    }
+  }
+
+  function handleAddPhoto(photo: Omit<ProgressPhoto, 'id'>): boolean {
+    const newPhoto: ProgressPhoto = {
+      ...photo,
+      id: `p_${Date.now()}`,
+    };
+    const next = [newPhoto, ...photos];
+    const ok = savePhotos(next);
+    if (ok) {
+      setPhotos(next);
+    }
+    return ok;
+  }
+
+  function handleDeletePhoto(id: string) {
+    const next = photos.filter((p) => p.id !== id);
+    setPhotos(next);
+    savePhotos(next);
+  }
+
+  function handleLoginMember(member: MemberRecord) {
+    const logged = createLocalUser(
+      member.email,
+      member.displayName,
+      member.plan,
+      theme,
+      locale,
+      member.role,
+      member.status,
+      member.suspendedReason,
+      member.id
+    );
+    setUser(logged);
+    setPlan(member.plan);
+    appendAudit({
+      actor: member.email,
+      type: 'auth',
+      message: `${member.displayName} signed in (${member.role}).`,
+    });
+  }
+
+  function handleRegisterMember(
+    email: string,
+    name: string,
+    passwordHash: string
+  ): MemberRecord {
+    const today = new Date().toISOString().slice(0, 10);
+    const createdMember: MemberRecord = {
+      id: `mem_${Date.now()}`,
+      email,
+      displayName: name,
+      role: 'member',
+      plan: 'basic',
+      status: 'active',
+      billingStatus: 'free',
+      passwordHash,
+      monthlyValueEur: 0,
+      joinedDate: today,
+      lastActiveDate: today,
+      nextBillingDate: '',
+      totalWorkouts: 0,
+      currentStreakDays: 0,
+      readinessScore: 70,
+      injuries: profile.injuries,
+      locale,
+      progress: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'].map((week, idx) => ({
+        week,
+        workouts: idx === 5 ? 0 : 0,
+        weightKg: profile.weightKg,
+        pushups: profile.baseline.pushups,
+        squats: profile.baseline.squats,
+        plankSec: profile.baseline.plankSec,
+      })),
+    };
+    persistMembers((prev) => [createdMember, ...prev]);
+    const logged = createLocalUser(
+      createdMember.email,
+      createdMember.displayName,
+      'basic',
+      theme,
+      locale,
+      'member',
+      'active',
+      undefined,
+      createdMember.id
+    );
+    setUser(logged);
+    setPlan('basic');
+    appendAudit({
+      actor: createdMember.email,
+      type: 'auth',
+      message: `New member registered: ${createdMember.displayName} (${createdMember.email}).`,
+    });
+    return createdMember;
+  }
+
+  async function handleGoogleSignIn() {
+    await signInWithGoogle();
+  }
+
+  function handleSignOut() {
+    if (firebaseUidRef.current) {
+      firebaseUidRef.current = null;
+      void signOutFirebase();
+    }
+    saveUser(null);
+    setUser(null);
+    setPlan('basic');
+    setAdminOpen(false);
+  }
+
+  function handleSelectPlan(nextPlan: UserPlan) {
+    setPlan(nextPlan);
+    if (user) {
+      const updated: AppUser = {
+        ...user,
+        plan: nextPlan,
+        updatedAt: new Date().toISOString(),
+      };
+      setUser(updated);
+      saveUser(updated);
+      persistMembers((prev) =>
+        prev.map((m) =>
+          m.email.toLowerCase() === user.email.toLowerCase()
+            ? {
+                ...m,
+                plan: nextPlan,
+                billingStatus: nextPlan === 'pro' ? 'paid' : 'free',
+                monthlyValueEur: nextPlan === 'pro' && m.role === 'member' ? 9 : 0,
+                nextBillingDate: nextPlan === 'pro' ? addDaysIso(30) : '',
+              }
+            : m
+        )
+      );
+    }
+  }
+
+  function handleDismissCheckoutBanner() {
+    setCheckoutStatus(null);
+    clearCheckoutStatusFromUrl();
+  }
+
+  // --- Rewards, Referrals, Gift Subscriptions & Friends Competition ---
+  function handleUpdateRewards(next: RewardsState) {
+    setRewards(next);
+    saveRewards(next);
+  }
+
+  function handleStartFreeMonth() {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const nextRewards: RewardsState = {
+      ...rewards,
+      trialStartedAt: rewards.trialStartedAt ?? today,
+    };
+    handleUpdateRewards(nextRewards);
+    handleSelectPlan('pro');
+    appendAudit({
+      actor: user.email,
+      type: 'plan',
+      message: `${user.displayName} started 1-month free trial (${nextRewards.cardAddedUpfront ? 'credit card added — saves $5/mo' : 'no credit card — +$5/mo surcharge applies after trial'}).`,
+    });
+  }
+
+  function handleSendReferral(email: string) {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const nextRewards: RewardsState = {
+      ...rewards,
+      referrals: [
+        {
+          id: `ref_${Date.now()}`,
+          email: trimmed,
+          status: 'invited',
+          date: today,
+        },
+        ...rewards.referrals,
+      ],
+    };
+    handleUpdateRewards(nextRewards);
+    appendAudit({
+      actor: user?.email || 'guest',
+      type: 'auth',
+      message: `Referral invite sent to ${trimmed}.`,
+    });
+  }
+
+  function handleAcceptReferralDemo(referralId: string) {
+    const nextRewards: RewardsState = {
+      ...rewards,
+      referrals: rewards.referrals.map((r) =>
+        r.id === referralId ? { ...r, status: 'accepted' as const } : r
+      ),
+    };
+    handleUpdateRewards(nextRewards);
+  }
+
+  function handleCreateGiftSubscription(recipientEmail: string) {
+    const trimmed = recipientEmail.trim().toLowerCase();
+    if (!trimmed) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const code = generateGiftCode();
+    const nextRewards: RewardsState = {
+      ...rewards,
+      giftSubscriptions: [
+        {
+          id: `gift_${Date.now()}`,
+          code,
+          recipientEmail: trimmed,
+          createdAt: today,
+          status: 'active',
+        },
+        ...rewards.giftSubscriptions,
+      ],
+    };
+    handleUpdateRewards(nextRewards);
+    appendAudit({
+      actor: user?.email || 'member',
+      type: 'plan',
+      message: `Gift subscription ${code} created for ${trimmed}.`,
+    });
+  }
+
+  function handleAddFriend(name: string, email: string) {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanName || !cleanEmail) return;
+    const weekly = Math.floor(1 + Math.random() * 4);
+    const nextFriend: FriendCompetitor = {
+      id: `fr_${Date.now()}`,
+      name: cleanName,
+      email: cleanEmail,
+      weeklyWorkouts: weekly,
+      streakDays: Math.floor(1 + Math.random() * 8),
+      totalMinutes: weekly * 15,
+    };
+    setFriends((prev) => {
+      const next = [nextFriend, ...prev];
+      saveFriends(next);
+      return next;
+    });
+  }
+
+  function handleRemoveFriend(id: string) {
+    setFriends((prev) => {
+      const next = prev.filter((f) => f.id !== id);
+      saveFriends(next);
+      return next;
+    });
+  }
+
+  function handleNudgeFriend(id: string) {
+    const now = new Date().toISOString().slice(0, 10);
+    setFriends((prev) => {
+      const next = prev.map((f) =>
+        f.id === id ? { ...f, lastNudgedAt: now } : f
+      );
+      saveFriends(next);
+      return next;
+    });
+  }
+
+  // --- Admin CMS handlers ---
+  function handleUpdateBillingSettings(next: BillingSettings) {
+    setBillingSettings(next);
+    saveBillingSettings(next);
+  }
+
+  function handleUpdatePricing(next: PricingConfig) {
+    setPricing(next);
+    savePricingConfig(next);
+    if (
+      auth.currentUser &&
+      isAdminEmail(auth.currentUser.email, auth.currentUser.emailVerified)
+    ) {
+      void savePricingToFirestore(next).catch((err) => {
+        console.error('Failed to persist pricing to Firestore:', err);
+      });
+    }
+    appendAudit({
+      actor: user?.email || 'admin',
+      type: 'plan',
+      message: `Updated pricing: Basic $${next.basicMonthlyWithCard}/mo ($${next.basicYearlyMonthly}/mo yearly, −$${next.referralDiscountBasicUsd}/ref), Pro $${next.proMonthlyWithCard}/mo ($${next.proYearlyMonthly}/mo yearly, −$${next.referralDiscountProUsd}/ref), +$${next.noCardSurchargeMonthly}/mo without card.`,
+    });
+  }
+
+  function handleResetPricing() {
+    const defaults = { ...DEFAULT_PRICING_CONFIG };
+    setPricing(defaults);
+    savePricingConfig(defaults);
+    if (
+      auth.currentUser &&
+      isAdminEmail(auth.currentUser.email, auth.currentUser.emailVerified)
+    ) {
+      void savePricingToFirestore(defaults).catch((err) => {
+        console.error('Failed to reset pricing in Firestore:', err);
+      });
+    }
+    appendAudit({
+      actor: user?.email || 'admin',
+      type: 'plan',
+      message: 'Reset membership pricing to default USD rates.',
+    });
+  }
+
+  function handleRunBillingCheck(): number {
+    const result = runAutoSuspensionCheck(members, billingSettings);
+    if (result.newlySuspended.length > 0) {
+      setMembers(result.updatedMembers);
+      saveMembers(result.updatedMembers);
+      setAuditLog((prev) => {
+        const next = [...result.newLogs, ...prev].slice(0, 120);
+        saveAuditLog(next);
+        return next;
+      });
+    }
+    return result.newlySuspended.length;
+  }
+
+  function handleToggleSuspendMember(memberId: string, reason?: string) {
+    let targetName = '';
+    let becameSuspended = false;
+    persistMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        targetName = m.displayName;
+        if (m.status === 'suspended') {
+          becameSuspended = false;
+          return {
+            ...m,
+            status: m.billingStatus === 'overdue' ? 'past_due' : 'active',
+            suspendedAt: undefined,
+            suspendedReason: undefined,
+          };
+        }
+        becameSuspended = true;
+        return {
+          ...m,
+          status: 'suspended',
+          suspendedAt: new Date().toISOString().slice(0, 10),
+          suspendedReason: reason || 'Manual suspension by admin',
+        };
+      })
+    );
+    if (targetName) {
+      appendAudit({
+        actor: user?.email || 'admin',
+        type: becameSuspended ? 'manual_suspend' : 'reactivate',
+        message: becameSuspended
+          ? `${targetName} suspended manually (${reason || 'admin action'}).`
+          : `${targetName} reactivated by admin.`,
+      });
+    }
+  }
+
+  function handleMarkMemberPaid(memberId: string) {
+    let targetName = '';
+    persistMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        targetName = m.displayName;
+        return {
+          ...m,
+          status: 'active',
+          billingStatus: 'paid',
+          lastPaymentDate: new Date().toISOString().slice(0, 10),
+          nextBillingDate: addDaysIso(30),
+          suspendedAt: undefined,
+          suspendedReason: undefined,
+        };
+      })
+    );
+    if (targetName) {
+      appendAudit({
+        actor: user?.email || 'admin',
+        type: 'payment',
+        message: `${targetName} payment settled — account active (+30 days).`,
+      });
+    }
+  }
+
+  function handleMarkMemberOverdue(memberId: string) {
+    let targetName = '';
+    persistMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        targetName = m.displayName;
+        return {
+          ...m,
+          status: 'past_due',
+          billingStatus: 'overdue',
+          nextBillingDate: addDaysIso(-5),
+        };
+      })
+    );
+    if (targetName) {
+      appendAudit({
+        actor: user?.email || 'admin',
+        type: 'payment',
+        message: `${targetName} marked overdue (-5 days).`,
+      });
+    }
+  }
+
+  function handleSimulateRestorePayment(email: string) {
+    const match = members.find(
+      (m) => m.email.toLowerCase() === email.toLowerCase()
+    );
+    if (match) {
+      handleMarkMemberPaid(match.id);
+    }
+  }
+
+  function handleToggleMemberPlan(memberId: string) {
+    let targetName = '';
+    let nextPlanLabel = '';
+    persistMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        const nextPlan: UserPlan = m.plan === 'pro' ? 'basic' : 'pro';
+        targetName = m.displayName;
+        nextPlanLabel = nextPlan.toUpperCase();
+        return {
+          ...m,
+          plan: nextPlan,
+          billingStatus: nextPlan === 'pro' ? 'paid' : 'free',
+          monthlyValueEur: nextPlan === 'pro' ? 9 : 0,
+          nextBillingDate: nextPlan === 'pro' ? addDaysIso(30) : '',
+        };
+      })
+    );
+    if (targetName) {
+      appendAudit({
+        actor: user?.email || 'admin',
+        type: 'plan',
+        message: `${targetName} switched to ${nextPlanLabel}.`,
+      });
+    }
+  }
+
+  function handleAddMember(name: string, email: string, memberPlan: UserPlan) {
+    const today = new Date().toISOString().slice(0, 10);
+    const created: MemberRecord = {
+      id: `mem_${Date.now()}`,
+      email,
+      displayName: name,
+      role: 'member',
+      plan: memberPlan,
+      status: 'active',
+      billingStatus: memberPlan === 'pro' ? 'paid' : 'free',
+      monthlyValueEur: memberPlan === 'pro' ? 9 : 0,
+      joinedDate: today,
+      lastActiveDate: today,
+      nextBillingDate: memberPlan === 'pro' ? addDaysIso(30) : '',
+      lastPaymentDate: memberPlan === 'pro' ? today : undefined,
+      totalWorkouts: 0,
+      currentStreakDays: 0,
+      readinessScore: 72,
+      injuries: [],
+      locale,
+      progress: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'].map((week) => ({
+        week,
+        workouts: 0,
+        weightKg: 75,
+        pushups: 10,
+        squats: 20,
+        plankSec: 30,
+      })),
+    };
+    persistMembers((prev) => [created, ...prev]);
+    appendAudit({
+      actor: user?.email || 'admin',
+      type: 'auth',
+      message: `Added member ${name} (${memberPlan.toUpperCase()}) manually.`,
+    });
+  }
+
+  function handleSavePost(postData: Omit<BlogPost, 'id'> & { id?: string }) {
+    setPosts((prev) => {
+      let next: BlogPost[];
+      if (postData.id) {
+        next = prev.map((p) =>
+          p.id === postData.id ? { ...postData, id: postData.id } : p
+        );
+      } else {
+        next = [{ ...postData, id: `post_${Date.now()}` }, ...prev];
+      }
+      saveBlogPosts(next);
+      return next;
+    });
+    appendAudit({
+      actor: user?.email || 'admin',
+      type: 'cms',
+      message: `${postData.id ? 'Updated' : 'Created'} article "${postData.title}" (${postData.status}).`,
+    });
+  }
+
+  function handleDeletePost(postId: string) {
+    const target = posts.find((p) => p.id === postId);
+    setPosts((prev) => {
+      const next = prev.filter((p) => p.id !== postId);
+      saveBlogPosts(next);
+      return next;
+    });
+    if (target) {
+      appendAudit({
+        actor: user?.email || 'admin',
+        type: 'cms',
+        message: `Deleted article "${target.title}".`,
+      });
+    }
+  }
+
+  function handleTogglePostStatus(postId: string) {
+    setPosts((prev) => {
+      const next = prev.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              status:
+                p.status === 'published'
+                  ? ('draft' as const)
+                  : ('published' as const),
+            }
+          : p
+      );
+      saveBlogPosts(next);
+      return next;
+    });
+  }
+
+  function handleCycleQaStatus(qaId: string) {
+    setQaChecks((prev) => {
+      const order: QaCheckItem['status'][] = ['pending', 'passed', 'blocked'];
+      const next = prev.map((item) => {
+        if (item.id !== qaId) return item;
+        const nextStatus = order[(order.indexOf(item.status) + 1) % order.length];
+        return { ...item, status: nextStatus };
+      });
+      saveQaChecks(next);
+      return next;
+    });
+  }
+
+  return (
+    <I18nContext.Provider value={i18nValue}>
+      {viewMode === 'app' ? (
+        <>
+          <MobileAppShell
+            theme={theme}
+            user={user}
+            plan={effectivePlan}
+            profile={profile}
+            schedule={schedule}
+            activeDay={activeDay}
+            workouts={workouts}
+            measurements={measurements}
+            photos={photos}
+            userWeeklyWorkouts={userWeeklyWorkouts}
+            userStreakDays={userStreakDays}
+            friends={friends}
+            gamification={gamification}
+            reminder={reminder}
+            onSelectDay={setActiveDayIndex}
+            onSaveProfile={handleSaveProfile}
+            onStartDay={handleStartDay}
+            onLogWorkout={handleLogWorkout}
+            onDeleteWorkout={handleDeleteWorkout}
+            onAddMeasurement={handleAddMeasurement}
+            onAddPhoto={handleAddPhoto}
+            onDeletePhoto={handleDeletePhoto}
+            onAddFriend={handleAddFriend}
+            onRemoveFriend={handleRemoveFriend}
+            onNudgeFriend={handleNudgeFriend}
+            onToggleTheme={handleToggleTheme}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onGoogleSignIn={handleGoogleSignIn}
+            onSignOut={handleSignOut}
+            onOpenAdmin={() => setAdminOpen(true)}
+            onOpenMembership={() => switchViewMode('site', 'medlemskap')}
+            onSwitchToFullSite={() => switchViewMode('site')}
+          />
+          <OfflineIndicator />
+        </>
+      ) : (
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+          <Header
+            theme={theme}
+            user={user}
+            onToggleTheme={handleToggleTheme}
+            onPrimaryAction={() => scrollToId('timer')}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onOpenAdmin={() => setAdminOpen(true)}
+            onOpenAppMode={() => switchViewMode('app')}
+          />
+
+          <DailyReminderBanner
+            reminder={reminder}
+            onStartWorkout={() => scrollToId('timer')}
+          />
+
+          {user?.status === 'suspended' && (
+            <div className="border-b border-[var(--accent-warning)]/40 bg-[var(--accent-warning)]/12">
+              <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+                <div className="flex items-start gap-2.5 text-xs sm:text-sm">
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-warning)]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="font-bold text-[var(--text-primary)]">
+                      {adminCopy.suspendedBannerTitle}
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {user.suspendedReason || adminCopy.suspendedBannerBody}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSimulateRestorePayment(user.email)}
+                    className="inline-flex min-h-[34px] items-center rounded-lg bg-[var(--accent-primary)] px-3 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    {adminCopy.suspendedPayBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalOpen(true)}
+                    className="inline-flex min-h-[34px] items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                  >
+                    {adminCopy.suspendedContactBtn}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <CheckoutBanner
+            status={checkoutStatus}
+            onDismiss={handleDismissCheckoutBanner}
+            onOpenDocs={() => setDocsModalOpen(true)}
+          />
+
+          <main>
+            <LandingHero
+              user={user}
+              plan={effectivePlan}
+              completedCount={workouts.length}
+              onBuildSchedule={() => scrollToId('schema')}
+              onComparePlans={() => scrollToId('medlemskap')}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAppMode={() => switchViewMode('app')}
+            />
+
+          <SuccessStories />
+
+          <BlogSection posts={posts} />
+
+          <OnboardingBuilder
+            profile={profile}
+            schedule={schedule}
+            onSaveProfile={handleSaveProfile}
+            onStartDay={handleStartDay}
+          />
+
+          <WorkoutTimer
+            activeDay={activeDay}
+            progressionPhase={profile.progressionPhase}
+            bodyWeightKg={profile.weightKg}
+            onLogWorkout={handleLogWorkout}
+          />
+
+          <ExerciseLibrary
+            isLoggedIn={Boolean(user)}
+            plan={effectivePlan}
+            userInjuries={profile.injuries}
+            onUpgradeClick={() => scrollToId('medlemskap')}
+            onOpenAuth={() => setAuthModalOpen(true)}
+          />
+
+          {user && (
+            <GamificationSection
+              summary={gamification}
+              reminder={reminder}
+              showNotifControls
+            />
+          )}
+
+          <ProgressionDashboard
+            plan={effectivePlan}
+            profile={profile}
+            workouts={workouts}
+            measurements={measurements}
+            photos={photos}
+            onAddMeasurement={handleAddMeasurement}
+            onAddPhoto={handleAddPhoto}
+            onDeletePhoto={handleDeletePhoto}
+            onDeleteWorkout={handleDeleteWorkout}
+            onUpgradeClick={() => scrollToId('medlemskap')}
+          />
+
+          <FriendsCompetitionSection
+            user={user}
+            userWeeklyWorkouts={userWeeklyWorkouts}
+            userStreakDays={userStreakDays}
+            friends={friends}
+            onAddFriend={handleAddFriend}
+            onRemoveFriend={handleRemoveFriend}
+            onNudgeFriend={handleNudgeFriend}
+            onOpenAuth={() => setAuthModalOpen(true)}
+          />
+
+          <MembershipSection
+            user={user}
+            plan={effectivePlan}
+            pricing={pricing}
+            rewards={rewards}
+            onUpdateRewards={handleUpdateRewards}
+            onStartFreeMonth={handleStartFreeMonth}
+            onSendReferral={handleSendReferral}
+            onAcceptReferralDemo={handleAcceptReferralDemo}
+            onCreateGiftSubscription={handleCreateGiftSubscription}
+            onSelectPlanPreview={handleSelectPlan}
+            onOpenAuth={() => setAuthModalOpen(true)}
+            onOpenDocs={() => setDocsModalOpen(true)}
+          />
+        </main>
+
+        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 py-10">
+          <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <div>
+              <p className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                calathltx.com
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {t.footer.tagline}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--text-secondary)]">
+              <a href="#schema" className="hover:text-[var(--text-primary)]">
+                {t.nav.schedule}
+              </a>
+              <a href="#timer" className="hover:text-[var(--text-primary)]">
+                {t.nav.timer}
+              </a>
+              <a href="#ovningar" className="hover:text-[var(--text-primary)]">
+                {t.nav.exercises}
+              </a>
+              <a href="#blogg" className="hover:text-[var(--text-primary)]">
+                {adminCopy.navBlog}
+              </a>
+              <button
+                type="button"
+                onClick={() => setAdminOpen(true)}
+                className="font-semibold text-[var(--accent-primary)] hover:underline underline-offset-4 cursor-pointer"
+              >
+                {adminCopy.adminAccessBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDocsModalOpen(true)}
+                className="hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {t.footer.docsBtn}
+              </button>
+              </div>
+            </div>
+          </footer>
+          <OfflineIndicator />
+        </div>
+      )}
+
+      <AuthModal
+        open={authModalOpen}
+        user={user}
+        plan={effectivePlan}
+        members={members}
+        onClose={() => setAuthModalOpen(false)}
+        onLoginMember={handleLoginMember}
+        onRegisterMember={handleRegisterMember}
+        onGoogleSignIn={handleGoogleSignIn}
+        onSignOut={handleSignOut}
+        onSwitchPlan={handleSelectPlan}
+        onOpenAdmin={() => setAdminOpen(true)}
+        onSimulateRestorePayment={handleSimulateRestorePayment}
+      />
+
+      <AdminDashboard
+        open={adminOpen}
+        members={members}
+        posts={posts}
+        billingSettings={billingSettings}
+        pricing={pricing}
+        qaChecks={qaChecks}
+        auditLog={auditLog}
+        onClose={() => setAdminOpen(false)}
+        onUpdateBillingSettings={handleUpdateBillingSettings}
+        onUpdatePricing={handleUpdatePricing}
+        onResetPricing={handleResetPricing}
+        onRunBillingCheck={handleRunBillingCheck}
+        onToggleSuspendMember={handleToggleSuspendMember}
+        onMarkMemberPaid={handleMarkMemberPaid}
+        onMarkMemberOverdue={handleMarkMemberOverdue}
+        onToggleMemberPlan={handleToggleMemberPlan}
+        onAddMember={handleAddMember}
+        onSavePost={handleSavePost}
+        onDeletePost={handleDeletePost}
+        onTogglePostStatus={handleTogglePostStatus}
+        onCycleQaStatus={handleCycleQaStatus}
+        onOpenDocs={() => setDocsModalOpen(true)}
+      />
+
+      <ArchitectureModal
+        open={docsModalOpen}
+        onClose={() => setDocsModalOpen(false)}
+      />
+    </I18nContext.Provider>
+  );
+}

@@ -1,0 +1,230 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'wigrund81@gmail.com'
+      );
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserAccount(data, uid) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'plan', 'theme', 'locale', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'plan', 'theme', 'locale', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == uid && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.plan in ['basic', 'pro']
+        && data.theme in ['day', 'night']
+        && data.locale in ['en', 'sv', 'fr', 'de']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserStateDoc(data, uid) {
+      return data.keys().hasAll(['ownerId', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'cardAddedUpfront', 'paidMonths', 'referralCode', 'trialStartedAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == uid && data.ownerId == request.auth.uid
+        && (!('cardAddedUpfront' in data) || data.cardAddedUpfront is bool)
+        && (!('paidMonths' in data) || (data.paidMonths is number && data.paidMonths >= 0 && data.paidMonths <= 1200))
+        && (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 40))
+        && (!('trialStartedAt' in data) || (data.trialStartedAt is string && data.trialStartedAt.size() <= 40))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkoutEntry(data, uid) {
+      return data.keys().hasAll(['ownerId', 'date', 'dayTitle', 'mode', 'durationMin', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'dayTitle', 'mode', 'durationMin', 'notes', 'createdAt'])
+        && data.ownerId is string && data.ownerId == uid && data.ownerId == request.auth.uid
+        && data.date is string && data.date.size() >= 4 && data.date.size() <= 32
+        && data.dayTitle is string && data.dayTitle.size() >= 1 && data.dayTitle.size() <= 140
+        && data.mode in ['circuit', 'emom']
+        && data.durationMin is number && data.durationMin >= 1 && data.durationMin <= 180
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPricingConfig(data) {
+      return data.keys().hasAll([
+          'basicYearlyMonthly',
+          'basicMonthlyWithCard',
+          'proYearlyMonthly',
+          'proMonthlyWithCard',
+          'noCardSurchargeMonthly',
+          'referralDiscountBasicUsd',
+          'referralDiscountProUsd',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'basicYearlyMonthly',
+          'basicMonthlyWithCard',
+          'proYearlyMonthly',
+          'proMonthlyWithCard',
+          'noCardSurchargeMonthly',
+          'referralDiscountBasicUsd',
+          'referralDiscountProUsd',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.basicYearlyMonthly is number && data.basicYearlyMonthly >= 0 && data.basicYearlyMonthly <= 999
+        && data.basicMonthlyWithCard is number && data.basicMonthlyWithCard >= 0 && data.basicMonthlyWithCard <= 999
+        && data.proYearlyMonthly is number && data.proYearlyMonthly >= 0 && data.proYearlyMonthly <= 999
+        && data.proMonthlyWithCard is number && data.proMonthlyWithCard >= 0 && data.proMonthlyWithCard <= 999
+        && data.noCardSurchargeMonthly is number && data.noCardSurchargeMonthly >= 0 && data.noCardSurchargeMonthly <= 999
+        && data.referralDiscountBasicUsd is number && data.referralDiscountBasicUsd >= 0 && data.referralDiscountBasicUsd <= 999
+        && data.referralDiscountProUsd is number && data.referralDiscountProUsd >= 0 && data.referralDiscountProUsd <= 999
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll(['title', 'slug', 'category', 'status', 'author', 'excerpt', 'body', 'date', 'readMinutes', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'slug', 'category', 'status', 'author', 'excerpt', 'body', 'date', 'readMinutes', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160
+        && data.category in ['training', 'technique', 'injury', 'story', 'update']
+        && data.status in ['draft', 'published']
+        && data.author is string && data.author.size() <= 120
+        && data.excerpt is string && data.excerpt.size() <= 600
+        && data.body is string && data.body.size() <= 20000
+        && data.date is string && data.date.size() <= 32
+        && data.readMinutes is number && data.readMinutes >= 1 && data.readMinutes <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Startup Connection Check ----
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Admin Registry (Server/Console managed only) ----
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Users (Private PII strictly isolated to owner or admin) ----
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid)
+        && isValidUserAccount(incoming(), uid)
+        && incoming().plan == 'basic'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid)
+        && isValidUserAccount(incoming(), uid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'theme', 'locale', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+
+      // Owner-only state subcollection (rewards, trial status)
+      match /state/{docId} {
+        allow get: if isValidId(uid) && isValidId(docId) && (isOwner(uid) || isAdmin());
+        allow list: if isOwner(uid) || isAdmin();
+        allow create: if isVerified() && isValidId(uid) && isValidId(docId) && isOwner(uid)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && isValidUserStateDoc(incoming(), uid)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(uid) && isValidId(docId)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && isValidUserStateDoc(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(uid) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['cardAddedUpfront', 'referralCode', 'trialStartedAt', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(uid) && isValidId(docId) && isAdmin();
+      }
+
+      // Owner-only workouts subcollection
+      match /workouts/{workoutId} {
+        allow get: if isValidId(uid) && isValidId(workoutId) && (isOwner(uid) || isAdmin());
+        allow list: if (isOwner(uid) && resource.data.ownerId == request.auth.uid) || isAdmin();
+        allow create: if isVerified() && isValidId(uid) && isValidId(workoutId) && isOwner(uid)
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && isValidWorkoutEntry(incoming(), uid)
+          && incoming().createdAt == request.time;
+        allow update: if isVerified() && isValidId(uid) && isValidId(workoutId)
+          && isValidWorkoutEntry(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin() ||
+            (
+              isOwner(uid) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'dayTitle', 'durationMin'])
+            )
+          );
+        allow delete: if isVerified() && isValidId(uid) && isValidId(workoutId) && (isOwner(uid) || isAdmin());
+      }
+    }
+
+    // ---- Publicly Readable Global Pricing (Admin write only) ----
+    match /settings/pricing {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidPricingConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ---- CMS Blog Posts (Public read for published, Admin full control) ----
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create, update: if isAdmin()
+        && isValidId(postId)
+        && isValidBlogPost(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(postId);
+    }
+  }
+}

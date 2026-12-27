@@ -1,0 +1,258 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Film, Image as ImageIcon, Pause, Play } from 'lucide-react';
+import { getExerciseVisual } from '../data/exercises';
+import { useI18n } from '../i18n';
+import { ExerciseMotionDemo } from './ExerciseMotionDemo';
+
+interface ExerciseVisualProps {
+  exerciseId: string;
+  alt: string;
+  compact?: boolean;
+  showPlayer?: boolean;
+  /** Default view when showPlayer is true (defaults to 'animation') */
+  defaultMode?: 'image' | 'animation';
+  /** Auto-play the biomechanical animation when mounted in player mode */
+  autoPlay?: boolean;
+  /** Optional click handler for compact thumbnails (e.g. expand card to watch demo) */
+  onThumbnailClick?: () => void;
+}
+
+const UI_COPY: Record<
+  string,
+  {
+    phases: [string, string, string];
+    animationTab: string;
+    imageTab: string;
+    playLabel: string;
+    pauseLabel: string;
+    slowLabel: string;
+    normalLabel: string;
+    watchBadge: string;
+  }
+> = {
+  en: {
+    phases: ['Lower', 'Hold', 'Drive'],
+    animationTab: 'Motion',
+    imageTab: 'Illustration',
+    playLabel: 'Play',
+    pauseLabel: 'Pause',
+    slowLabel: '0.5×',
+    normalLabel: '1×',
+    watchBadge: 'Demo',
+  },
+  sv: {
+    phases: ['Sänk', 'Håll', 'Press'],
+    animationTab: 'Rörelse',
+    imageTab: 'Illustration',
+    playLabel: 'Spela',
+    pauseLabel: 'Pausa',
+    slowLabel: '0.5×',
+    normalLabel: '1×',
+    watchBadge: 'Film',
+  },
+  fr: {
+    phases: ['Desc.', 'Tenir', 'Pousser'],
+    animationTab: 'Mouvement',
+    imageTab: 'Illustration',
+    playLabel: 'Lire',
+    pauseLabel: 'Pause',
+    slowLabel: '0.5×',
+    normalLabel: '1×',
+    watchBadge: 'Démo',
+  },
+  de: {
+    phases: ['Senken', 'Halten', 'Drücken'],
+    animationTab: 'Bewegung',
+    imageTab: 'Illustration',
+    playLabel: 'Start',
+    pauseLabel: 'Pause',
+    slowLabel: '0.5×',
+    normalLabel: '1×',
+    watchBadge: 'Demo',
+  },
+};
+
+export function ExerciseVisual({
+  exerciseId,
+  alt,
+  compact = false,
+  showPlayer = false,
+  defaultMode = 'animation',
+  autoPlay = true,
+  onThumbnailClick,
+}: ExerciseVisualProps) {
+  const { locale } = useI18n();
+  const visual = getExerciseVisual(exerciseId);
+  const copy = UI_COPY[locale] ?? UI_COPY.en;
+
+  const [mode, setMode] = useState<'image' | 'animation'>(defaultMode);
+  const [playing, setPlaying] = useState(autoPlay);
+  const [slowMo, setSlowMo] = useState(false);
+  const [phaseIdx, setPhaseIdx] = useState<0 | 1 | 2>(0);
+
+  useEffect(() => {
+    setMode(defaultMode);
+    setPlaying(autoPlay);
+    setPhaseIdx(0);
+  }, [exerciseId, defaultMode, autoPlay]);
+
+  const handlePhaseChange = useCallback((phase: 0 | 1 | 2) => {
+    setPhaseIdx(phase);
+  }, []);
+
+  if (compact) {
+    const inner = (
+      <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F3EFE7]">
+        <img
+          src={visual.imageUrl}
+          alt={alt}
+          className="h-full w-full object-contain"
+        />
+        {onThumbnailClick && (
+          <span className="absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md bg-[#1E293B]/85 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            <Play className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+            <span>{copy.watchBadge}</span>
+          </span>
+        )}
+      </div>
+    );
+
+    if (onThumbnailClick) {
+      return (
+        <button
+          type="button"
+          onClick={onThumbnailClick}
+          aria-label={`${copy.playLabel}: ${alt}`}
+          className="shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] cursor-pointer transition-transform hover:scale-[1.03]"
+        >
+          {inner}
+        </button>
+      );
+    }
+
+    return inner;
+  }
+
+  const totalCadence =
+    visual.cadenceSec[0] + visual.cadenceSec[1] + visual.cadenceSec[2];
+
+  return (
+    <div className="space-y-2.5">
+      {showPlayer && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
+            <button
+              type="button"
+              onClick={() => setMode('animation')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'animation'
+                  ? 'bg-[var(--accent-primary)] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <Film className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{copy.animationTab}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('image')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'image'
+                  ? 'bg-[var(--accent-primary)] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{copy.imageTab}</span>
+            </button>
+          </div>
+
+          {mode === 'animation' && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSlowMo((s) => !s)}
+                className={`inline-flex h-7 items-center rounded-md border px-2 font-mono-num text-[11px] font-semibold transition-colors cursor-pointer ${
+                  slowMo
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {slowMo ? copy.slowLabel : copy.normalLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                className="inline-flex h-7 items-center gap-1 rounded-md bg-[#1E293B] px-2.5 text-[11px] font-semibold text-white hover:bg-[#334155] cursor-pointer"
+              >
+                {playing ? (
+                  <>
+                    <Pause className="h-3 w-3" aria-hidden="true" />
+                    <span>{copy.pauseLabel}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                    <span>{copy.playLabel}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F6F1E7]">
+        {mode === 'animation' && showPlayer ? (
+          <>
+            <ExerciseMotionDemo
+              exerciseId={exerciseId}
+              playing={playing}
+              slowMo={slowMo}
+              onPhaseChange={handlePhaseChange}
+              onTogglePlay={() => setPlaying((p) => !p)}
+            />
+            {!playing && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#1E293B]/10">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#1E293B]/85 text-white shadow-md">
+                  <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
+                </span>
+              </div>
+            )}
+          </>
+        ) : (
+          <img
+            src={visual.imageUrl}
+            alt={alt}
+            className="h-full w-full object-contain p-2"
+          />
+        )}
+      </div>
+
+      {showPlayer && (
+        <div className="grid grid-cols-3 gap-1.5">
+          {([0, 1, 2] as const).map((idx) => {
+            const active = mode === 'animation' && playing && phaseIdx === idx;
+            const pct = Math.round((visual.cadenceSec[idx] / totalCadence) * 100);
+            return (
+              <div
+                key={idx}
+                className={`rounded-md border px-2 py-1 text-center text-[11px] font-medium transition-colors ${
+                  active
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'
+                }`}
+              >
+                <span>{copy.phases[idx]}</span>
+                <span className="ml-1 font-mono-num">
+                  {visual.cadenceSec[idx]}s
+                </span>
+                <span className="sr-only">({pct}%)</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
