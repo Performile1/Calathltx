@@ -1,3 +1,4 @@
+import { LIFESTYLE_POSTS } from '../data/lifestylePosts';
 import {
   AuditLogEntry,
   BillingSettings,
@@ -93,7 +94,13 @@ function makeProgress(
 ): MemberProgressPoint[] {
   return ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'].map((week, idx) => ({
     week,
-    workouts: Math.max(1, Math.min(6, Math.round(baseWorkouts + (idx % 2 === 0 ? 0 : 1) + idx * 0.2))),
+    workouts: Math.max(
+      1,
+      Math.min(
+        6,
+        Math.round(baseWorkouts + (idx % 2 === 0 ? 0 : 1) + idx * 0.2)
+      )
+    ),
     weightKg: Number((startWeight + weightDelta * (idx / 5)).toFixed(1)),
     pushups: Math.round(startPush + idx * 2.2),
     squats: Math.round(startSquat + idx * 3.1),
@@ -351,7 +358,8 @@ function createSeedPosts(): BlogPost[] {
   return [
     {
       id: 'post_1',
-      title: 'Why 15 Minutes of Daily Calisthenics Outperforms Random Gym Visits',
+      title:
+        'Why 15 Minutes of Daily Calisthenics Outperforms Random Gym Visits',
       slug: '15-minutes-daily-calisthenics',
       category: 'training',
       status: 'published',
@@ -370,7 +378,8 @@ Track your reps, hold strict 3-second lowering tempos in Weeks 1–2, and advanc
     },
     {
       id: 'post_2',
-      title: 'Wrist & Shoulder Friendly Push-Ups: Safe Swaps That Still Build Strength',
+      title:
+        'Wrist & Shoulder Friendly Push-Ups: Safe Swaps That Still Build Strength',
       slug: 'wrist-shoulder-friendly-pushups',
       category: 'injury',
       status: 'published',
@@ -430,63 +439,72 @@ function createSeedQaChecks(): QaCheckItem[] {
       id: 'qa_json_schema',
       group: 'ai_studio',
       label: 'Strict JSON schema for 15-min injury-adapted workouts',
-      detail: 'Validate structured workout output (warmup 90s, main 12m, cooldown 90s, swap reasons).',
+      detail:
+        'Validate structured workout output (warmup 90s, main 12m, cooldown 90s, swap reasons).',
       status: 'passed',
     },
     {
       id: 'qa_image_pipeline',
       group: 'ai_studio',
       label: 'Unified 2×2 flat-vector image pipeline',
-      detail: 'Consistent illustration style, neutral warm background, no text overlays baked into plates.',
+      detail:
+        'Consistent illustration style, neutral warm background, no text overlays baked into plates.',
       status: 'pending',
     },
     {
       id: 'qa_edge_knee',
       group: 'qa_edge',
       label: 'QA edge-case: Knee injury',
-      detail: 'Verify squats, lunges, and burpees swap cleanly to glute bridge / gentle hinge alternatives.',
+      detail:
+        'Verify squats, lunges, and burpees swap cleanly to glute bridge / gentle hinge alternatives.',
       status: 'passed',
     },
     {
       id: 'qa_edge_shoulder',
       group: 'qa_edge',
       label: 'QA edge-case: Shoulder injury',
-      detail: 'Verify pike push-ups & chair dips swap to pain-free incline pressing and scapular work.',
+      detail:
+        'Verify pike push-ups & chair dips swap to pain-free incline pressing and scapular work.',
       status: 'passed',
     },
     {
       id: 'qa_edge_wrist',
       group: 'qa_edge',
       label: 'QA edge-case: Wrist injury',
-      detail: 'Verify floor-loading movements convert to elevated/forearm options across all 7 days.',
+      detail:
+        'Verify floor-loading movements convert to elevated/forearm options across all 7 days.',
       status: 'passed',
     },
     {
       id: 'qa_edge_back',
       group: 'qa_edge',
       label: 'QA edge-case: Lower back injury',
-      detail: 'Verify high-shear hinges and explosive jumps swap to bird-dog / dead-bug stability.',
+      detail:
+        'Verify high-shear hinges and explosive jumps swap to bird-dog / dead-bug stability.',
       status: 'pending',
     },
     {
       id: 'yt_shorts_cadence',
       group: 'youtube',
       label: '3–5 Shorts/week (60s format)',
-      detail: '1 exercise + 1 crisp form cue + clear CTA driving viewers to calathltx.com.',
+      detail:
+        '1 exercise + 1 crisp form cue + clear CTA driving viewers to calathltx.com.',
       status: 'pending',
     },
     {
       id: 'yt_follow_along',
       group: 'youtube',
       label: '15-min real-time follow-along videos',
-      detail: 'Visible 40/20 clock overlay + on-screen injury-safe alternatives during every interval.',
+      detail:
+        'Visible 40/20 clock overlay + on-screen injury-safe alternatives during every interval.',
       status: 'pending',
     },
     {
       id: 'yt_case_studies',
       group: 'youtube',
       label: '6–12 week realistic case studies',
-      detail: 'Short proof stories featuring desk workers, parents, and runners with verified numbers.',
+      detail:
+        'Short proof stories featuring desk workers, parents, and runners with verified numbers.',
       status: 'passed',
     },
   ];
@@ -499,7 +517,8 @@ function createSeedAuditLog(): AuditLogEntry[] {
       timestamp: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
       actor: 'Billing Automator',
       type: 'auto_suspend',
-      message: 'Jonas Berg auto-suspended after invoice overdue > 3 days grace period.',
+      message:
+        'Jonas Berg auto-suspended after invoice overdue > 3 days grace period.',
     },
     {
       id: 'aud_2',
@@ -513,7 +532,8 @@ function createSeedAuditLog(): AuditLogEntry[] {
       timestamp: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
       actor: 'wigrund81@gmail.com',
       type: 'cms',
-      message: 'Published article "Why 15 Minutes of Daily Calisthenics Outperforms Random Gym Visits".',
+      message:
+        'Published article "Why 15 Minutes of Daily Calisthenics Outperforms Random Gym Visits".',
     },
     {
       id: 'aud_4',
@@ -552,7 +572,9 @@ export function buildSiteMetrics(members: MemberRecord[]): SiteMetricPoint[] {
   ).length;
   const totalNow = Math.max(members.length, 1);
   const mrrNow = members
-    .filter((m) => m.role === 'member' && m.plan === 'pro' && m.status === 'active')
+    .filter(
+      (m) => m.role === 'member' && m.plan === 'pro' && m.status === 'active'
+    )
     .reduce((acc, m) => acc + (m.monthlyValueEur || 9), 0);
   const suspendedNow = members.filter((m) => m.status === 'suspended').length;
   const avgWorkoutsNow = Number(
@@ -575,10 +597,16 @@ export function buildSiteMetrics(members: MemberRecord[]): SiteMetricPoint[] {
   return labels.map((month, i) => {
     const f = factors[i];
     const isLast = i === 5;
-    const totalMembers = isLast ? totalNow : Math.max(2, Math.round(totalNow * f));
-    const activePro = isLast ? activeProNow : Math.max(1, Math.round(activeProNow * f));
+    const totalMembers = isLast
+      ? totalNow
+      : Math.max(2, Math.round(totalNow * f));
+    const activePro = isLast
+      ? activeProNow
+      : Math.max(1, Math.round(activeProNow * f));
     const mrrEur = isLast ? mrrNow : Math.round(mrrNow * f * (0.94 + i * 0.01));
-    const churned = isLast ? suspendedNow : Math.max(0, Math.round(suspendedNow * (0.5 + i * 0.08)));
+    const churned = isLast
+      ? suspendedNow
+      : Math.max(0, Math.round(suspendedNow * (0.5 + i * 0.08)));
     const avgWorkoutsPerMember = isLast
       ? avgWorkoutsNow
       : Number((2.6 + i * 0.25).toFixed(1));
@@ -610,9 +638,19 @@ export function saveMembers(members: MemberRecord[]): void {
 export function loadBlogPosts(): BlogPost[] {
   const stored = readJson<BlogPost[] | null>(CMS_KEYS.posts, null);
   if (!stored) {
-    const seed = createSeedPosts();
+    const seed = [...LIFESTYLE_POSTS, ...createSeedPosts()];
+    writeJson('calcomp_lifestyle_migrated_v1', true);
     writeJson(CMS_KEYS.posts, seed);
     return seed;
+  }
+  if (!readJson<boolean>('calcomp_lifestyle_migrated_v1', false)) {
+    const merged = [
+      ...LIFESTYLE_POSTS.filter((p) => !stored.some((s) => s.id === p.id)),
+      ...stored,
+    ];
+    writeJson(CMS_KEYS.posts, merged);
+    writeJson('calcomp_lifestyle_migrated_v1', true);
+    return merged;
   }
   return stored;
 }

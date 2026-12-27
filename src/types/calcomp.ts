@@ -16,13 +16,7 @@ export type InjuryArea =
   | 'injury_neck';
 
 export type ExerciseCategory =
-  | 'push'
-  | 'pull'
-  | 'legs'
-  | 'core'
-  | 'cardio'
-  | 'mobility'
-  | 'advanced';
+  'push' | 'pull' | 'legs' | 'core' | 'cardio' | 'mobility' | 'advanced';
 
 export type WorkoutMode = 'circle' | 'emom';
 
@@ -97,7 +91,10 @@ export type BlogCategory =
   | 'technique'
   | 'injury'
   | 'story'
-  | 'update';
+  | 'update'
+  | 'nutrition'
+  | 'sleep'
+  | 'recovery';
 
 export type BlogStatus = 'published' | 'draft';
 
@@ -114,6 +111,11 @@ export interface BlogPost {
   excerpt: string;
   body: string;
   imageUrl: string;
+  authorCredentials?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  sourceUrl?: string;
+  relatedExerciseIds?: string[];
 }
 
 export interface BillingSettings {
@@ -133,7 +135,14 @@ export interface AuditLogEntry {
   id: string;
   timestamp: string;
   actor: string;
-  type: 'auto_suspend' | 'manual_suspend' | 'reactivate' | 'payment' | 'plan' | 'cms' | 'auth';
+  type:
+    | 'auto_suspend'
+    | 'manual_suspend'
+    | 'reactivate'
+    | 'payment'
+    | 'plan'
+    | 'cms'
+    | 'auth';
   message: string;
 }
 
@@ -185,14 +194,7 @@ export interface ScheduledExercise {
 
 export interface ScheduledDay {
   dayIndex: number;
-  dayKey:
-    | 'mon'
-    | 'tue'
-    | 'wed'
-    | 'thu'
-    | 'fri'
-    | 'sat'
-    | 'sun';
+  dayKey: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
   mode: WorkoutMode;
   durationMin: number;
   isRestDay: boolean;
@@ -240,7 +242,10 @@ export interface ProgressPhoto {
   weightKg: number;
 }
 
-export const LOCALE_META: Record<Locale, { label: string; intl: string; nativeName: string }> = {
+export const LOCALE_META: Record<
+  Locale,
+  { label: string; intl: string; nativeName: string }
+> = {
   en: { label: 'EN', intl: 'en-US', nativeName: 'English' },
   fr: { label: 'FR', intl: 'fr-FR', nativeName: 'Français' },
   de: { label: 'DE', intl: 'de-DE', nativeName: 'Deutsch' },

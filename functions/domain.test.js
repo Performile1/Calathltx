@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { addMonths, canClaim, validateSettings, winner } from './domain.js';
+const settings = {
+  campaign: { id: 'launch', enabled: true, months: 3, endsAt: '2027-03-31' },
+  sponsors: [],
+  offers: [],
+  videos: [],
+};
+test('three calendar months clamp month-end, including leap years', () => {
+  assert.equal(
+    addMonths('2027-01-31T12:00:00Z', 1),
+    '2027-02-28T12:00:00.000Z'
+  );
+  assert.equal(
+    addMonths('2027-11-30T00:00:00Z', 3),
+    '2028-02-29T00:00:00.000Z'
+  );
+});
+test('campaign expiry, disabled state and existing grants', () => {
+  assert.equal(canClaim(settings.campaign, '2027-03-31', null), true);
+  assert.equal(canClaim(settings.campaign, '2027-04-01', null), false);
+  assert.equal(canClaim(settings.campaign, '2027-01-01', {}), false);
+  assert.equal(
+    canClaim({ ...settings.campaign, enabled: false }, '2027-01-01', null),
+    false
+  );
+});
+test('settings reject fractional months, unsafe links, invalid dates, duplicate offers', () => {
+  assert.deepEqual(validateSettings(settings), settings);
+  for (const months of [0, 13, 1.5, NaN])
+    assert.throws(() =>
+      validateSettings({
+        ...settings,
+        campaign: { ...settings.campaign, months },
+      })
+    );
+  const s = {
+    id: 's',
+    name: 'Sponsor',
+    message: 'Offer',
+    url: 'javascript:alert(1)',
+    startsAt: '2027-01-01',
+    endsAt: '2027-02-28',
+    enabled: true,
+  };
+  assert.throws(() => validateSettings({ ...settings, sponsors: [s] }));
+  assert.throws(() =>
+    validateSettings({
+      ...settings,
+      campaign: { ...settings.campaign, endsAt: '2027-02-31' },
+    })
+  );
+  const o = {
+    id: 'o',
+    partner: 'Partner',
+    title: 'Reward',
+    cost: 10,
+    terms: 'Terms',
+    expiresAt: '2027-03-31',
+    enabled: true,
+  };
+  assert.throws(() => validateSettings({ ...settings, offers: [o, o] }));
+});
+test('wins require ended challenge, goal, other competitors and no ties', () => {
+  const c = {
+    endsAt: 100,
+    target: 3,
+    members: ['a', 'b'],
+    scores: { a: 3, b: 2 },
+  };
+  assert.equal(winner(c, 'a', 99), false);
+  assert.equal(winner(c, 'a', 100), true);
+  assert.equal(winner({ ...c, scores: { a: 3, b: 3 } }, 'a', 100), false);
+  assert.equal(winner({ ...c, members: ['a'] }, 'a', 100), false);
+});

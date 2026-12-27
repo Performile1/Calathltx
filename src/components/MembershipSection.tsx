@@ -1,3 +1,4 @@
+import { useCommunity } from '../context/CommunityContext';
 import { useState } from 'react';
 import {
   Check,
@@ -229,9 +230,13 @@ export function MembershipSection({
   const [copiedGiftId, setCopiedGiftId] = useState<string | null>(null);
 
   const currency = 'USD' as const;
-  const surcharge = rewards.cardAddedUpfront ? 0 : pricing.noCardSurchargeMonthly;
+  const surcharge = rewards.cardAddedUpfront
+    ? 0
+    : pricing.noCardSurchargeMonthly;
 
-  const acceptedCount = rewards.referrals.filter((r) => r.status === 'accepted').length;
+  const acceptedCount = rewards.referrals.filter(
+    (r) => r.status === 'accepted'
+  ).length;
   const basicRefDiscountUsd = computeReferralDiscountUsd(
     rewards.referrals,
     pricing.referralDiscountBasicUsd
@@ -290,56 +295,48 @@ export function MembershipSection({
     locale === 'sv'
       ? `Bjud in vänner — $${pricing.referralDiscountBasicUsd} rabatt (Basic) / $${pricing.referralDiscountProUsd} (Pro)`
       : locale === 'fr'
-      ? `Invitez des amis — ${pricing.referralDiscountBasicUsd} $ (Basic) / ${pricing.referralDiscountProUsd} $ (Pro)`
-      : locale === 'de'
-      ? `Freunde einladen — $${pricing.referralDiscountBasicUsd} (Basic) / $${pricing.referralDiscountProUsd} (Pro)`
-      : `Invite friends — $${pricing.referralDiscountBasicUsd} off (Basic) / $${pricing.referralDiscountProUsd} off (Pro)`;
+        ? `Invitez des amis — ${pricing.referralDiscountBasicUsd} $ (Basic) / ${pricing.referralDiscountProUsd} $ (Pro)`
+        : locale === 'de'
+          ? `Freunde einladen — $${pricing.referralDiscountBasicUsd} (Basic) / $${pricing.referralDiscountProUsd} (Pro)`
+          : `Invite friends — $${pricing.referralDiscountBasicUsd} off (Basic) / $${pricing.referralDiscountProUsd} off (Pro)`;
 
   const dynamicRefDesc =
     locale === 'sv'
       ? `Varje vän som går med ger dig $${pricing.referralDiscountBasicUsd} rabatt på Basic eller $${pricing.referralDiscountProUsd} rabatt som Pro på nästa månadskostnad.`
       : locale === 'fr'
-      ? `Chaque ami inscrit vous offre ${pricing.referralDiscountBasicUsd} $ de remise en Basic ou ${pricing.referralDiscountProUsd} $ en Pro sur le mois suivant.`
-      : locale === 'de'
-      ? `Jeder eingeladene Freund bringt dir $${pricing.referralDiscountBasicUsd} Rabatt (Basic) oder $${pricing.referralDiscountProUsd} Rabatt (Pro) auf den nächsten Monat.`
-      : `Every friend who joins takes $${pricing.referralDiscountBasicUsd} off Basic or $${pricing.referralDiscountProUsd} off Pro on your next monthly bill.`;
+        ? `Chaque ami inscrit vous offre ${pricing.referralDiscountBasicUsd} $ de remise en Basic ou ${pricing.referralDiscountProUsd} $ en Pro sur le mois suivant.`
+        : locale === 'de'
+          ? `Jeder eingeladene Freund bringt dir $${pricing.referralDiscountBasicUsd} Rabatt (Basic) oder $${pricing.referralDiscountProUsd} Rabatt (Pro) auf den nächsten Monat.`
+          : `Every friend who joins takes $${pricing.referralDiscountBasicUsd} off Basic or $${pricing.referralDiscountProUsd} off Pro on your next monthly bill.`;
 
   const discountLabel = (usdOff: number) =>
     locale === 'sv'
       ? `Inkl. −$${usdOff} i värvningsrabatt nästa månad`
       : locale === 'fr'
-      ? `Incl. −${usdOff} $ de remise parrainage le mois prochain`
-      : locale === 'de'
-      ? `Inkl. −$${usdOff} Empfehlungsrabatt nächsten Monat`
-      : `Incl. −$${usdOff} referral discount on next month`;
-
-  const dynamicTrialNote =
-    locale === 'sv'
-      ? `Starta med 1 gratis månad. Lägg till kreditkort under gratismånaden för $${pricing.basicMonthlyWithCard}/mån Basic eller $${pricing.proMonthlyWithCard}/mån Pro ($${pricing.basicYearlyMonthly}/$${pricing.proYearlyMonthly} per månad vid årsbetalning). Utan kort tillkommer $${pricing.noCardSurchargeMonthly}/mån.`
-      : locale === 'fr'
-      ? `Commencez avec 1 mois gratuit. Ajoutez une carte pour ${pricing.basicMonthlyWithCard} $/mois Basic ou ${pricing.proMonthlyWithCard} $/mois Pro (${pricing.basicYearlyMonthly} $/${pricing.proYearlyMonthly} $ par mois en annuel). Sans carte : +${pricing.noCardSurchargeMonthly} $/mois.`
-      : locale === 'de'
-      ? `Starte mit 1 Gratismonat. Mit Kreditkarte: $${pricing.basicMonthlyWithCard}/Monat Basic oder $${pricing.proMonthlyWithCard}/Monat Pro ($${pricing.basicYearlyMonthly}/$${pricing.proYearlyMonthly} pro Monat bei Jahreszahlung). Ohne Karte: +$${pricing.noCardSurchargeMonthly}/Monat.`
-      : `Start with 1 free month. Add a credit card during your free month for $${pricing.basicMonthlyWithCard}/mo Basic or $${pricing.proMonthlyWithCard}/mo Pro ($${pricing.basicYearlyMonthly}/$${pricing.proYearlyMonthly} per month billed yearly). Skipping a card adds $${pricing.noCardSurchargeMonthly}/mo.`;
+        ? `Incl. −${usdOff} $ de remise parrainage le mois prochain`
+        : locale === 'de'
+          ? `Inkl. −$${usdOff} Empfehlungsrabatt nächsten Monat`
+          : `Incl. −$${usdOff} referral discount on next month`;
 
   const dynamicCardTitle =
     locale === 'sv'
       ? `Lägg till kreditkort under gratismånaden (spara $${pricing.noCardSurchargeMonthly}/mån)`
       : locale === 'fr'
-      ? `Ajouter une carte pendant le mois gratuit (-${pricing.noCardSurchargeMonthly} $/mois)`
-      : locale === 'de'
-      ? `Kreditkarte im Gratismonat hinterlegen ($${pricing.noCardSurchargeMonthly}/Monat sparen)`
-      : `Add credit card during free month (save $${pricing.noCardSurchargeMonthly}/mo)`;
+        ? `Ajouter une carte pendant le mois gratuit (-${pricing.noCardSurchargeMonthly} $/mois)`
+        : locale === 'de'
+          ? `Kreditkarte im Gratismonat hinterlegen ($${pricing.noCardSurchargeMonthly}/Monat sparen)`
+          : `Add credit card during free month (save $${pricing.noCardSurchargeMonthly}/mo)`;
 
   const dynamicCardOff =
     locale === 'sv'
       ? `Inget kreditkort tillagt — +$${pricing.noCardSurchargeMonthly}/mån tillkommer`
       : locale === 'fr'
-      ? `Sans carte bancaire — +${pricing.noCardSurchargeMonthly} $/mois appliqués`
-      : locale === 'de'
-      ? `Keine Kreditkarte — +$${pricing.noCardSurchargeMonthly}/Monat Aufpreis`
-      : `No credit card added — +$${pricing.noCardSurchargeMonthly}/mo extra applies`;
+        ? `Sans carte bancaire — +${pricing.noCardSurchargeMonthly} $/mois appliqués`
+        : locale === 'de'
+          ? `Keine Kreditkarte — +$${pricing.noCardSurchargeMonthly}/Monat Aufpreis`
+          : `No credit card added — +$${pricing.noCardSurchargeMonthly}/mo extra applies`;
 
+  const campaign = useCommunity();
   const giftCredits = computeGiftCredits(rewards);
   const monthsInCurrentCycle = rewards.paidMonths % PAID_MONTHS_PER_GIFT;
   const progressPct =
@@ -407,7 +404,9 @@ export function MembershipSection({
               {t.membership.heading}
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
-              {dynamicTrialNote}
+              {campaign.account?.grant
+                ? `Your free access ends ${new Date(campaign.account.grant.freeUntil).toLocaleDateString(locale)}. Existing billing extensions require provider confirmation.`
+                : `${campaign.settings.campaign.months} free months in our launch campaign. No automatic renewal from claiming. Continuing requires an explicit checkout with its price and billing date. See Community for eligibility.`}
             </p>
           </div>
 
@@ -437,6 +436,12 @@ export function MembershipSection({
           </div>
         </div>
 
+        <p className="experience-card mb-5 text-sm">
+          The referral, card and gift simulations below are legacy device-local
+          previews. They do not charge a card, change a live subscription, or
+          issue a real voucher. Real launch grants and partner rewards are in
+          Community.
+        </p>
         {/* Upfront Card Commit Discount Toggle */}
         <div className="mb-6 flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
@@ -504,7 +509,9 @@ export function MembershipSection({
             </div>
             <p
               className={`mt-1.5 text-xs font-semibold ${
-                !rewards.cardAddedUpfront && interval === 'monthly' && basicRefDiscountUsd === 0
+                !rewards.cardAddedUpfront &&
+                interval === 'monthly' &&
+                basicRefDiscountUsd === 0
                   ? 'text-[var(--accent-warning)]'
                   : 'text-[var(--accent-success)]'
               }`}
@@ -512,10 +519,10 @@ export function MembershipSection({
               {interval === 'yearly'
                 ? `${locale === 'sv' ? `Spara $${basicYearlySavings}/mån med årsbetalning` : locale === 'fr' ? `Économisez ${basicYearlySavings} $/mois en annuel` : locale === 'de' ? `$${basicYearlySavings}/Monat sparen mit Jahresabo` : `Save $${basicYearlySavings}/mo with yearly billing`}${!rewards.cardAddedUpfront ? ` · +$${pricing.noCardSurchargeMonthly} ${pc.regularPriceLabel}` : ''}`
                 : basicRefDiscountUsd > 0
-                ? discountLabel(basicRefDiscountUsd)
-                : rewards.cardAddedUpfront
-                ? pc.cardToggleSave
-                : dynamicCardOff}
+                  ? discountLabel(basicRefDiscountUsd)
+                  : rewards.cardAddedUpfront
+                    ? pc.cardToggleSave
+                    : dynamicCardOff}
             </p>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
               {t.membership.basicTagline}
@@ -524,11 +531,21 @@ export function MembershipSection({
               <button
                 type="button"
                 onClick={onStartFreeMonth}
+                disabled={
+                  !campaign.ready ||
+                  campaign.busy ||
+                  Boolean(campaign.account?.grant) ||
+                  !campaign.settings.campaign.enabled ||
+                  campaign.settings.campaign.endsAt <
+                    new Date().toISOString().slice(0, 10)
+                }
                 className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent-success)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>
-                  {rewards.trialStartedAt ? pc.trialActive : pc.trialBtn}
+                  {campaign.account?.grant
+                    ? 'Launch offer granted'
+                    : `Claim ${campaign.settings.campaign.months} free months`}
                 </span>
               </button>
               <button
@@ -575,7 +592,9 @@ export function MembershipSection({
             </div>
             <p
               className={`mt-1.5 text-xs font-semibold ${
-                !rewards.cardAddedUpfront && interval === 'monthly' && proRefDiscountUsd === 0
+                !rewards.cardAddedUpfront &&
+                interval === 'monthly' &&
+                proRefDiscountUsd === 0
                   ? 'text-[var(--accent-warning)]'
                   : 'text-[var(--accent-success)]'
               }`}
@@ -583,10 +602,10 @@ export function MembershipSection({
               {interval === 'yearly'
                 ? `${locale === 'sv' ? `Spara $${proYearlySavings}/mån med årsbetalning` : locale === 'fr' ? `Économisez ${proYearlySavings} $/mois en annuel` : locale === 'de' ? `$${proYearlySavings}/Monat sparen mit Jahresabo` : `Save $${proYearlySavings}/mo with yearly billing`}${!rewards.cardAddedUpfront ? ` · +$${pricing.noCardSurchargeMonthly} ${pc.regularPriceLabel}` : ''}`
                 : proRefDiscountUsd > 0
-                ? discountLabel(proRefDiscountUsd)
-                : rewards.cardAddedUpfront
-                ? pc.cardToggleSave
-                : dynamicCardOff}
+                  ? discountLabel(proRefDiscountUsd)
+                  : rewards.cardAddedUpfront
+                    ? pc.cardToggleSave
+                    : dynamicCardOff}
             </p>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
               {t.membership.proTagline}
@@ -608,9 +627,7 @@ export function MembershipSection({
                 }
                 className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] whitespace-nowrap cursor-pointer"
               >
-                {plan === 'pro'
-                  ? t.membership.testBasic
-                  : t.membership.testPro}
+                {plan === 'pro' ? t.membership.testBasic : t.membership.testPro}
               </button>
             </div>
 
@@ -629,7 +646,10 @@ export function MembershipSection({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--text-primary)]">
-                  <UserPlus className="h-5 w-5 text-[var(--accent-primary)]" aria-hidden="true" />
+                  <UserPlus
+                    className="h-5 w-5 text-[var(--accent-primary)]"
+                    aria-hidden="true"
+                  />
                   <span>{dynamicRefTitle}</span>
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -660,7 +680,10 @@ export function MembershipSection({
               >
                 {copiedRef ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[var(--accent-success)]" aria-hidden="true" />
+                    <Check
+                      className="h-3.5 w-3.5 text-[var(--accent-success)]"
+                      aria-hidden="true"
+                    />
                     <span>{pc.copied}</span>
                   </>
                 ) : (
@@ -733,7 +756,10 @@ export function MembershipSection({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--text-primary)]">
-                  <Gift className="h-5 w-5 text-[var(--accent-primary)]" aria-hidden="true" />
+                  <Gift
+                    className="h-5 w-5 text-[var(--accent-primary)]"
+                    aria-hidden="true"
+                  />
                   <span>{pc.giftTitle}</span>
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -817,7 +843,10 @@ export function MembershipSection({
                     >
                       {copiedGiftId === gift.id ? (
                         <>
-                          <Check className="h-3 w-3 text-[var(--accent-success)]" aria-hidden="true" />
+                          <Check
+                            className="h-3 w-3 text-[var(--accent-success)]"
+                            aria-hidden="true"
+                          />
                           <span>{pc.copied}</span>
                         </>
                       ) : (

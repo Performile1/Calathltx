@@ -1,3 +1,5 @@
+import { CommunityHub } from './CommunityHub';
+import { TodayWorkout } from './TodayWorkout';
 import { useState } from 'react';
 import {
   Dumbbell,
@@ -30,7 +32,10 @@ import {
 import { GAMIFICATION_COPY } from '../data/gamificationI18n';
 import { DailyReminderState } from '../hooks/useDailyReminder';
 import { GamificationSummary } from '../services/gamificationStore';
-import { DailyReminderBanner, NotificationSettingsCard } from './DailyReminderBanner';
+import {
+  DailyReminderBanner,
+  NotificationSettingsCard,
+} from './DailyReminderBanner';
 import { ExerciseLibrary } from './ExerciseLibrary';
 import { FriendsCompetitionSection } from './FriendsCompetitionSection';
 import { GamificationSection } from './GamificationSection';
@@ -39,7 +44,8 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { ProgressionDashboard } from './ProgressionDashboard';
 import { WorkoutTimer } from './WorkoutTimer';
 
-export type AppTab = 'train' | 'exercises' | 'progress' | 'leaderboard' | 'account';
+export type AppTab =
+  'train' | 'exercises' | 'progress' | 'leaderboard' | 'community' | 'account';
 
 interface MobileAppShellProps {
   theme: ThemeMode;
@@ -114,6 +120,7 @@ export function MobileAppShell({
   const copy = APP_SHELL_COPY[locale];
   const gCopy = GAMIFICATION_COPY[locale];
 
+  const [startRequest, setStartRequest] = useState(0);
   const [activeTab, setActiveTab] = useState<AppTab>('train');
   const [guestPreviewing, setGuestPreviewing] = useState(false);
   const [showPlanEditor, setShowPlanEditor] = useState(false);
@@ -125,6 +132,7 @@ export function MobileAppShell({
     { id: 'exercises', label: copy.tabs.exercises, icon: Dumbbell },
     { id: 'progress', label: copy.tabs.progress, icon: TrendingUp },
     { id: 'leaderboard', label: copy.tabs.leaderboard, icon: Trophy },
+    { id: 'community', label: 'Community', icon: Globe },
     { id: 'account', label: copy.tabs.account, icon: User },
   ];
 
@@ -343,8 +351,19 @@ export function MobileAppShell({
 
       {/* Main Focused App Workspace */}
       <main className="mx-auto w-full max-w-5xl flex-1 pb-24 md:pb-12">
+        {activeTab === 'community' && <CommunityHub onSignIn={onOpenAuth} />}
         {activeTab === 'train' && (
           <div>
+            <TodayWorkout
+              day={schedule[(new Date().getDay() + 6) % 7]}
+              onStart={() => {
+                onSelectDay((new Date().getDay() + 6) % 7);
+                setStartRequest((n) => n + 1);
+                document
+                  .getElementById('timer')
+                  ?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
             <DailyReminderBanner
               reminder={reminder}
               onStartWorkout={() => setActiveTab('train')}
@@ -361,7 +380,10 @@ export function MobileAppShell({
                   onClick={() => setShowPlanEditor((prev) => !prev)}
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SlidersHorizontal
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  />
                   <span>
                     {showPlanEditor ? copy.closePlanBtn : copy.editPlanBtn}
                   </span>
@@ -413,6 +435,7 @@ export function MobileAppShell({
             )}
 
             <WorkoutTimer
+              startRequest={startRequest}
               activeDay={activeDay}
               progressionPhase={profile.progressionPhase}
               bodyWeightKg={profile.weightKg}
@@ -494,7 +517,8 @@ export function MobileAppShell({
                       </span>
                       {' · '}
                       <span className="tabular-nums font-semibold text-[var(--accent-primary)]">
-                        {gCopy.levelLabel} {gamification.level} ({gamification.totalXp} {gCopy.xpLabel})
+                        {gCopy.levelLabel} {gamification.level} (
+                        {gamification.totalXp} {gCopy.xpLabel})
                       </span>
                       {' · '}
                       <span className="tabular-nums">
@@ -584,7 +608,10 @@ export function MobileAppShell({
 
               <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <span className="inline-flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                  <Globe className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                  <Globe
+                    className="h-4 w-4 text-[var(--text-muted)]"
+                    aria-hidden="true"
+                  />
                   <span>{copy.languageLabel}</span>
                 </span>
                 <div className="flex items-center gap-1 rounded-lg bg-[var(--bg-subtle)] p-1">
@@ -637,7 +664,7 @@ export function MobileAppShell({
         aria-label={copy.appModeLabel}
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md pb-safe md:hidden"
       >
-        <div className="grid h-15 grid-cols-5 items-center">
+        <div className="grid h-15 grid-cols-6 items-center">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;

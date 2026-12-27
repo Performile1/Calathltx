@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCommunity } from '../context/CommunityContext';
+import { ExerciseVideoExport } from './ExerciseVideoExport';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Film, Image as ImageIcon, Pause, Play } from 'lucide-react';
 import { getExerciseVisual } from '../data/exercises';
 import { useI18n } from '../i18n';
@@ -83,16 +85,27 @@ export function ExerciseVisual({
 }: ExerciseVisualProps) {
   const { locale } = useI18n();
   const visual = getExerciseVisual(exerciseId);
+  const { settings } = useCommunity();
+  const { t } = useI18n();
+  const guidance = t.library.exercises[exerciseId];
+  const reviewed = settings.videos.find((v) => v.exerciseId === exerciseId);
+  const frame = useRef<HTMLDivElement>(null);
+  const restorePlaying = useRef(false);
   const copy = UI_COPY[locale] ?? UI_COPY.en;
 
   const [mode, setMode] = useState<'image' | 'animation'>(defaultMode);
-  const [playing, setPlaying] = useState(autoPlay);
+  const [playing, setPlaying] = useState(
+    () =>
+      autoPlay && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
   const [slowMo, setSlowMo] = useState(false);
   const [phaseIdx, setPhaseIdx] = useState<0 | 1 | 2>(0);
 
   useEffect(() => {
     setMode(defaultMode);
-    setPlaying(autoPlay);
+    setPlaying(
+      autoPlay && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
     setPhaseIdx(0);
   }, [exerciseId, defaultMode, autoPlay]);
 
@@ -202,7 +215,10 @@ export function ExerciseVisual({
         </div>
       )}
 
-      <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F6F1E7]">
+      <div
+        ref={frame}
+        className="relative aspect-[16/11] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F6F1E7]"
+      >
         {mode === 'animation' && showPlayer ? (
           <>
             <ExerciseMotionDemo
@@ -215,7 +231,10 @@ export function ExerciseVisual({
             {!playing && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#1E293B]/10">
                 <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#1E293B]/85 text-white shadow-md">
-                  <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
+                  <Play
+                    className="ml-0.5 h-5 w-5 fill-current"
+                    aria-hidden="true"
+                  />
                 </span>
               </div>
             )}
@@ -233,7 +252,9 @@ export function ExerciseVisual({
         <div className="grid grid-cols-3 gap-1.5">
           {([0, 1, 2] as const).map((idx) => {
             const active = mode === 'animation' && playing && phaseIdx === idx;
-            const pct = Math.round((visual.cadenceSec[idx] / totalCadence) * 100);
+            const pct = Math.round(
+              (visual.cadenceSec[idx] / totalCadence) * 100
+            );
             return (
               <div
                 key={idx}
@@ -251,6 +272,63 @@ export function ExerciseVisual({
               </div>
             );
           })}
+        </div>
+      )}
+      {showPlayer && (
+        <div className="space-y-3 text-xs text-[var(--text-secondary)]">
+          <p>
+            <strong>Schematic preview — not professionally reviewed.</strong>{' '}
+            Stable support joints should stay still; movement belongs at the
+            working joints. Stop if there is pain.
+          </p>
+          {guidance && (
+            <details>
+              <summary className="cursor-pointer font-semibold">
+                Setup, breathing & common mistakes
+              </summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                {guidance.steps.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+              <p className="mt-2">
+                Breathe continuously; avoid straining or holding your breath.
+                Use a comfortable range.{' '}
+                {exerciseId === 'pushup_pike'
+                  ? 'Keep hips lifted, hands and feet planted, and move ribcage and hips together. Avoid collapsing the neck or flaring the elbows. This shows a controlled partial range.'
+                  : exerciseId === 'thoracic_rotation'
+                    ? 'Keep the pelvis stable. Let the ribcage, crossed arms and gaze turn together; do not force the neck or swing an arm in place of trunk rotation.'
+                    : 'Avoid rushing, bouncing, or moving through pain.'}
+              </p>
+              <p className="mt-2">Easier: {guidance.easier}</p>
+              <p>Harder: {guidance.harder}</p>
+            </details>
+          )}
+          {reviewed && (
+            <p>
+              <a
+                className="underline"
+                href={`https://www.youtube.com/watch?v=${reviewed.youtubeId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Watch the coach-reviewed video on YouTube
+              </a>{' '}
+              · {reviewed.reviewer} · {reviewed.reviewedAt}
+            </p>
+          )}
+          {mode === 'animation' && (
+            <ExerciseVideoExport
+              container={frame}
+              exerciseName={alt}
+              onRecording={(recording) => {
+                if (recording) {
+                  restorePlaying.current = playing;
+                  setPlaying(true);
+                } else setPlaying(restorePlaying.current);
+              }}
+            />
+          )}
         </div>
       )}
     </div>

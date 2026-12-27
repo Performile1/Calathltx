@@ -1,3 +1,7 @@
+import { publishPost, removePost, watchPosts } from './services/blog';
+import { useCommunity } from './context/CommunityContext';
+import { CommunityHub } from './components/CommunityHub';
+import { TodayWorkout } from './components/TodayWorkout';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import {
@@ -33,7 +37,6 @@ import {
   runAutoSuspensionCheck,
   saveAuditLog,
   saveBillingSettings,
-  saveBlogPosts,
   saveMembers,
   saveQaChecks,
 } from './services/cmsStore';
@@ -119,11 +122,13 @@ function getInitialViewMode(): 'site' | 'app' {
   if (modeParam === 'site') return 'site';
   const isStandalone =
     window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    (window.navigator as unknown as { standalone?: boolean }).standalone ===
+      true;
   return isStandalone ? 'app' : 'site';
 }
 
 export default function App() {
+  const community = useCommunity();
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [locale, setLocaleState] = useState<Locale>(() => loadLocale());
   const [user, setUser] = useState<AppUser | null>(() => loadUser());
@@ -137,7 +142,10 @@ export default function App() {
   const [checkoutStatus, setCheckoutStatus] = useState<CheckoutStatus>(() =>
     getCheckoutStatusFromUrl()
   );
-  const [activeDayIndex, setActiveDayIndex] = useState(0);
+  const [activeDayIndex, setActiveDayIndex] = useState(
+    () => (new Date().getDay() + 6) % 7
+  );
+  const [startRequest, setStartRequest] = useState(0);
   const [viewMode, setViewMode] = useState<'site' | 'app'>(() =>
     getInitialViewMode()
   );
@@ -152,11 +160,30 @@ export default function App() {
     loadBillingSettings()
   );
   const [qaChecks, setQaChecks] = useState<QaCheckItem[]>(() => loadQaChecks());
-  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(() => loadAuditLog());
+  const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(() =>
+    loadAuditLog()
+  );
   const [rewards, setRewards] = useState<RewardsState>(() => loadRewards());
-  const [friends, setFriends] = useState<FriendCompetitor[]>(() => loadFriends());
-  const [pricing, setPricing] = useState<PricingConfig>(() => loadPricingConfig());
+  const [friends, setFriends] = useState<FriendCompetitor[]>(() =>
+    loadFriends()
+  );
+  const [pricing, setPricing] = useState<PricingConfig>(() =>
+    loadPricingConfig()
+  );
   const firebaseUidRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!community.ready) return;
+    return watchPosts(
+      user?.authSource === 'firebase' && user.role === 'admin',
+      setPosts,
+      () =>
+        setPostError(
+          'Unable to load shared articles. Publishing is not confirmed.'
+        )
+    );
+  }, [community.ready, user?.role, user?.authSource]);
+  const [postError, setPostError] = useState('');
 
   const t = DICTIONARIES[locale];
   const adminCopy = ADMIN_COPY[locale];
@@ -254,7 +281,7 @@ export default function App() {
 
   // Sync active user session whenever the member registry updates
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.authSource === 'firebase') return;
     const match = members.find(
       (m) => m.email.toLowerCase() === user.email.toLowerCase()
     );
@@ -331,7 +358,8 @@ export default function App() {
   );
 
   const formatNumber = useCallback(
-    (value: number, decimals = 1) => formatLocaleNumber(value, locale, decimals),
+    (value: number, decimals = 1) =>
+      formatLocaleNumber(value, locale, decimals),
     [locale]
   );
 
@@ -350,7 +378,18 @@ export default function App() {
   const activeDay = schedule[activeDayIndex] ?? schedule[0];
 
   // Enforce lockout: suspended accounts drop to basic view until reactivated
-  const effectivePlan: UserPlan = user?.status === 'suspended' ? 'basic' : plan;
+  const campaignActive =
+    community.uid === user?.uid &&
+    community.account?.grant &&
+    Date.parse(community.account.grant.freeUntil) > Date.now();
+  const effectivePlan: UserPlan =
+    user?.status === 'suspended'
+      ? 'basic'
+      : campaignActive
+        ? 'pro'
+        : user?.authSource === 'firebase'
+          ? user.plan
+          : plan;
 
   const userWeeklyWorkouts = useMemo(() => {
     const sevenDaysAgo = new Date();
@@ -612,6 +651,10 @@ export default function App() {
   }
 
   function handleSelectPlan(nextPlan: UserPlan) {
+    if (user?.authSource === 'firebase') {
+      scrollToId('medlemskap');
+      return; // Plan previews cannot change a shared paid entitlement.
+    }
     setPlan(nextPlan);
     if (user) {
       const updated: AppUser = {
@@ -628,7 +671,8 @@ export default function App() {
                 ...m,
                 plan: nextPlan,
                 billingStatus: nextPlan === 'pro' ? 'paid' : 'free',
-                monthlyValueEur: nextPlan === 'pro' && m.role === 'member' ? 9 : 0,
+                monthlyValueEur:
+                  nextPlan === 'pro' && m.role === 'member' ? 9 : 0,
                 nextBillingDate: nextPlan === 'pro' ? addDaysIso(30) : '',
               }
             : m
@@ -648,23 +692,12 @@ export default function App() {
     saveRewards(next);
   }
 
-  function handleStartFreeMonth() {
-    if (!user) {
+  async function handleStartFreeMonth() {
+    if (!community.uid) {
       setAuthModalOpen(true);
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
-    const nextRewards: RewardsState = {
-      ...rewards,
-      trialStartedAt: rewards.trialStartedAt ?? today,
-    };
-    handleUpdateRewards(nextRewards);
-    handleSelectPlan('pro');
-    appendAudit({
-      actor: user.email,
-      type: 'plan',
-      message: `${user.displayName} started 1-month free trial (${nextRewards.cardAddedUpfront ? 'credit card added — saves $5/mo' : 'no credit card — +$5/mo surcharge applies after trial'}).`,
-    });
+    await community.run('claimCampaign');
   }
 
   function handleSendReferral(email: string) {
@@ -981,58 +1014,37 @@ export default function App() {
     });
   }
 
-  function handleSavePost(postData: Omit<BlogPost, 'id'> & { id?: string }) {
-    setPosts((prev) => {
-      let next: BlogPost[];
-      if (postData.id) {
-        next = prev.map((p) =>
-          p.id === postData.id ? { ...postData, id: postData.id } : p
-        );
-      } else {
-        next = [{ ...postData, id: `post_${Date.now()}` }, ...prev];
-      }
-      saveBlogPosts(next);
-      return next;
-    });
-    appendAudit({
-      actor: user?.email || 'admin',
-      type: 'cms',
-      message: `${postData.id ? 'Updated' : 'Created'} article "${postData.title}" (${postData.status}).`,
-    });
-  }
-
-  function handleDeletePost(postId: string) {
-    const target = posts.find((p) => p.id === postId);
-    setPosts((prev) => {
-      const next = prev.filter((p) => p.id !== postId);
-      saveBlogPosts(next);
-      return next;
-    });
-    if (target) {
-      appendAudit({
-        actor: user?.email || 'admin',
-        type: 'cms',
-        message: `Deleted article "${target.title}".`,
-      });
+  async function handleSavePost(
+    postData: Omit<BlogPost, 'id'> & { id?: string }
+  ): Promise<boolean> {
+    setPostError('');
+    try {
+      await publishPost(postData);
+      return true;
+    } catch {
+      setPostError(
+        'Article was not published. Deploy the Firestore rules and sign in as an authorized administrator.'
+      );
+      return false;
     }
   }
 
-  function handleTogglePostStatus(postId: string) {
-    setPosts((prev) => {
-      const next = prev.map((p) =>
-        p.id === postId
-          ? {
-              ...p,
-              status:
-                p.status === 'published'
-                  ? ('draft' as const)
-                  : ('published' as const),
-            }
-          : p
-      );
-      saveBlogPosts(next);
-      return next;
-    });
+  async function handleDeletePost(postId: string) {
+    setPostError('');
+    try {
+      await removePost(postId);
+    } catch {
+      setPostError('Article deletion failed. Shared articles are unchanged.');
+    }
+  }
+
+  async function handleTogglePostStatus(postId: string) {
+    const post = posts.find((p) => p.id === postId);
+    if (post)
+      await handleSavePost({
+        ...post,
+        status: post.status === 'published' ? 'draft' : 'published',
+      });
   }
 
   function handleCycleQaStatus(qaId: string) {
@@ -1040,7 +1052,8 @@ export default function App() {
       const order: QaCheckItem['status'][] = ['pending', 'passed', 'blocked'];
       const next = prev.map((item) => {
         if (item.id !== qaId) return item;
-        const nextStatus = order[(order.indexOf(item.status) + 1) % order.length];
+        const nextStatus =
+          order[(order.indexOf(item.status) + 1) % order.length];
         return { ...item, status: nextStatus };
       });
       saveQaChecks(next);
@@ -1159,117 +1172,130 @@ export default function App() {
               onOpenAppMode={() => switchViewMode('app')}
             />
 
-          <SuccessStories />
-
-          <BlogSection posts={posts} />
-
-          <OnboardingBuilder
-            profile={profile}
-            schedule={schedule}
-            onSaveProfile={handleSaveProfile}
-            onStartDay={handleStartDay}
-          />
-
-          <WorkoutTimer
-            activeDay={activeDay}
-            progressionPhase={profile.progressionPhase}
-            bodyWeightKg={profile.weightKg}
-            onLogWorkout={handleLogWorkout}
-          />
-
-          <ExerciseLibrary
-            isLoggedIn={Boolean(user)}
-            plan={effectivePlan}
-            userInjuries={profile.injuries}
-            onUpgradeClick={() => scrollToId('medlemskap')}
-            onOpenAuth={() => setAuthModalOpen(true)}
-          />
-
-          {user && (
-            <GamificationSection
-              summary={gamification}
-              reminder={reminder}
-              showNotifControls
+            <TodayWorkout
+              day={schedule[(new Date().getDay() + 6) % 7]}
+              onStart={() => {
+                setActiveDayIndex((new Date().getDay() + 6) % 7);
+                setStartRequest((n) => n + 1);
+                scrollToId('timer');
+              }}
             />
-          )}
+            <CommunityHub onSignIn={() => setAuthModalOpen(true)} />
+            <SuccessStories />
 
-          <ProgressionDashboard
-            plan={effectivePlan}
-            profile={profile}
-            workouts={workouts}
-            measurements={measurements}
-            photos={photos}
-            onAddMeasurement={handleAddMeasurement}
-            onAddPhoto={handleAddPhoto}
-            onDeletePhoto={handleDeletePhoto}
-            onDeleteWorkout={handleDeleteWorkout}
-            onUpgradeClick={() => scrollToId('medlemskap')}
-          />
+            <BlogSection posts={posts} />
 
-          <FriendsCompetitionSection
-            user={user}
-            userWeeklyWorkouts={userWeeklyWorkouts}
-            userStreakDays={userStreakDays}
-            friends={friends}
-            onAddFriend={handleAddFriend}
-            onRemoveFriend={handleRemoveFriend}
-            onNudgeFriend={handleNudgeFriend}
-            onOpenAuth={() => setAuthModalOpen(true)}
-          />
+            <OnboardingBuilder
+              profile={profile}
+              schedule={schedule}
+              onSaveProfile={handleSaveProfile}
+              onStartDay={handleStartDay}
+            />
 
-          <MembershipSection
-            user={user}
-            plan={effectivePlan}
-            pricing={pricing}
-            rewards={rewards}
-            onUpdateRewards={handleUpdateRewards}
-            onStartFreeMonth={handleStartFreeMonth}
-            onSendReferral={handleSendReferral}
-            onAcceptReferralDemo={handleAcceptReferralDemo}
-            onCreateGiftSubscription={handleCreateGiftSubscription}
-            onSelectPlanPreview={handleSelectPlan}
-            onOpenAuth={() => setAuthModalOpen(true)}
-            onOpenDocs={() => setDocsModalOpen(true)}
-          />
-        </main>
+            <WorkoutTimer
+              startRequest={startRequest}
+              activeDay={activeDay}
+              progressionPhase={profile.progressionPhase}
+              bodyWeightKg={profile.weightKg}
+              onLogWorkout={handleLogWorkout}
+            />
 
-        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 py-10">
-          <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-            <div>
-              <p className="font-display text-lg font-extrabold text-[var(--text-primary)]">
-                calathltx.com
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                {t.footer.tagline}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--text-secondary)]">
-              <a href="#schema" className="hover:text-[var(--text-primary)]">
-                {t.nav.schedule}
-              </a>
-              <a href="#timer" className="hover:text-[var(--text-primary)]">
-                {t.nav.timer}
-              </a>
-              <a href="#ovningar" className="hover:text-[var(--text-primary)]">
-                {t.nav.exercises}
-              </a>
-              <a href="#blogg" className="hover:text-[var(--text-primary)]">
-                {adminCopy.navBlog}
-              </a>
-              <button
-                type="button"
-                onClick={() => setAdminOpen(true)}
-                className="font-semibold text-[var(--accent-primary)] hover:underline underline-offset-4 cursor-pointer"
-              >
-                {adminCopy.adminAccessBtn}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDocsModalOpen(true)}
-                className="hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                {t.footer.docsBtn}
-              </button>
+            <ExerciseLibrary
+              isLoggedIn={Boolean(user)}
+              plan={effectivePlan}
+              userInjuries={profile.injuries}
+              onUpgradeClick={() => scrollToId('medlemskap')}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
+
+            {user && (
+              <GamificationSection
+                summary={gamification}
+                reminder={reminder}
+                showNotifControls
+              />
+            )}
+
+            <ProgressionDashboard
+              plan={effectivePlan}
+              profile={profile}
+              workouts={workouts}
+              measurements={measurements}
+              photos={photos}
+              onAddMeasurement={handleAddMeasurement}
+              onAddPhoto={handleAddPhoto}
+              onDeletePhoto={handleDeletePhoto}
+              onDeleteWorkout={handleDeleteWorkout}
+              onUpgradeClick={() => scrollToId('medlemskap')}
+            />
+
+            <FriendsCompetitionSection
+              user={user}
+              userWeeklyWorkouts={userWeeklyWorkouts}
+              userStreakDays={userStreakDays}
+              friends={friends}
+              onAddFriend={handleAddFriend}
+              onRemoveFriend={handleRemoveFriend}
+              onNudgeFriend={handleNudgeFriend}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
+
+            <MembershipSection
+              user={user}
+              plan={effectivePlan}
+              pricing={pricing}
+              rewards={rewards}
+              onUpdateRewards={handleUpdateRewards}
+              onStartFreeMonth={handleStartFreeMonth}
+              onSendReferral={handleSendReferral}
+              onAcceptReferralDemo={handleAcceptReferralDemo}
+              onCreateGiftSubscription={handleCreateGiftSubscription}
+              onSelectPlanPreview={handleSelectPlan}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenDocs={() => setDocsModalOpen(true)}
+            />
+          </main>
+
+          <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 py-10">
+            <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+              <div>
+                <p className="font-display text-lg font-extrabold text-[var(--text-primary)]">
+                  calathltx.com
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {t.footer.tagline}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--text-secondary)]">
+                <a href="#schema" className="hover:text-[var(--text-primary)]">
+                  {t.nav.schedule}
+                </a>
+                <a href="#timer" className="hover:text-[var(--text-primary)]">
+                  {t.nav.timer}
+                </a>
+                <a
+                  href="#ovningar"
+                  className="hover:text-[var(--text-primary)]"
+                >
+                  {t.nav.exercises}
+                </a>
+                <a href="#blogg" className="hover:text-[var(--text-primary)]">
+                  {adminCopy.navBlog}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setAdminOpen(true)}
+                  className="font-semibold text-[var(--accent-primary)] hover:underline underline-offset-4 cursor-pointer"
+                >
+                  {adminCopy.adminAccessBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocsModalOpen(true)}
+                  className="hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  {t.footer.docsBtn}
+                </button>
               </div>
             </div>
           </footer>
@@ -1294,6 +1320,7 @@ export default function App() {
 
       <AdminDashboard
         open={adminOpen}
+        postError={postError}
         members={members}
         posts={posts}
         billingSettings={billingSettings}

@@ -1,45 +1,45 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F6F4EF;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #EFEBE2;
-  --border-subtle: #E5DFD5;
-  --border-strong: #D6CEC1;
-  --text-primary: #1E293B;
+  --bg-canvas: #f6f4ef;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efebe2;
+  --border-subtle: #e5dfd5;
+  --border-strong: #d6cec1;
+  --text-primary: #1e293b;
   --text-secondary: #475569;
-  --text-muted: #64748B;
-  --accent-primary: #D96B43;
-  --accent-primary-hover: #C25A34;
-  --accent-soft: #F9EAE3;
-  --accent-success: #2F855A;
-  --accent-success-soft: #E6F4EC;
-  --accent-warning: #B7791F;
-  --accent-warning-raw: #E09F3E;
-  --accent-warning-soft: #FDF3DF;
+  --text-muted: #64748b;
+  --accent-primary: #d96b43;
+  --accent-primary-hover: #c25a34;
+  --accent-soft: #f9eae3;
+  --accent-success: #2f855a;
+  --accent-success-soft: #e6f4ec;
+  --accent-warning: #b7791f;
+  --accent-warning-raw: #e09f3e;
+  --accent-warning-soft: #fdf3df;
   --font-display: 'Archivo', system-ui, -apple-system, sans-serif;
   --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 .dark {
-  --bg-canvas: #141C24;
-  --bg-surface: #1E293B;
-  --bg-subtle: #19232E;
-  --border-subtle: #2E3F52;
-  --border-strong: #3B4F66;
-  --text-primary: #F1F5F9;
-  --text-secondary: #94A3B8;
-  --text-muted: #7C8EA6;
-  --accent-primary: #E87D55;
-  --accent-primary-hover: #F08F6B;
+  --bg-canvas: #141c24;
+  --bg-surface: #1e293b;
+  --bg-subtle: #19232e;
+  --border-subtle: #2e3f52;
+  --border-strong: #3b4f66;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #7c8ea6;
+  --accent-primary: #e87d55;
+  --accent-primary-hover: #f08f6b;
   --accent-soft: #312321;
-  --accent-success: #48BB78;
-  --accent-success-soft: #1B332A;
-  --accent-warning: #F0B44C;
-  --accent-warning-raw: #F0B44C;
-  --accent-warning-soft: #332A1C;
+  --accent-success: #48bb78;
+  --accent-success-soft: #1b332a;
+  --accent-warning: #f0b44c;
+  --accent-warning-raw: #f0b44c;
+  --accent-warning-soft: #332a1c;
 }
 
 @layer base {
@@ -58,7 +58,10 @@
     overflow-x: hidden;
   }
 
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
     text-wrap: balance;
   }
@@ -115,4 +118,57 @@
 
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Shared member/admin surfaces follow the existing theme tokens. */
+.experience-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+}
+.experience-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+.experience-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 0.5rem;
+  padding: 0.55rem 1rem;
+  background: var(--accent-primary);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+.experience-button.secondary {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+}
+.experience-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.experience-button:focus-visible,
+.experience-input:focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
