@@ -121,6 +121,10 @@ test('new poses use teal clothing, ink contours and a plain paper backdrop', () 
       playing: false,
     })
   );
+  assert.match(
+    poseMarkup('squat_bodyweight', 0),
+    /d="[^"]+" fill="url\(#topGrad/
+  );
   assert.match(animated, /#BE5530/);
   assert.doesNotMatch(animated, /#527F82/);
 });

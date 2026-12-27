@@ -394,10 +394,11 @@ export function ExerciseMotionDemo({
   // Static technique plates follow the supplied poster: ink, skin and teal on paper.
   // Keep the animated player’s existing studio palette unchanged.
   const poster = staticPose !== undefined;
+  const posterTop = ['squat_bodyweight', 'jumping_jacks'].includes(exerciseId);
   const skinFront = '#D09068';
   const skinBack = poster ? '#B88F76' : '#AE724E';
-  const topFront = poster ? '#D6AD91' : '#D96B43';
-  const topShade = poster ? '#C99D80' : '#BE5530';
+  const topFront = poster ? '#CF7958' : '#D96B43';
+  const topShade = poster ? '#B6664B' : '#BE5530';
   const inkLine = poster ? '#4A514D' : 'rgba(72, 42, 26, 0.34)';
   const slateFront = poster ? '#527F82' : '#223044';
   const slateBack = poster ? '#3E666B' : '#16202F';
@@ -828,7 +829,7 @@ export function ExerciseMotionDemo({
               stroke={inkLine}
               strokeWidth="0.85"
             />
-            {!poster && (
+            {(!poster || posterTop) && (
               <>
                 <path
                   d={torso.topPath}
@@ -905,7 +906,7 @@ export function ExerciseMotionDemo({
               strokeWidth="0.7"
             />
             {/* Subtle shoulder seam accent on top */}
-            {!isFront && (
+            {!isFront && (!poster || posterTop) && (
               <circle
                 cx={pose.shoulder[0]}
                 cy={pose.shoulder[1]}
