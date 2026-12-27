@@ -68,7 +68,11 @@ export function ThoracicMotion({
           aria-label="Seated thoracic rotation: ribcage, crossed arms and gaze turn while the pelvis stays still"
           className="h-full w-full"
         >
-          <rect width="320" height="220" fill="#f5efe4" />
+          <rect
+            width="320"
+            height="220"
+            fill={staticView ? '#F7F8F4' : '#f5efe4'}
+          />
           <ellipse cx="160" cy="204" rx="65" ry="6" fill="#d3cbbb" />
           <path
             d="M115 150 H205 M122 150 V198 M198 150 V198"
@@ -78,14 +82,14 @@ export function ThoracicMotion({
           />
           <path
             d="M145 144 L122 165 L130 197 M175 144 L198 165 L190 197"
-            stroke="#223044"
+            stroke={staticView ? '#527F82' : '#223044'}
             strokeWidth="17"
             strokeLinecap="round"
             fill="none"
           />
           <polygon
             points={points([ls, rs, [178, 145], [142, 145]])}
-            fill="#d96b43"
+            fill={staticView ? '#D6AD91' : '#d96b43'}
             stroke="#9c4b31"
             strokeWidth="1.5"
           />
@@ -112,7 +116,7 @@ export function ThoracicMotion({
           ))}
           <path
             d="M142 145 H178"
-            stroke="#223044"
+            stroke={staticView ? '#527F82' : '#223044'}
             strokeWidth="8"
             strokeLinecap="round"
           />

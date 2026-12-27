@@ -1,6 +1,9 @@
 import { ArrowRight, Pause, RotateCw } from 'lucide-react';
 import type { Locale } from '../types/calcomp';
-import { getIllustrationGuide } from '../utils/exerciseIllustration';
+import {
+  getIllustrationGuide,
+  getReferencePoseImage,
+} from '../utils/exerciseIllustration';
 import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 
 const COPY: Record<
@@ -78,8 +81,8 @@ export function ExerciseIllustration({
     de: ['Start', 'Ende'],
   }[locale];
   return (
-    <figure className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F6F1E7] text-[#223044]">
-      <div className="grid grid-cols-2 divide-x divide-[#D8D0C1]">
+    <figure className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F7F8F4] text-[#223044]">
+      <div className="grid grid-cols-2 divide-x divide-[#D6DFDA]">
         {([0, 1] as const).map((endpoint) => (
           <div key={endpoint} className="min-w-0">
             <div
@@ -103,11 +106,22 @@ export function ExerciseIllustration({
               role="img"
               aria-label={`${alt} — ${endpoint === 0 ? copy.start : copy.end}`}
             >
-              <ExerciseMotionDemo
-                exerciseId={exerciseId}
-                playing={false}
-                staticPose={endpoint}
-              />
+              {getReferencePoseImage(exerciseId, endpoint) ? (
+                <img
+                  src={getReferencePoseImage(exerciseId, endpoint)}
+                  alt=""
+                  width={320}
+                  height={220}
+                  loading="lazy"
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <ExerciseMotionDemo
+                  exerciseId={exerciseId}
+                  playing={false}
+                  staticPose={endpoint}
+                />
+              )}
               <span
                 aria-hidden="true"
                 className={`absolute right-1 top-1 flex items-center justify-center rounded-full border border-[#D96B43]/30 bg-[#FFF9EF] text-[#9C3F20] ${compact ? 'h-3 w-3' : 'h-7 w-7'}`}

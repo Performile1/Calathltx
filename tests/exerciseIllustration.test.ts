@@ -1,9 +1,13 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MOTION_CONFIGS } from '../src/data/exerciseMotion.ts';
-import { getIllustrationGuide } from '../src/utils/exerciseIllustration.ts';
+import {
+  getIllustrationGuide,
+  getReferencePoseImage,
+} from '../src/utils/exerciseIllustration.ts';
 import { ExerciseIllustration } from '../src/components/ExerciseIllustration.tsx';
 import { ExerciseMotionDemo } from '../src/components/ExerciseMotionDemo.tsx';
 
@@ -26,7 +30,7 @@ test('every exercise renders two labeled static endpoints without player control
       })
     );
     assert.equal(
-      (html.match(/viewBox="0 0 320 220"/g) ?? []).length,
+      (html.match(/viewBox="0 0 320 220"|<img /g) ?? []).length,
       2,
       exerciseId
     );
@@ -77,4 +81,50 @@ test('labels and safety notes are localized in all supported languages', () => {
     assert.match(html, /<figcaption/);
     assert.match(html, /rotate\(316\.847/); // return arrow is opposite the downward start arrow
   }
+});
+
+test('poster crops exist, have matching endpoints and preserve static holds', () => {
+  let referencePanels = 0;
+  for (const id of Object.keys(MOTION_CONFIGS)) {
+    for (const endpoint of [0, 1] as const) {
+      const src = getReferencePoseImage(id, endpoint);
+      if (!src) continue;
+      referencePanels++;
+      const file = new URL(`../public${src}`, import.meta.url);
+      assert.ok(existsSync(file), src);
+      const png = readFileSync(file);
+      assert.equal(png.readUInt32BE(16), 640);
+      assert.equal(png.readUInt32BE(20), 440);
+    }
+  }
+  assert.equal(referencePanels, 8);
+  assert.equal(getReferencePoseImage('squat_bodyweight', 0), undefined);
+  assert.ok(getReferencePoseImage('squat_bodyweight', 1));
+  assert.equal(getReferencePoseImage('pushup_standard', 1), undefined);
+  assert.equal(
+    getReferencePoseImage('hollow_body_hold', 0),
+    getReferencePoseImage('hollow_body_hold', 1)
+  );
+  assert.equal(getReferencePoseImage('single_leg_glute_bridge', 1), undefined);
+  assert.equal(getReferencePoseImage('unknown', 0), undefined);
+});
+
+test('new poses use teal clothing, ink contours and a plain paper backdrop', () => {
+  const html = poseMarkup('pushup_incline', 0);
+  assert.match(html, /#527F82/);
+  assert.match(html, /#4A514D/);
+  assert.match(html, /#F7F8F4/);
+  assert.doesNotMatch(html, /d="[^"]+" fill="url\(#topGrad/);
+  const animated = renderToStaticMarkup(
+    createElement(ExerciseMotionDemo, {
+      exerciseId: 'pushup_incline',
+      playing: false,
+    })
+  );
+  assert.match(
+    poseMarkup('squat_bodyweight', 0),
+    /d="[^"]+" fill="url\(#topGrad/
+  );
+  assert.match(animated, /#BE5530/);
+  assert.doesNotMatch(animated, /#527F82/);
 });
