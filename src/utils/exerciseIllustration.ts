@@ -42,3 +42,22 @@ export function getIllustrationGuide(exerciseId: string) {
     angle: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
   };
 }
+
+// Only reuse a crop when both the exercise and its endpoint match the supplied
+// poster. Never relabel a squat as a lunge or use a dynamic pose for a hold.
+const REFERENCE_ENDPOINTS: Record<string, 0 | 1 | 'hold'> = {
+  pushup_standard: 0,
+  squat_bodyweight: 1,
+  reverse_lunge: 1,
+  glute_bridge: 1,
+  hollow_body_hold: 'hold',
+  bird_dog: 1,
+  jumping_jacks: 1,
+};
+
+export function getReferencePoseImage(exerciseId: string, endpoint: 0 | 1) {
+  const reference = REFERENCE_ENDPOINTS[exerciseId];
+  return reference === 'hold' || reference === endpoint
+    ? `/exercise-reference/${exerciseId}.png`
+    : undefined;
+}

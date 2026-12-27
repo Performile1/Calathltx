@@ -391,14 +391,16 @@ export function ExerciseMotionDemo({
   const heightOffFloor = Math.max(0, 194 - maxY);
   const shadowOpacity = Math.max(0.08, 0.2 - heightOffFloor * 0.002);
 
-  // Colors harmonized with our generated editorial athletic illustrations
+  // Static technique plates follow the supplied poster: ink, skin and teal on paper.
+  // Keep the animated player’s existing studio palette unchanged.
+  const poster = staticPose !== undefined;
   const skinFront = '#D09068';
-  const skinBack = '#AE724E';
-  const topFront = '#D96B43';
-  const topShade = '#BE5530';
-  const inkLine = 'rgba(72, 42, 26, 0.34)';
-  const slateFront = '#223044';
-  const slateBack = '#16202F';
+  const skinBack = poster ? '#B88F76' : '#AE724E';
+  const topFront = poster ? '#D6AD91' : '#D96B43';
+  const topShade = poster ? '#C99D80' : '#BE5530';
+  const inkLine = poster ? '#4A514D' : 'rgba(72, 42, 26, 0.34)';
+  const slateFront = poster ? '#527F82' : '#223044';
+  const slateBack = poster ? '#3E666B' : '#16202F';
   const soleFront = '#EFEAE0';
   const soleBack = '#CFC7B8';
 
@@ -576,8 +578,8 @@ export function ExerciseMotionDemo({
             <stop offset="100%" stopColor={topShade} />
           </linearGradient>
           <linearGradient id={`skinGradF-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#DB9B73" />
-            <stop offset="100%" stopColor="#C4825A" />
+            <stop offset="0%" stopColor={poster ? '#DDB99D' : '#DB9B73'} />
+            <stop offset="100%" stopColor={poster ? '#CEA386' : '#C4825A'} />
           </linearGradient>
           <linearGradient id={`woodGrad-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#5C6B7C" />
@@ -589,31 +591,37 @@ export function ExerciseMotionDemo({
           </radialGradient>
         </defs>
 
-        {/* Warm editorial studio backdrop */}
-        <rect
-          x="0"
-          y="0"
-          width="320"
-          height="220"
-          fill={`url(#studioBg-${uid})`}
-        />
+        {poster ? (
+          <rect width="320" height="220" fill="#F7F8F4" />
+        ) : (
+          <>
+            {/* Warm editorial studio backdrop */}
+            <rect
+              x="0"
+              y="0"
+              width="320"
+              height="220"
+              fill={`url(#studioBg-${uid})`}
+            />
 
-        {/* Subtle architectural wall corner lines */}
-        <rect
-          x="0"
-          y="190"
-          width="320"
-          height="30"
-          fill={`url(#floorGrad-${uid})`}
-        />
-        <line
-          x1="0"
-          y1="190"
-          x2="320"
-          y2="190"
-          stroke="#D5CCB9"
-          strokeWidth="1"
-        />
+            {/* Subtle architectural wall corner lines */}
+            <rect
+              x="0"
+              y="190"
+              width="320"
+              height="30"
+              fill={`url(#floorGrad-${uid})`}
+            />
+            <line
+              x1="0"
+              y1="190"
+              x2="320"
+              y2="190"
+              stroke="#D5CCB9"
+              strokeWidth="1"
+            />
+          </>
+        )}
 
         {/* Dynamic soft ground contact shadow */}
         <ellipse
@@ -763,140 +771,150 @@ export function ExerciseMotionDemo({
           />
         )}
 
-        {/* --- LAYER 1: BACK LEG (deeper atmospheric shading) --- */}
-        <g>
-          <path d={thighB} fill={skinBack} />
-          <path d={shortsB.path} fill={slateBack} />
-          <path d={calfB} fill={skinBack} />
-          <path d={shoeB.upper} fill={slateBack} />
-          <path
-            d={shoeB.sole}
-            stroke={soleBack}
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </g>
-
-        {/* --- LAYER 2: BACK ARM --- */}
-        <g>
-          <path d={upperArmB} fill={skinBack} />
-          <path d={forearmB} fill={skinBack} />
-          <path d={handB} fill={skinBack} />
-        </g>
-
-        {/* --- LAYER 3: NECK & SCULPTED HEAD --- */}
-        <g>
-          <path d={neckPath} fill={`url(#skinGradF-${uid})`} />
-          <path
-            d={headGeo.headPath}
-            fill={`url(#skinGradF-${uid})`}
-            stroke={inkLine}
-            strokeWidth="0.9"
-          />
-          {headGeo.ear && (
-            <ellipse
-              cx={headGeo.ear.cx}
-              cy={headGeo.ear.cy}
-              rx="2.3"
-              ry="3.1"
-              fill={skinBack}
-              opacity="0.7"
+        <g
+          stroke={poster ? '#4A514D' : undefined}
+          strokeWidth={poster ? 0.9 : undefined}
+          strokeLinejoin={poster ? 'round' : undefined}
+        >
+          {/* --- LAYER 1: BACK LEG (deeper atmospheric shading) --- */}
+          <g>
+            <path d={thighB} fill={skinBack} />
+            <path d={shortsB.path} fill={slateBack} />
+            <path d={calfB} fill={skinBack} />
+            <path d={shoeB.upper} fill={slateBack} />
+            <path
+              d={shoeB.sole}
+              stroke={soleBack}
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              fill="none"
             />
-          )}
-          <path d={headGeo.hairPath} fill={slateFront} />
-        </g>
+          </g>
 
-        {/* --- LAYER 4: SCULPTED TORSO, ATHLETIC TOP & SHORTS --- */}
-        <g>
-          <path
-            d={torso.skinPath}
-            fill={`url(#skinGradF-${uid})`}
-            stroke={inkLine}
-            strokeWidth="0.85"
-          />
-          <path
-            d={torso.topPath}
-            fill={`url(#topGrad-${uid})`}
-            stroke="#A84928"
-            strokeOpacity="0.45"
-            strokeWidth="0.75"
-          />
-          <path
-            d={torso.chestHighlight}
-            fill="none"
-            stroke="#F7B394"
-            strokeOpacity="0.38"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <path d={torso.shortsPath} fill={slateFront} />
-        </g>
+          {/* --- LAYER 2: BACK ARM --- */}
+          <g>
+            <path d={upperArmB} fill={skinBack} />
+            <path d={forearmB} fill={skinBack} />
+            <path d={handB} fill={skinBack} />
+          </g>
 
-        {/* --- LAYER 5: FRONT LEG (quad, fitted compression shorts, calf, sneaker) --- */}
-        <g>
-          <path
-            d={thighF}
-            fill={`url(#skinGradF-${uid})`}
-            stroke={inkLine}
-            strokeWidth="0.85"
-          />
-          <path d={shortsF.path} fill={slateFront} />
-          <line
-            x1={shortsF.hemStart[0]}
-            y1={shortsF.hemStart[1]}
-            x2={shortsF.hemEnd[0]}
-            y2={shortsF.hemEnd[1]}
-            stroke="#475569"
-            strokeOpacity="0.45"
-            strokeWidth="1.2"
-          />
-          <path
-            d={calfF}
-            fill={`url(#skinGradF-${uid})`}
-            stroke={inkLine}
-            strokeWidth="0.85"
-          />
-          <path d={shoeF.upper} fill={slateFront} />
-          <path
-            d={shoeF.sole}
-            stroke={soleFront}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </g>
-
-        {/* --- LAYER 6: FRONT ARM (deltoid, tapered bicep, forearm, contoured hand) --- */}
-        <g>
-          <path
-            d={upperArmF}
-            fill={`url(#skinGradF-${uid})`}
-            stroke={inkLine}
-            strokeWidth="0.85"
-          />
-          <path
-            d={forearmF}
-            fill={`url(#skinGradF-${uid})`}
-            stroke={inkLine}
-            strokeWidth="0.85"
-          />
-          <path
-            d={handF}
-            fill={`url(#skinGradF-${uid})`}
-            stroke={inkLine}
-            strokeWidth="0.7"
-          />
-          {/* Subtle shoulder seam accent on top */}
-          {!isFront && (
-            <circle
-              cx={pose.shoulder[0]}
-              cy={pose.shoulder[1]}
-              r="2.4"
-              fill={topFront}
-              opacity="0.35"
+          {/* --- LAYER 3: NECK & SCULPTED HEAD --- */}
+          <g>
+            <path d={neckPath} fill={`url(#skinGradF-${uid})`} />
+            <path
+              d={headGeo.headPath}
+              fill={`url(#skinGradF-${uid})`}
+              stroke={inkLine}
+              strokeWidth="0.9"
             />
-          )}
+            {headGeo.ear && (
+              <ellipse
+                cx={headGeo.ear.cx}
+                cy={headGeo.ear.cy}
+                rx="2.3"
+                ry="3.1"
+                fill={skinBack}
+                opacity="0.7"
+              />
+            )}
+            <path d={headGeo.hairPath} fill={poster ? '#655646' : slateFront} />
+          </g>
+
+          {/* --- LAYER 4: SCULPTED TORSO, ATHLETIC TOP & SHORTS --- */}
+          <g>
+            <path
+              d={torso.skinPath}
+              fill={`url(#skinGradF-${uid})`}
+              stroke={inkLine}
+              strokeWidth="0.85"
+            />
+            {!poster && (
+              <>
+                <path
+                  d={torso.topPath}
+                  fill={`url(#topGrad-${uid})`}
+                  stroke="#A84928"
+                  strokeOpacity="0.45"
+                  strokeWidth="0.75"
+                />
+                <path
+                  d={torso.chestHighlight}
+                  fill="none"
+                  stroke="#F7B394"
+                  strokeOpacity="0.38"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </>
+            )}
+            <path d={torso.shortsPath} fill={slateFront} />
+          </g>
+
+          {/* --- LAYER 5: FRONT LEG (quad, fitted compression shorts, calf, sneaker) --- */}
+          <g>
+            <path
+              d={thighF}
+              fill={`url(#skinGradF-${uid})`}
+              stroke={inkLine}
+              strokeWidth="0.85"
+            />
+            <path d={shortsF.path} fill={slateFront} />
+            <line
+              x1={shortsF.hemStart[0]}
+              y1={shortsF.hemStart[1]}
+              x2={shortsF.hemEnd[0]}
+              y2={shortsF.hemEnd[1]}
+              stroke="#475569"
+              strokeOpacity="0.45"
+              strokeWidth="1.2"
+            />
+            <path
+              d={calfF}
+              fill={`url(#skinGradF-${uid})`}
+              stroke={inkLine}
+              strokeWidth="0.85"
+            />
+            <path d={shoeF.upper} fill={slateFront} />
+            <path
+              d={shoeF.sole}
+              stroke={soleFront}
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
+
+          {/* --- LAYER 6: FRONT ARM (deltoid, tapered bicep, forearm, contoured hand) --- */}
+          <g>
+            <path
+              d={upperArmF}
+              fill={`url(#skinGradF-${uid})`}
+              stroke={inkLine}
+              strokeWidth="0.85"
+            />
+            <path
+              d={forearmF}
+              fill={`url(#skinGradF-${uid})`}
+              stroke={inkLine}
+              strokeWidth="0.85"
+            />
+            <path
+              d={handF}
+              fill={`url(#skinGradF-${uid})`}
+              stroke={inkLine}
+              strokeWidth="0.7"
+            />
+            {/* Subtle shoulder seam accent on top */}
+            {!isFront && (
+              <circle
+                cx={pose.shoulder[0]}
+                cy={pose.shoulder[1]}
+                r="2.4"
+                fill={topFront}
+                opacity="0.35"
+              />
+            )}
+          </g>
         </g>
 
         {/* Live movement path tracking point */}
