@@ -42,10 +42,10 @@ export const CREEM_CONFIG = {
    * eller motsvarande metadata så webhooken kan identifiera rätt användare.
    */
   proMonthlyCheckoutUrl:
-    import.meta.env.VITE_CREEM_PRO_MONTHLY_URL ||
+    import.meta.env?.VITE_CREEM_PRO_MONTHLY_URL ||
     'https://www.creem.io/payment/REPLACE_WITH_CALCOMP_PRO_MONTHLY',
   proYearlyCheckoutUrl:
-    import.meta.env.VITE_CREEM_PRO_YEARLY_URL ||
+    import.meta.env?.VITE_CREEM_PRO_YEARLY_URL ||
     'https://www.creem.io/payment/REPLACE_WITH_CALCOMP_PRO_YEARLY',
   currency: 'SEK',
   webhookEvents: [
