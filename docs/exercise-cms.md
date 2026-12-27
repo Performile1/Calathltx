@@ -154,3 +154,11 @@ Expanded, accessible exercise cards show the descriptive text/tags and set brows
 - **Admin CMS → Exercises → Upload image to / Upload exercise image** can target start only, end only, or a shared start/end source for cropping.
 
 JPEG/PNG/WebP, max 5 MiB. Existing Storage authorization and owner deployment are still required; buttons do not bypass Firebase. No live Firebase activation or successful authenticated upload was performed in this session.
+
+## Member-only workout tools
+
+The live website timer, daily focus, reminder controls, partner offers, real challenge forms and personal progress tools require an application sign-in. Signed-out visitors retain the labelled showcase and exercise examples; pressing the primary workout action opens sign-in rather than an empty timer anchor. Starting a schedule day while signed out also opens sign-in.
+
+The app's explicit guest preview can still browse exercise examples/account/install information, but Train, Progress, Community and Leaderboard show a sign-in prompt rather than personal tools. Real reminder settings are hidden for guests. The separate `?demo=basic/pro` experiences remain deliberately labelled isolated examples, not real sessions or shared-service access.
+
+The reminder now asks **Have you logged your workout?** and opens the workout calendar. It no longer promises a fixed +140 XP or pressures the visitor to protect a streak. English, Swedish, French and German banner/push copy include recovery-friendly language. This visibility boundary does not replace Firebase authorization or activate unavailable shared services.

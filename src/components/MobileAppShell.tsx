@@ -1,3 +1,4 @@
+import { MemberOnly } from './MemberOnly';
 import { WorkoutCalendar } from './WorkoutCalendar';
 import { CommunityHub } from './CommunityHub';
 import { TodayWorkout } from './TodayWorkout';
@@ -352,8 +353,13 @@ export function MobileAppShell({
 
       {/* Main Focused App Workspace */}
       <main className="mx-auto w-full max-w-5xl flex-1 pb-24 md:pb-12">
-        {activeTab === 'community' && <CommunityHub onSignIn={onOpenAuth} />}
+        {activeTab === 'community' && (
+          <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
+            <CommunityHub onSignIn={onOpenAuth} />
+          </MemberOnly>
+        )}
         {activeTab === 'train' && (
+          <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
           <div>
             <TodayWorkout
               day={schedule[(new Date().getDay() + 6) % 7]}
@@ -367,7 +373,10 @@ export function MobileAppShell({
             />
             <DailyReminderBanner
               reminder={reminder}
-              onStartWorkout={() => setActiveTab('train')}
+              onStartWorkout={() => {
+                setActiveTab('progress');
+                requestAnimationFrame(() => document.getElementById('workout-calendar')?.scrollIntoView({ behavior: 'smooth' }));
+              }}
               compact
             />
             {/* Compact horizontal week-day scroller & plan toggle */}
@@ -443,6 +452,7 @@ export function MobileAppShell({
               onLogWorkout={onLogWorkout}
             />
           </div>
+          </MemberOnly>
         )}
 
         {activeTab === 'exercises' && (
@@ -456,6 +466,7 @@ export function MobileAppShell({
         )}
 
         {activeTab === 'progress' && (
+          <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
           <div>
             {user && (
               <WorkoutCalendar
@@ -483,9 +494,11 @@ export function MobileAppShell({
               onUpgradeClick={onOpenMembership}
             />
           </div>
+          </MemberOnly>
         )}
 
         {activeTab === 'leaderboard' && (
+          <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
           <FriendsCompetitionSection
             user={user}
             userWeeklyWorkouts={userWeeklyWorkouts}
@@ -496,6 +509,7 @@ export function MobileAppShell({
             onNudgeFriend={onNudgeFriend}
             onOpenAuth={onOpenAuth}
           />
+          </MemberOnly>
         )}
 
         {activeTab === 'account' && (
@@ -573,7 +587,9 @@ export function MobileAppShell({
 
             {/* Daily Workout Reminders */}
             <div className="mt-4">
-              <NotificationSettingsCard reminder={reminder} />
+              <MemberOnly signedIn={Boolean(user)}>
+                <NotificationSettingsCard reminder={reminder} />
+              </MemberOnly>
             </div>
 
             {/* Install iOS & Android App Card */}
