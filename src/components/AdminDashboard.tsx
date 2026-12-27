@@ -1,3 +1,5 @@
+import { ArticleSeoFields } from './ArticleSeoFields';
+import { CmsImageUpload } from './CmsImageUpload';
 import { AdminExercises } from './AdminExercises';
 import { exerciseCmsCopy } from './ExerciseMediaEditor';
 import { AdminCommunity } from './AdminCommunity';
@@ -121,6 +123,7 @@ function createEmptyPostDraft() {
     excerpt: '',
     body: '',
     imageUrl: BLOG_COVER_OPTIONS[0].url,
+    seoTitle: '', seoDescription: '', canonicalUrl: '', socialImageUrl: '', imageAlt: '', imageCaption: '', tags: '',
   };
 }
 
@@ -171,6 +174,7 @@ export function AdminDashboard({
 
   const [editingPost, setEditingPost] = useState(createEmptyPostDraft());
   const [showEditor, setShowEditor] = useState(false);
+  const [articleUploading, setArticleUploading] = useState(false);
   const [cmsFeedback, setCmsFeedback] = useState('');
 
   const metrics = useMemo(() => buildSiteMetrics(members), [members]);
@@ -247,12 +251,14 @@ export function AdminDashboard({
   }
 
   function handleOpenNewPost() {
+    if (articleUploading) return;
     setEditingPost(createEmptyPostDraft());
     setShowEditor(true);
     setCmsFeedback('');
   }
 
   function handleEditExistingPost(post: BlogPost) {
+    if (articleUploading) return;
     setEditingPost({
       id: post.id,
       title: post.title,
@@ -271,6 +277,7 @@ export function AdminDashboard({
       excerpt: post.excerpt,
       body: post.body,
       imageUrl: post.imageUrl,
+      seoTitle: post.seoTitle ?? '', seoDescription: post.seoDescription ?? '', canonicalUrl: post.canonicalUrl ?? '', socialImageUrl: post.socialImageUrl ?? '', imageAlt: post.imageAlt ?? '', imageCaption: post.imageCaption ?? '', tags: post.tags ?? '',
     });
     setShowEditor(true);
     setCmsFeedback('');
@@ -285,6 +292,7 @@ export function AdminDashboard({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
+    if (articleUploading) return;
     const saved = await onSavePost({
       ...editingPost,
       slug,
@@ -1214,6 +1222,7 @@ export function AdminDashboard({
                         }
                         className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
                       >
+                        {!BLOG_COVER_OPTIONS.some((o) => o.url === editingPost.imageUrl) && <option value={editingPost.imageUrl}>Custom / uploaded image</option>}
                         {BLOG_COVER_OPTIONS.map((opt) => (
                           <option key={opt.id} value={opt.url}>
                             {opt.label}
@@ -1241,6 +1250,9 @@ export function AdminDashboard({
                     </label>
                   </div>
 
+                  <CmsImageUpload onBusy={setArticleUploading} onUploaded={(url) => setEditingPost((p) => ({ ...p, imageUrl: url }))} label="Upload article cover" />
+                  <ArticleSeoFields value={editingPost} onChange={(key, value) => setEditingPost((p) => ({ ...p, [key]: value }))} />
+                  {editingPost.imageUrl && <img src={editingPost.imageUrl} alt={editingPost.imageAlt || editingPost.title} className="max-h-48 rounded-xl object-contain" />}
                   <label className="block">
                     <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
                       {copy.cms.excerptLabel}
@@ -1282,11 +1294,11 @@ export function AdminDashboard({
                       type="submit"
                       className="inline-flex min-h-[40px] items-center rounded-lg bg-[var(--accent-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
                     >
-                      {copy.cms.savePost}
+                      {articleUploading ? 'Uploading…' : copy.cms.savePost}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShowEditor(false)}
+                      onClick={() => { if (!articleUploading) setShowEditor(false); }}
                       className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-strong)] px-4 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer"
                     >
                       {copy.cms.cancel}

@@ -144,3 +144,31 @@ test('independent crops are accepted, malformed or out-of-bounds crops are denie
   assert.deepEqual(saved.startCrop, startCrop);
   assert.deepEqual(saved.endCrop, endCrop);
 });
+
+test('editorial archive, injury tags and locale captions are admin-only and validated', async () => {
+  const ref = doc(adminDb(), 'exerciseMedia', 'bird_dog');
+  for (const extra of [
+    { archived: 'yes' },
+    { injurySuitability: { injury_knee: 'unknown' } },
+    { captions: { es: { start: '', end: '', alt: '' } } },
+    { captions: { en: { start: 'x'.repeat(301), end: '', alt: '' } } },
+  ])
+    await assertFails(setDoc(ref, { ...fields(), ...extra }));
+  await assertSucceeds(
+    setDoc(ref, {
+      ...fields(),
+      archived: true,
+      injurySuitability: { injury_knee: 'avoid' },
+      captions: { sv: { start: 'Start', end: 'Slut', alt: 'Bird-dog' } },
+    })
+  );
+  const member = env
+    .authenticatedContext('member', { email_verified: true })
+    .firestore();
+  await assertFails(
+    updateDoc(doc(member, 'exerciseMedia', 'bird_dog'), {
+      archived: false,
+      revision: 2,
+    })
+  );
+});

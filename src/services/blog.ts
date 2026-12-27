@@ -1,3 +1,4 @@
+import { validateArticleSeo } from '../utils/articleSeo';
 import {
   collection,
   deleteDoc,
@@ -25,6 +26,7 @@ export function watchPosts(
 export async function publishPost(
   post: Omit<BlogPost, 'id'> & { id?: string }
 ) {
+  validateArticleSeo(post);
   const ref = post.id
     ? doc(db, 'posts', post.id)
     : doc(collection(db, 'posts'));

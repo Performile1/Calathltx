@@ -1,3 +1,5 @@
+import { CmsImageUpload } from './CmsImageUpload';
+import { ExerciseEditorialEditor } from './ExerciseEditorialEditor';
 import { ImageCropEditor } from './ImageCropEditor';
 import { FULL_IMAGE, type ImageCrop } from '../utils/imageCrop';
 import { useEffect, useState } from 'react';
@@ -31,7 +33,7 @@ const COPY = {
     start: 'Bild-URL – startposition',
     end: 'Bild-URL – slutposition',
     video: 'Videolänk (HTTPS, YouTube eller videofil)',
-    help: 'Ange en direkt HTTPS-länk till en bild eller en lokal bildsökväg. Tomt bildfält använder den befintliga illustrationen. Tom videolänk tar bort videon för denna övning efter att du sparat. Dra en beskärningsruta för varje position när båda finns i samma bild. Filer laddas inte upp här.',
+    help: 'Ange en direkt HTTPS-länk till en bild eller en lokal bildsökväg. Tomt bildfält använder den befintliga illustrationen. Tom videolänk tar bort videon för denna övning efter att du sparat. Dra en beskärningsruta för varje position när båda finns i samma bild. Du kan också ladda upp en bild ovan.',
     hold: 'Statisk övning: använd samma hållposition i båda rutorna.',
     copy: 'Använd startbild även som slutbild',
     save: 'Spara & publicera övning',
@@ -73,7 +75,7 @@ const COPY = {
     start: 'Image URL – start position',
     end: 'Image URL – end position',
     video: 'Video link (HTTPS, YouTube or video file)',
-    help: 'Enter a direct HTTPS image URL or local image path. Empty image fields use the existing illustration. An empty video link removes this exercise’s video after saving. Drag a crop rectangle for each position when both share a source image. This form does not upload files.',
+    help: 'Enter a direct HTTPS image URL or local image path. Empty image fields use the existing illustration. An empty video link removes this exercise’s video after saving. Drag a crop rectangle for each position when both share a source image. You can also upload an image above.',
     hold: 'Static exercise: use the same hold position in both panels.',
     copy: 'Use start image as end image',
     save: 'Save & publish exercise',
@@ -130,10 +132,11 @@ export function ExerciseMediaEditor({
   const [draft, setDraft] = useState<ExerciseMedia>(baseline);
   const [revision, setRevision] = useState(saved?.revision ?? 0);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState<string[]>([]);
-  const dirty = !sameExerciseMedia(draft, baseline);
+  const dirty = !sameExerciseMedia(draft, baseline) || uploading;
   const conflict = (saved?.revision ?? 0) !== revision;
   useEffect(() => {
     onDirtyChange(dirty);
@@ -186,7 +189,7 @@ export function ExerciseMediaEditor({
       className="experience-card space-y-4 min-w-0"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!canSave || busy || conflict) return;
+        if (!canSave || busy || uploading || conflict) return;
         setError('');
         setNotice('');
         setBusy(true);
@@ -209,7 +212,28 @@ export function ExerciseMediaEditor({
         {exerciseId} · {saved ? copy.saved : copy.builtin}
       </p>
       {conflict && <p role="alert">{copy.conflict}</p>}
-      <fieldset disabled={busy} className="space-y-4 min-w-0">
+      <fieldset disabled={busy || uploading} className="space-y-4 min-w-0">
+        <ExerciseEditorialEditor
+          draft={draft}
+          onChange={(next) => {
+            setDraft(next);
+            setNotice('');
+          }}
+        />
+        <CmsImageUpload
+          onBusy={setUploading}
+          label="Upload shared source image for start/end"
+          onUploaded={(url) => {
+            setDraft((d) => ({
+              ...d,
+              startImageUrl: url,
+              endImageUrl: url,
+              startCrop: FULL_IMAGE,
+              endCrop: FULL_IMAGE,
+            }));
+            setNotice('');
+          }}
+        />
         <p className="text-sm">{copy.help}</p>
         <label className="block text-sm">
           {locale === 'sv'
@@ -368,7 +392,7 @@ export function ExerciseMediaEditor({
         <div className="flex flex-wrap gap-2">
           <button
             className="experience-button"
-            disabled={!canSave || conflict}
+            disabled={!canSave || uploading || conflict}
             type="submit"
           >
             {busy ? copy.saving : copy.save}

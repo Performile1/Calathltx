@@ -1,3 +1,4 @@
+import { FirebaseActivationHelp } from './FirebaseActivationHelp';
 import { useEffect, useState } from 'react';
 import { EXERCISES } from '../data/exercises';
 import { useI18n } from '../i18n';
@@ -46,6 +47,7 @@ export function AdminExercises({
     <section className="space-y-5">
       <h2 className="text-2xl font-bold">{copy.title}</h2>
       <p>{copy.intro}</p>
+      <FirebaseActivationHelp />
       <p>
         {Object.keys(records).length} / {EXERCISES.length}{' '}
         {copy.saved.toLowerCase()}
@@ -199,7 +201,7 @@ export function AdminExercises({
               </span>
               <span className="block break-all text-xs">{exercise.id}</span>
               <span className="text-xs">
-                {records[exercise.id] ? copy.saved : copy.builtin}
+                {records[exercise.id]?.archived ? 'Archived / removed' : records[exercise.id] ? copy.saved : copy.builtin}
               </span>
             </button>
           ))}

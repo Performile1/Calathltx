@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { ArticleMetadata } from './ArticleMetadata';
+import { articleTags } from '../utils/articleSeo';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, Clock, X } from 'lucide-react';
 import { ADMIN_COPY } from '../data/adminI18n';
 import { useI18n } from '../i18n';
@@ -43,11 +45,24 @@ export function BlogSection({ posts }: BlogSectionProps) {
     });
   }, [posts, locale, selectedCategory, showEnglish]);
 
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get('article');
+    const post = visiblePosts.find((p) => p.slug === slug);
+    if (post) setActivePost(post);
+  }, [visiblePosts]);
+  function openArticle(post: BlogPost | null) {
+    setActivePost(post);
+    const url = new URL(window.location.href);
+    if (post) url.searchParams.set('article', post.slug);
+    else url.searchParams.delete('article');
+    window.history.replaceState({}, '', url);
+  }
   return (
     <section
       id="blogg"
       className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 py-14 sm:py-16"
     >
+      <ArticleMetadata post={activePost} />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
@@ -119,7 +134,7 @@ export function BlogSection({ posts }: BlogSectionProps) {
                 <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--bg-subtle)]">
                   <img
                     src={post.imageUrl}
-                    alt={post.title}
+                    alt={post.imageAlt || post.title}
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
                     loading="lazy"
@@ -134,6 +149,11 @@ export function BlogSection({ posts }: BlogSectionProps) {
                       {formatDate(post.date)}
                     </span>
                   </div>
+                  <p className="mt-2 text-xs">
+                    {articleTags(post.tags)
+                      .map((tag) => `#${tag}`)
+                      .join(' · ')}
+                  </p>
                   <h3 className="mt-2 font-display text-lg font-bold leading-snug text-[var(--text-primary)]">
                     {post.title}
                   </h3>
@@ -149,7 +169,7 @@ export function BlogSection({ posts }: BlogSectionProps) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setActivePost(post)}
+                      onClick={() => openArticle(post)}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline underline-offset-4 cursor-pointer"
                     >
                       <span>{copy.readMore}</span>
@@ -174,13 +194,13 @@ export function BlogSection({ posts }: BlogSectionProps) {
             <div className="relative aspect-[16/8] w-full shrink-0 overflow-hidden bg-[var(--bg-subtle)]">
               <img
                 src={activePost.imageUrl}
-                alt={activePost.title}
+                alt={activePost.imageAlt || activePost.title}
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
               />
               <button
                 type="button"
-                onClick={() => setActivePost(null)}
+                onClick={() => openArticle(null)}
                 aria-label={copy.closeArticle}
                 className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--bg-surface)]/95 text-[var(--text-primary)] shadow-sm hover:bg-[var(--bg-surface)] cursor-pointer"
               >
@@ -229,7 +249,7 @@ export function BlogSection({ posts }: BlogSectionProps) {
                   <a
                     className="underline"
                     href="#ovningar"
-                    onClick={() => setActivePost(null)}
+                    onClick={() => openArticle(null)}
                   >
                     Related movement:{' '}
                     {activePost.relatedExerciseIds
@@ -238,6 +258,14 @@ export function BlogSection({ posts }: BlogSectionProps) {
                   </a>
                 </p>
               ) : null}
+              {activePost.imageCaption && (
+                <p className="text-xs">{activePost.imageCaption}</p>
+              )}
+              <p className="text-xs">
+                {articleTags(activePost.tags)
+                  .map((tag) => `#${tag}`)
+                  .join(' · ')}
+              </p>
               <h2
                 id="blog-reader-title"
                 className="mt-3 font-display text-2xl font-extrabold leading-tight text-[var(--text-primary)] sm:text-3xl"
@@ -259,7 +287,7 @@ export function BlogSection({ posts }: BlogSectionProps) {
               <div className="mt-8 flex justify-end border-t border-[var(--border-subtle)] pt-4">
                 <button
                   type="button"
-                  onClick={() => setActivePost(null)}
+                  onClick={() => openArticle(null)}
                   className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-strong)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                 >
                   {copy.closeArticle}

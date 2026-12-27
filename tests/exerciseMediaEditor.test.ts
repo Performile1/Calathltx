@@ -57,7 +57,10 @@ test('editor preserves rejected drafts, saves with revision checks, resets and h
       onSave,
       onDirtyChange,
     });
-  const input = () => host.querySelector('input')!;
+  const input = () =>
+    host.querySelector('input[inputmode=url]')! as InstanceType<
+      typeof window.HTMLInputElement
+    >;
   const change = async (value: string) =>
     act(async () => {
       const setter = Object.getOwnPropertyDescriptor(

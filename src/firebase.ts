@@ -265,3 +265,13 @@ export async function savePricingToFirestore(
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
+
+/** UI hint only; Firestore/Storage rules remain the authorization boundary. */
+export async function hasVerifiedAdminAccess(user: FirebaseUser): Promise<boolean> {
+  if (!user.emailVerified) return false;
+  if (isAdminEmail(user.email, user.emailVerified)) return true;
+  const token = await user.getIdTokenResult();
+  if (token.claims.admin === true) return true;
+  try { return (await getDoc(doc(db, 'admins', user.uid))).exists(); }
+  catch { return false; }
+}
