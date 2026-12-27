@@ -92,6 +92,22 @@ export function ExerciseVisual({
   const frame = useRef<HTMLDivElement>(null);
   const restorePlaying = useRef(false);
   const copy = UI_COPY[locale] ?? UI_COPY.en;
+  const phaseLabels =
+    exerciseId === 'thoracic_rotation'
+      ? {
+          en: ['Rotate', 'Hold', 'Return'],
+          sv: ['Rotera', 'Håll', 'Återgå'],
+          fr: ['Tourner', 'Tenir', 'Revenir'],
+          de: ['Drehen', 'Halten', 'Zurück'],
+        }[locale]
+      : visual.tempoLabel === 'ISO'
+        ? {
+            en: ['Set', 'Hold', 'Release'],
+            sv: ['Ställ in', 'Håll', 'Släpp'],
+            fr: ['Placer', 'Tenir', 'Relâcher'],
+            de: ['Position', 'Halten', 'Lösen'],
+          }[locale]
+        : copy.phases;
 
   const [mode, setMode] = useState<'image' | 'animation'>(defaultMode);
   const [playing, setPlaying] = useState(
@@ -264,7 +280,7 @@ export function ExerciseVisual({
                     : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)]'
                 }`}
               >
-                <span>{copy.phases[idx]}</span>
+                <span>{phaseLabels[idx]}</span>
                 <span className="ml-1 font-mono-num">
                   {visual.cadenceSec[idx]}s
                 </span>
