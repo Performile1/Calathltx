@@ -191,6 +191,9 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emptyState: 'No published articles match this category yet.',
       closeArticle: 'Close article',
       categories: {
+        nutrition: 'Nutrition',
+        sleep: 'Sleep',
+        recovery: 'Recovery',
         training: 'Training',
         technique: 'Technique',
         injury: 'Injury safety',
@@ -204,7 +207,8 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       passwordLabel: 'Password',
       passwordPlaceholder: 'At least 6 characters',
       passwordTooShort: 'Password must be at least 6 characters.',
-      wrongCredentials: 'Email or password does not match any registered member.',
+      wrongCredentials:
+        'Email or password does not match any registered member.',
       emailExists: 'An account with this email already exists.',
       ownerQuickBtn: 'Open Admin CMS (owner preview)',
       ownerNote:
@@ -316,7 +320,8 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
         coverLabel: 'Cover image',
         excerptLabel: 'Excerpt',
         bodyLabel: 'Article body',
-        bodyHint: 'Separate paragraphs with a blank line. Rendered safely as plain structured text.',
+        bodyHint:
+          'Separate paragraphs with a blank line. Rendered safely as plain structured text.',
         savePost: 'Save article',
         cancel: 'Cancel',
         publishBtn: 'Publish',
@@ -330,13 +335,16 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
         notice:
           'Only visible inside Admin CMS. Removed from the public landing page so visitors only see user-facing training value.',
         aiStudioTitle: 'Google AI Studio · Schema & image pipeline',
-        aiStudioSub: 'Strict JSON workout contracts and unified 2×2 flat-vector illustration workflow.',
+        aiStudioSub:
+          'Strict JSON workout contracts and unified 2×2 flat-vector illustration workflow.',
         jsonSchemaTitle: 'Strict JSON schema (15-min injury-adapted session)',
         copySchema: 'Copy JSON',
         copied: 'Copied',
         qaEdgeTitle: 'QA edge-case tests',
-        qaEdgeSub: 'Verify automatic exercise swaps for knee, shoulder, wrist, and lower back.',
-        youtubeTitle: 'YouTube growth engine · Phase 3 · Distribution & community',
+        qaEdgeSub:
+          'Verify automatic exercise swaps for knee, shoulder, wrist, and lower back.',
+        youtubeTitle:
+          'YouTube growth engine · Phase 3 · Distribution & community',
         youtubeSub:
           'Combine short form cues with real-time follow-along workouts featuring a visible 40/20 clock and on-screen swaps.',
         statusPassed: 'Passed',
@@ -372,6 +380,9 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emptyState: 'Inga publicerade artiklar matchar denna kategori än.',
       closeArticle: 'Stäng artikel',
       categories: {
+        nutrition: 'Kost',
+        sleep: 'Sömn',
+        recovery: 'Återhämtning',
         training: 'Träning',
         technique: 'Teknik',
         injury: 'Skadeanpassning',
@@ -385,7 +396,8 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       passwordLabel: 'Lösenord',
       passwordPlaceholder: 'Minst 6 tecken',
       passwordTooShort: 'Lösenordet måste vara minst 6 tecken.',
-      wrongCredentials: 'E-postadress eller lösenord stämmer inte med något registrerat konto.',
+      wrongCredentials:
+        'E-postadress eller lösenord stämmer inte med något registrerat konto.',
       emailExists: 'Ett konto med den här e-postadressen finns redan.',
       ownerQuickBtn: 'Öppna Admin CMS (ägare/demo)',
       ownerNote:
@@ -440,7 +452,8 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
         graceDaysLabel: 'Respitperiod (dagar)',
         runNowBtn: 'Kör betalningskontroll nu',
         resultNone: 'Alla Pro-medlemmar är i fas. Inga nya avstängningar.',
-        resultSuspended: 'Stängde automatiskt av {count} förfallen/obetald medlem.',
+        resultSuspended:
+          'Stängde automatiskt av {count} förfallen/obetald medlem.',
       },
       members: {
         searchPlaceholder: 'Sök namn eller e-post...',
@@ -497,7 +510,8 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
         coverLabel: 'Omslagsbild',
         excerptLabel: 'Ingress',
         bodyLabel: 'Brödtext',
-        bodyHint: 'Separera stycken med en tomrad. Renderas säkert som strukturerad text.',
+        bodyHint:
+          'Separera stycken med en tomrad. Renderas säkert som strukturerad text.',
         savePost: 'Spara artikel',
         cancel: 'Avbryt',
         publishBtn: 'Publicera',
@@ -511,12 +525,14 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
         notice:
           'Syns enbart här i Admin CMS. Flyttad från publika startsidan så besökare bara ser kundinriktat innehåll.',
         aiStudioTitle: 'Google AI Studio · JSON-schema & bildpipeline',
-        aiStudioSub: 'Strikt JSON-schema för skadeanpassade 15-minuters pass och enhetlig 2×2-planschpipeline.',
+        aiStudioSub:
+          'Strikt JSON-schema för skadeanpassade 15-minuters pass och enhetlig 2×2-planschpipeline.',
         jsonSchemaTitle: 'Strikt JSON-schema (skadeanpassat 15-minuters pass)',
         copySchema: 'Kopiera JSON',
         copied: 'Kopierat',
         qaEdgeTitle: 'QA-tester av edge-cases',
-        qaEdgeSub: 'Kontrollera automatiska byten för knä, axel, handled och ländrygg.',
+        qaEdgeSub:
+          'Kontrollera automatiska byten för knä, axel, handled och ländrygg.',
         youtubeTitle: 'YouTube-tillväxtmotor · Fas 3 · Spridning & community',
         youtubeSub:
           'Kombinera korta tekniktips med realtidspass med synlig 40/20-klocka och skadealternativ direkt i bild.',
@@ -553,6 +569,9 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emptyState: 'Aucun article publié dans cette catégorie.',
       closeArticle: 'Fermer',
       categories: {
+        nutrition: 'Nutrition',
+        sleep: 'Sommeil',
+        recovery: 'Récupération',
         training: 'Entraînement',
         technique: 'Technique',
         injury: 'Prévention',
@@ -689,14 +708,17 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       },
       playbook: {
         heading: 'Stratégie interne & QA',
-        notice: 'Visible uniquement dans l’Admin CMS et retiré de la page publique.',
+        notice:
+          'Visible uniquement dans l’Admin CMS et retiré de la page publique.',
         aiStudioTitle: 'Google AI Studio · Schéma JSON & images',
-        aiStudioSub: 'Schéma strict pour séances de 15 min et pipeline vectoriel 2×2.',
+        aiStudioSub:
+          'Schéma strict pour séances de 15 min et pipeline vectoriel 2×2.',
         jsonSchemaTitle: 'Schéma JSON strict (15 min adapté)',
         copySchema: 'Copier JSON',
         copied: 'Copié',
         qaEdgeTitle: 'Tests QA cas limites',
-        qaEdgeSub: 'Vérifier les remplacements genou, épaule, poignet, lombaires.',
+        qaEdgeSub:
+          'Vérifier les remplacements genou, épaule, poignet, lombaires.',
         youtubeTitle: 'Moteur YouTube · Phase 3 · Distribution',
         youtubeSub: '3–5 Shorts/semaine + séances 15 min avec chrono 40/20.',
         statusPassed: 'Validé',
@@ -732,6 +754,9 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emptyState: 'Noch keine veröffentlichten Artikel in dieser Kategorie.',
       closeArticle: 'Schließen',
       categories: {
+        nutrition: 'Ernährung',
+        sleep: 'Schlaf',
+        recovery: 'Erholung',
         training: 'Training',
         technique: 'Technik',
         injury: 'Prävention',
@@ -800,7 +825,8 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
         graceDaysLabel: 'Kulanzfrist (Tage)',
         runNowBtn: 'Zahlungsprüfung starten',
         resultNone: 'Alle Pro-Mitglieder sind auf dem neuesten Stand.',
-        resultSuspended: '{count} überfällige(s) Mitglied(er) automatisch gesperrt.',
+        resultSuspended:
+          '{count} überfällige(s) Mitglied(er) automatisch gesperrt.',
       },
       members: {
         searchPlaceholder: 'Name oder E-Mail suchen...',
@@ -868,16 +894,20 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       },
       playbook: {
         heading: 'Interne Strategie & QA-Playbook',
-        notice: 'Nur im Admin CMS sichtbar und von der öffentlichen Startseite entfernt.',
+        notice:
+          'Nur im Admin CMS sichtbar und von der öffentlichen Startseite entfernt.',
         aiStudioTitle: 'Google AI Studio · JSON-Schema & Bildpipeline',
-        aiStudioSub: 'Striktes JSON-Schema für 15-Min-Sessions & einheitliche 2×2-Vektorpipeline.',
+        aiStudioSub:
+          'Striktes JSON-Schema für 15-Min-Sessions & einheitliche 2×2-Vektorpipeline.',
         jsonSchemaTitle: 'Striktes JSON-Schema (15 Min angepasst)',
         copySchema: 'JSON kopieren',
         copied: 'Kopiert',
         qaEdgeTitle: 'QA-Edge-Case-Tests',
-        qaEdgeSub: 'Tauschlogik für Knie, Schulter, Handgelenk & Lendenwirbelsäule prüfen.',
+        qaEdgeSub:
+          'Tauschlogik für Knie, Schulter, Handgelenk & Lendenwirbelsäule prüfen.',
         youtubeTitle: 'YouTube-Wachstumsmotor · Phase 3',
-        youtubeSub: '3–5 Shorts/Woche + 15-Min-Follow-Along mit sichtbarer 40/20-Uhr.',
+        youtubeSub:
+          '3–5 Shorts/Woche + 15-Min-Follow-Along mit sichtbarer 40/20-Uhr.',
         statusPassed: 'Bestanden',
         statusPending: 'Offen',
         statusBlocked: 'Blockiert',

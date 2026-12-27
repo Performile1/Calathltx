@@ -1,0 +1,57 @@
+import { BlogPost } from '../types/calcomp';
+
+export const LIFESTYLE_POSTS: BlogPost[] = [
+  {
+    id: 'lifestyle-food',
+    title: 'Everyday food for a consistent training routine',
+    slug: 'everyday-food',
+    category: 'nutrition',
+    status: 'published',
+    locale: 'en',
+    author: 'calathltx editorial',
+    authorCredentials: 'Editorial summary; not individualized nutrition advice',
+    date: '2026-12-27',
+    readMinutes: 3,
+    excerpt:
+      'Build a varied eating pattern rather than chasing a perfect workout meal.',
+    body: 'A useful starting point is a varied, balanced pattern across the day or week—not perfection at every meal. The NHS Eatwell Guide groups foods into fruit and vegetables, starchy carbohydrates, protein foods, dairy or alternatives, and oils/spreads.\n\nChoose higher-fibre or wholegrain starchy foods where practical, include a variety of fruit and vegetables, and include protein foods such as beans, pulses, eggs or fish according to your preferences and needs.\n\nMake your routine manageable: plan a meal you already enjoy, keep simple ingredients available, and avoid treating food as a reward you must earn through exercise.\n\nThis article is general education, not a prescribed diet. Allergies, pregnancy, medical conditions and eating concerns may require personalized advice from a qualified clinician or dietitian.',
+    imageUrl: '/src/assets/images/hero_calcomp_morning_1798368513063.jpg',
+    sourceUrl:
+      'https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/',
+    relatedExerciseIds: ['squat_bodyweight', 'pushup_incline'],
+  },
+  {
+    id: 'lifestyle-sleep',
+    title: 'Make sleep part of your training plan',
+    slug: 'sleep-and-training',
+    category: 'sleep',
+    status: 'published',
+    locale: 'en',
+    author: 'calathltx editorial',
+    authorCredentials: 'Editorial summary; not medical advice',
+    date: '2026-12-27',
+    readMinutes: 3,
+    excerpt:
+      'A consistent bedtime routine matters alongside your workout routine.',
+    body: 'Sleep is part of health and wellbeing, not lost training time. The CDC recommends seven or more hours for adults aged 18–60; recommendations vary by age. Quality matters as well as duration.\n\nTry a consistent bedtime and wake time. Keep the bedroom quiet, relaxing and cool. The CDC also suggests turning off electronic devices at least 30 minutes before bedtime and avoiding caffeine in the afternoon or evening.\n\nIf you feel unusually tired, check in before your workout. Choose a lower-effort session or rest rather than treating a streak as an obligation to train.\n\nRegular trouble sleeping, repeated waking or persistent daytime sleepiness deserves a conversation with a healthcare professional. An app check-in cannot diagnose a sleep disorder.',
+    imageUrl: '/src/assets/images/story_parent_home_1798368513738.jpg',
+    sourceUrl: 'https://www.cdc.gov/sleep/about/',
+    relatedExerciseIds: ['cat_cow', 'thoracic_rotation'],
+  },
+  {
+    id: 'lifestyle-recovery',
+    title: 'Consistency includes recovery days',
+    slug: 'consistency-and-recovery',
+    category: 'recovery',
+    status: 'published',
+    locale: 'en',
+    author: 'calathltx editorial',
+    authorCredentials: 'General app guidance; awaiting professional review',
+    date: '2026-12-27',
+    readMinutes: 2,
+    excerpt: 'Use your daily check-in to choose effort, easy movement or rest.',
+    body: 'A training plan should be adaptable. Open Today and check how you feel before starting. On a scheduled rest day, following the plan means resting—not adding a session to protect a leaderboard position.\n\nIf you choose to move, use comfortable ranges and an easier variation. Stop if an exercise causes pain. Persistent, severe or concerning symptoms need qualified medical advice.\n\nThe app’s points reward participation, not pain tolerance, body weight or extreme effort. A challenge is optional. Your wellbeing matters more than a score.\n\nExercise demonstrations are schematics awaiting qualified coach review. Use the written setup and alternatives, and ask a professional when unsure.',
+    imageUrl: '/src/assets/images/story_desk_worker_1798368513903.jpg',
+    relatedExerciseIds: ['cat_cow', 'bird_dog'],
+  },
+];

@@ -112,16 +112,23 @@ service cloud.firestore {
 
     function isValidBlogPost(data) {
       return data.keys().hasAll(['title', 'slug', 'category', 'status', 'author', 'excerpt', 'body', 'date', 'readMinutes', 'updatedAt'])
-        && data.keys().hasOnly(['title', 'slug', 'category', 'status', 'author', 'excerpt', 'body', 'date', 'readMinutes', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'slug', 'category', 'status', 'author', 'excerpt', 'body', 'date', 'readMinutes', 'updatedAt', 'locale', 'imageUrl', 'authorCredentials', 'reviewedBy', 'reviewedAt', 'sourceUrl', 'relatedExerciseIds'])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
         && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160
-        && data.category in ['training', 'technique', 'injury', 'story', 'update']
+        && data.category in ['training', 'technique', 'injury', 'story', 'update', 'nutrition', 'sleep', 'recovery']
         && data.status in ['draft', 'published']
         && data.author is string && data.author.size() <= 120
         && data.excerpt is string && data.excerpt.size() <= 600
         && data.body is string && data.body.size() <= 20000
         && data.date is string && data.date.size() <= 32
         && data.readMinutes is number && data.readMinutes >= 1 && data.readMinutes <= 120
+        && (!('locale' in data) || data.locale in ['en', 'sv', 'fr', 'de', 'all'])
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 2000))
+        && (!('authorCredentials' in data) || (data.authorCredentials is string && data.authorCredentials.size() <= 200))
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 200))
+        && (!('reviewedAt' in data) || (data.reviewedAt is string && data.reviewedAt.size() <= 32))
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && (data.sourceUrl == '' || data.sourceUrl.matches('https://.*')) && data.sourceUrl.size() <= 2000))
+        && (!('relatedExerciseIds' in data) || (data.relatedExerciseIds is list && data.relatedExerciseIds.size() <= 30))
         && data.updatedAt is timestamp;
     }
 
@@ -205,6 +212,24 @@ service cloud.firestore {
         allow delete: if isVerified() && isValidId(uid) && isValidId(workoutId) && (isOwner(uid) || isAdmin());
       }
     }
+
+    // Valuable balances, grants, challenges and redemptions: callable server only.
+    match /settings/community { allow get: if true; allow write, list: if false; }
+    match /communityAccounts/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+      match /{collection}/{id} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if false;
+      }
+    }
+    match /challenges/{id} {
+      allow read: if isVerified() && request.auth.uid in resource.data.members;
+      allow write: if false;
+    }
+    match /fulfillmentQueue/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /billingAdjustments/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /communityAudit/{id} { allow read: if isAdmin(); allow write: if false; }
 
     // ---- Publicly Readable Global Pricing (Admin write only) ----
     match /settings/pricing {

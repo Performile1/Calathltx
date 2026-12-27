@@ -67,3 +67,11 @@ All copy, exercises, injuries, success stories, roadmap items, and dates/numbers
 - `src/i18n/fr.ts`
 - `src/i18n/de.ts`
 - `src/i18n/sv.ts`
+
+## Community, sponsorships and launch campaigns
+
+See [the member experience rollout guide](docs/community-launch.md) for the new Today screen,
+partner wallet/shop, invitation challenges, private sharing, admin sponsor/campaign controls,
+exercise video drafts, lifestyle blog and **required Firebase activation**. The frontend build
+alone does not deploy Cloud Functions or Firestore rules. Existing paid subscription dates
+must be extended with the payment provider; campaign grants never silently change charges.

@@ -1,3 +1,4 @@
+import { AdminCommunity } from './AdminCommunity';
 import { useMemo, useState } from 'react';
 import {
   Activity,
@@ -58,6 +59,7 @@ import { PricingConfig } from '../services/socialRewardsStore';
 
 interface AdminDashboardProps {
   open: boolean;
+  postError: string;
   members: MemberRecord[];
   posts: BlogPost[];
   billingSettings: BillingSettings;
@@ -74,14 +76,17 @@ interface AdminDashboardProps {
   onMarkMemberOverdue: (memberId: string) => void;
   onToggleMemberPlan: (memberId: string) => void;
   onAddMember: (name: string, email: string, plan: UserPlan) => void;
-  onSavePost: (post: Omit<BlogPost, 'id'> & { id?: string }) => void;
+  onSavePost: (
+    post: Omit<BlogPost, 'id'> & { id?: string }
+  ) => Promise<boolean>;
   onDeletePost: (postId: string) => void;
   onTogglePostStatus: (postId: string) => void;
   onCycleQaStatus: (qaId: string) => void;
   onOpenDocs: () => void;
 }
 
-type AdminTab = 'overview' | 'members' | 'blog' | 'playbook' | 'audit';
+type AdminTab =
+  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community';
 
 const BLOG_CATEGORIES: BlogCategory[] = [
   'training',
@@ -89,6 +94,9 @@ const BLOG_CATEGORIES: BlogCategory[] = [
   'injury',
   'story',
   'update',
+  'nutrition',
+  'sleep',
+  'recovery',
 ];
 
 function createEmptyPostDraft() {
@@ -99,7 +107,12 @@ function createEmptyPostDraft() {
     category: 'training' as BlogCategory,
     status: 'published' as BlogStatus,
     locale: 'all' as Locale | 'all',
-    author: 'calathltx.com Coach Team',
+    author: 'calathltx editorial',
+    authorCredentials: '',
+    reviewedBy: '',
+    reviewedAt: '',
+    sourceUrl: '',
+    relatedExerciseIds: [] as string[],
     date: new Date().toISOString().slice(0, 10),
     readMinutes: 4,
     excerpt: '',
@@ -110,6 +123,7 @@ function createEmptyPostDraft() {
 
 export function AdminDashboard({
   open,
+  postError,
   members,
   posts,
   billingSettings,
@@ -136,11 +150,15 @@ export function AdminDashboard({
   const copy = ADMIN_COPY[locale].admin;
   const blogCopy = ADMIN_COPY[locale].blog;
 
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTab] = useState<AdminTab>('community');
   const [memberSearch, setMemberSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'past_due' | 'suspended'>('all');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'active' | 'past_due' | 'suspended'
+  >('all');
   const [billingFeedback, setBillingFeedback] = useState('');
-  const [progressMember, setProgressMember] = useState<MemberRecord | null>(null);
+  const [progressMember, setProgressMember] = useState<MemberRecord | null>(
+    null
+  );
   const [showAddMember, setShowAddMember] = useState(false);
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
@@ -161,7 +179,10 @@ export function AdminDashboard({
     const activePro = nonAdminMembers.filter(
       (m) => m.plan === 'pro' && m.status === 'active'
     );
-    const mrrEur = activePro.reduce((sum, m) => sum + (m.monthlyValueEur || 9), 0);
+    const mrrEur = activePro.reduce(
+      (sum, m) => sum + (m.monthlyValueEur || 9),
+      0
+    );
     const suspendedOrPastDue = nonAdminMembers.filter(
       (m) => m.status === 'suspended' || m.status === 'past_due'
     ).length;
@@ -235,6 +256,11 @@ export function AdminDashboard({
       status: post.status,
       locale: post.locale,
       author: post.author,
+      relatedExerciseIds: post.relatedExerciseIds || [],
+      authorCredentials: post.authorCredentials || '',
+      reviewedBy: post.reviewedBy || '',
+      reviewedAt: post.reviewedAt || '',
+      sourceUrl: post.sourceUrl || '',
       date: post.date,
       readMinutes: post.readMinutes,
       excerpt: post.excerpt,
@@ -245,7 +271,7 @@ export function AdminDashboard({
     setCmsFeedback('');
   }
 
-  function handleSavePostSubmit(e: React.FormEvent) {
+  async function handleSavePostSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!editingPost.title.trim()) return;
     const slug =
@@ -254,17 +280,23 @@ export function AdminDashboard({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-    onSavePost({
+    const saved = await onSavePost({
       ...editingPost,
       slug,
       readMinutes: Math.max(1, Number(editingPost.readMinutes) || 3),
     });
+    if (!saved) return;
     setShowEditor(false);
     setCmsFeedback(copy.cms.savedNotice);
     window.setTimeout(() => setCmsFeedback(''), 4000);
   }
 
-  const tabs: { id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const tabs: {
+    id: AdminTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'community', label: 'Growth & partners', icon: Activity },
     { id: 'overview', label: copy.tabs.overview, icon: BarChart3 },
     { id: 'members', label: copy.tabs.members, icon: Users },
     { id: 'blog', label: copy.tabs.blog, icon: BookOpen },
@@ -419,9 +451,18 @@ export function AdminDashboard({
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={metrics}>
-                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
-                        <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+                        <CartesianGrid
+                          stroke="var(--border-subtle)"
+                          strokeDasharray="3 3"
+                        />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                        />
                         <Tooltip
                           contentStyle={{
                             backgroundColor: 'var(--bg-surface)',
@@ -461,9 +502,18 @@ export function AdminDashboard({
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={metrics}>
-                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
-                        <YAxis yAxisId="left" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+                        <CartesianGrid
+                          stroke="var(--border-subtle)"
+                          strokeDasharray="3 3"
+                        />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                        />
+                        <YAxis
+                          yAxisId="left"
+                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                        />
                         <YAxis
                           yAxisId="right"
                           orientation="right"
@@ -507,9 +557,18 @@ export function AdminDashboard({
                   <div className="h-60 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={metrics}>
-                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
-                        <YAxis domain={[0, 6]} tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+                        <CartesianGrid
+                          stroke="var(--border-subtle)"
+                          strokeDasharray="3 3"
+                        />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                        />
+                        <YAxis
+                          domain={[0, 6]}
+                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                        />
                         <Tooltip
                           contentStyle={{
                             backgroundColor: 'var(--bg-surface)',
@@ -538,8 +597,15 @@ export function AdminDashboard({
                   <div className="h-60 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={injuryDistribution} layout="vertical">
-                        <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" />
-                        <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
+                        <CartesianGrid
+                          stroke="var(--border-subtle)"
+                          strokeDasharray="3 3"
+                        />
+                        <XAxis
+                          type="number"
+                          allowDecimals={false}
+                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
+                        />
                         <YAxis
                           type="category"
                           dataKey="name"
@@ -733,7 +799,9 @@ export function AdminDashboard({
                     </span>
                     <select
                       value={newMemberPlan}
-                      onChange={(e) => setNewMemberPlan(e.target.value as UserPlan)}
+                      onChange={(e) =>
+                        setNewMemberPlan(e.target.value as UserPlan)
+                      }
                       className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
                     >
                       <option value="pro">Pro</option>
@@ -763,12 +831,24 @@ export function AdminDashboard({
                 <table className="w-full min-w-[820px] text-left text-xs">
                   <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 text-[var(--text-secondary)]">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">{copy.members.colMember}</th>
-                      <th className="px-3 py-3 font-semibold">{copy.members.colPlan}</th>
-                      <th className="px-3 py-3 font-semibold">{copy.members.colStatus}</th>
-                      <th className="px-3 py-3 font-semibold">{copy.members.colBilling}</th>
-                      <th className="px-3 py-3 font-semibold">{copy.members.colWorkouts}</th>
-                      <th className="px-3 py-3 font-semibold">{copy.members.colNextBill}</th>
+                      <th className="px-4 py-3 font-semibold">
+                        {copy.members.colMember}
+                      </th>
+                      <th className="px-3 py-3 font-semibold">
+                        {copy.members.colPlan}
+                      </th>
+                      <th className="px-3 py-3 font-semibold">
+                        {copy.members.colStatus}
+                      </th>
+                      <th className="px-3 py-3 font-semibold">
+                        {copy.members.colBilling}
+                      </th>
+                      <th className="px-3 py-3 font-semibold">
+                        {copy.members.colWorkouts}
+                      </th>
+                      <th className="px-3 py-3 font-semibold">
+                        {copy.members.colNextBill}
+                      </th>
                       <th className="px-4 py-3 text-right font-semibold">
                         {copy.members.colActions}
                       </th>
@@ -809,8 +889,8 @@ export function AdminDashboard({
                             {m.status === 'active'
                               ? copy.members.activeFilter
                               : m.status === 'past_due'
-                              ? copy.members.pastDueFilter
-                              : copy.members.suspendedFilter}
+                                ? copy.members.pastDueFilter
+                                : copy.members.suspendedFilter}
                           </span>
                         </td>
                         <td className="px-3 py-3 font-mono-num text-[var(--text-secondary)]">
@@ -820,7 +900,9 @@ export function AdminDashboard({
                           {m.totalWorkouts}
                         </td>
                         <td className="px-3 py-3 font-mono-num text-[var(--text-secondary)]">
-                          {m.nextBillingDate ? formatDate(m.nextBillingDate) : '—'}
+                          {m.nextBillingDate
+                            ? formatDate(m.nextBillingDate)
+                            : '—'}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap justify-end gap-1.5">
@@ -829,7 +911,10 @@ export function AdminDashboard({
                               onClick={() => setProgressMember(m)}
                               className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[11px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                             >
-                              <Activity className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                              <Activity
+                                className="h-3.5 w-3.5 text-[var(--accent-primary)]"
+                                aria-hidden="true"
+                              />
                               <span>{copy.members.btnProgress}</span>
                             </button>
                             {m.role !== 'admin' && (
@@ -879,12 +964,18 @@ export function AdminDashboard({
                                 >
                                   {m.status === 'suspended' ? (
                                     <>
-                                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                      <ShieldCheck
+                                        className="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                      />
                                       <span>{copy.members.btnReactivate}</span>
                                     </>
                                   ) : (
                                     <>
-                                      <ShieldAlert className="h-3.5 w-3.5 text-[var(--accent-warning)]" aria-hidden="true" />
+                                      <ShieldAlert
+                                        className="h-3.5 w-3.5 text-[var(--accent-warning)]"
+                                        aria-hidden="true"
+                                      />
                                       <span>{copy.members.btnSuspend}</span>
                                     </>
                                   )}
@@ -902,6 +993,19 @@ export function AdminDashboard({
           )}
 
           {/* BLOG & CMS */}
+          {tab !== 'community' && (
+            <p className="experience-card text-sm">
+              Legacy member and revenue charts are device-local demonstrations,
+              not live business metrics. Articles publish to shared Firestore;
+              use Growth & partners for live reward and challenge counters.
+            </p>
+          )}
+          {tab === 'community' && <AdminCommunity />}
+          {postError && (
+            <p role="alert" className="experience-card">
+              {postError}
+            </p>
+          )}
           {tab === 'blog' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -943,7 +1047,10 @@ export function AdminDashboard({
                         required
                         value={editingPost.title}
                         onChange={(e) =>
-                          setEditingPost((p) => ({ ...p, title: e.target.value }))
+                          setEditingPost((p) => ({
+                            ...p,
+                            title: e.target.value,
+                          }))
                         }
                         className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)]"
                       />
@@ -998,7 +1105,10 @@ export function AdminDashboard({
                         type="text"
                         value={editingPost.author}
                         onChange={(e) =>
-                          setEditingPost((p) => ({ ...p, author: e.target.value }))
+                          setEditingPost((p) => ({
+                            ...p,
+                            author: e.target.value,
+                          }))
                         }
                         className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
                       />
@@ -1023,6 +1133,46 @@ export function AdminDashboard({
                     </label>
                   </div>
 
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(
+                      [
+                        'authorCredentials',
+                        'reviewedBy',
+                        'reviewedAt',
+                        'sourceUrl',
+                      ] as const
+                    ).map((key) => (
+                      <label key={key} className="block text-xs">
+                        {
+                          {
+                            authorCredentials: 'Author credentials',
+                            reviewedBy:
+                              'Reviewer and credentials (blank if unreviewed)',
+                            reviewedAt: 'Review date',
+                            sourceUrl: 'Source URL (HTTPS)',
+                          }[key]
+                        }
+                        <input
+                          className="experience-input"
+                          maxLength={key === 'sourceUrl' ? 2000 : 200}
+                          type={
+                            key === 'reviewedAt'
+                              ? 'date'
+                              : key === 'sourceUrl'
+                                ? 'url'
+                                : 'text'
+                          }
+                          value={editingPost[key]}
+                          onChange={(e) =>
+                            setEditingPost((p) => ({
+                              ...p,
+                              [key]: e.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">
@@ -1031,7 +1181,10 @@ export function AdminDashboard({
                       <select
                         value={editingPost.imageUrl}
                         onChange={(e) =>
-                          setEditingPost((p) => ({ ...p, imageUrl: e.target.value }))
+                          setEditingPost((p) => ({
+                            ...p,
+                            imageUrl: e.target.value,
+                          }))
                         }
                         className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
                       >
@@ -1071,7 +1224,10 @@ export function AdminDashboard({
                       rows={2}
                       value={editingPost.excerpt}
                       onChange={(e) =>
-                        setEditingPost((p) => ({ ...p, excerpt: e.target.value }))
+                        setEditingPost((p) => ({
+                          ...p,
+                          excerpt: e.target.value,
+                        }))
                       }
                       className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 text-sm text-[var(--text-primary)]"
                     />
@@ -1191,7 +1347,10 @@ export function AdminDashboard({
 
           {/* INTERNAL PLAYBOOK */}
           {tab === 'playbook' && (
-            <AdminPlaybookTab items={qaChecks} onCycleStatus={onCycleQaStatus} />
+            <AdminPlaybookTab
+              items={qaChecks}
+              onCycleStatus={onCycleQaStatus}
+            />
           )}
 
           {/* BILLING & AUDIT LOG */}

@@ -154,7 +154,9 @@ export function FriendsCompetitionSection({
     const entries = [
       {
         id: '__you__',
-        name: user?.displayName ? `${user.displayName} (${copy.youLabel})` : copy.youLabel,
+        name: user?.displayName
+          ? `${user.displayName} (${copy.youLabel})`
+          : copy.youLabel,
         email: user?.email ?? '',
         weeklyWorkouts: userWeeklyWorkouts,
         streakDays: userStreakDays,
@@ -208,6 +210,12 @@ export function FriendsCompetitionSection({
             </h2>
             <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)] sm:text-base">
               {copy.subheading}
+              <br />
+              <strong>
+                Local demo leaderboard — these are sample/manual competitors,
+                not real verified results. Use Community for invitation-based
+                challenges.
+              </strong>
             </p>
           </div>
           <div className="font-mono-num text-sm font-bold text-[var(--accent-primary)]">
@@ -245,7 +253,10 @@ export function FriendsCompetitionSection({
 
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
               <h3 className="flex items-center gap-2 font-display text-base font-bold text-[var(--text-primary)]">
-                <UserPlus className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                <UserPlus
+                  className="h-4 w-4 text-[var(--accent-primary)]"
+                  aria-hidden="true"
+                />
                 <span>{copy.addTitle}</span>
               </h3>
               {user ? (
@@ -298,14 +309,21 @@ export function FriendsCompetitionSection({
                 <tr>
                   <th className="px-4 py-3 font-semibold">{copy.colRank}</th>
                   <th className="px-4 py-3 font-semibold">{copy.colAthlete}</th>
-                  <th className="px-4 py-3 font-semibold">{copy.colWorkouts}</th>
+                  <th className="px-4 py-3 font-semibold">
+                    {copy.colWorkouts}
+                  </th>
                   <th className="px-4 py-3 font-semibold">{copy.colStreak}</th>
-                  <th className="px-4 py-3 text-right font-semibold">{copy.colAction}</th>
+                  <th className="px-4 py-3 text-right font-semibold">
+                    {copy.colAction}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {leaderboard.map((entry, idx) => {
-                  const pct = Math.min(100, Math.round((entry.weeklyWorkouts / 5) * 100));
+                  const pct = Math.min(
+                    100,
+                    Math.round((entry.weeklyWorkouts / 5) * 100)
+                  );
                   const nudged = Boolean(entry.lastNudgedAt);
                   return (
                     <tr
@@ -337,7 +355,10 @@ export function FriendsCompetitionSection({
                       </td>
                       <td className="px-4 py-3.5 font-mono-num text-xs text-[var(--text-secondary)]">
                         <span className="inline-flex items-center gap-1">
-                          <Flame className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                          <Flame
+                            className="h-3.5 w-3.5 text-[var(--accent-primary)]"
+                            aria-hidden="true"
+                          />
                           <span>
                             {entry.streakDays}
                             {copy.streakUnit}
@@ -352,8 +373,13 @@ export function FriendsCompetitionSection({
                               onClick={() => onNudgeFriend(entry.id)}
                               className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                             >
-                              <Send className="h-3 w-3 text-[var(--accent-primary)]" aria-hidden="true" />
-                              <span>{nudged ? copy.nudgedTag : copy.nudgeBtn}</span>
+                              <Send
+                                className="h-3 w-3 text-[var(--accent-primary)]"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {nudged ? copy.nudgedTag : copy.nudgeBtn}
+                              </span>
                             </button>
                             <button
                               type="button"
@@ -361,7 +387,10 @@ export function FriendsCompetitionSection({
                               aria-label={copy.removeAria}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--accent-warning)] cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Trash2
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                             </button>
                           </div>
                         )}

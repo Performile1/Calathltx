@@ -8,22 +8,40 @@ interface BlogSectionProps {
   posts: BlogPost[];
 }
 
-const CATEGORIES: BlogCategory[] = ['training', 'technique', 'injury', 'story', 'update'];
+const CATEGORIES: BlogCategory[] = [
+  'training',
+  'technique',
+  'injury',
+  'story',
+  'update',
+  'nutrition',
+  'sleep',
+  'recovery',
+];
 
 export function BlogSection({ posts }: BlogSectionProps) {
   const { locale, formatDate } = useI18n();
   const copy = ADMIN_COPY[locale].blog;
-  const [selectedCategory, setSelectedCategory] = useState<'all' | BlogCategory>('all');
+  const [showEnglish, setShowEnglish] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<
+    'all' | BlogCategory
+  >('all');
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
 
   const visiblePosts = useMemo(() => {
     return posts.filter((post) => {
       if (post.status !== 'published') return false;
-      if (post.locale !== 'all' && post.locale !== locale) return false;
-      if (selectedCategory !== 'all' && post.category !== selectedCategory) return false;
+      if (
+        post.locale !== 'all' &&
+        post.locale !== locale &&
+        !(showEnglish && post.locale === 'en')
+      )
+        return false;
+      if (selectedCategory !== 'all' && post.category !== selectedCategory)
+        return false;
       return true;
     });
-  }, [posts, locale, selectedCategory]);
+  }, [posts, locale, selectedCategory, showEnglish]);
 
   return (
     <section
@@ -43,6 +61,16 @@ export function BlogSection({ posts }: BlogSectionProps) {
           <p className="text-xs text-[var(--text-muted)]">{copy.meta}</p>
         </div>
 
+        {locale !== 'en' && (
+          <label className="mb-4 flex gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={showEnglish}
+              onChange={(e) => setShowEnglish(e.target.checked)}
+            />
+            Include English articles (nutrition, sleep & recovery)
+          </label>
+        )}
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -166,13 +194,50 @@ export function BlogSection({ posts }: BlogSectionProps) {
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{activePost.author}</span>
+                <span>
+                  {activePost.authorCredentials ||
+                    'Author credentials not supplied'}
+                </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono-num">{formatDate(activePost.date)}</span>
+                <span className="font-mono-num">
+                  {formatDate(activePost.date)}
+                </span>
                 <span aria-hidden="true">·</span>
                 <span>
                   {activePost.readMinutes} {copy.readMinutes}
                 </span>
               </div>
+              <p className="mt-3 text-xs">
+                {activePost.reviewedBy
+                  ? `Reviewed by ${activePost.reviewedBy}${activePost.reviewedAt ? ` · ${formatDate(activePost.reviewedAt)}` : ''}`
+                  : 'Not professionally reviewed. General education, not medical advice.'}
+              </p>
+              {activePost.sourceUrl && (
+                <p className="mt-2 text-sm">
+                  <a
+                    className="underline"
+                    href={activePost.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Read the source
+                  </a>
+                </p>
+              )}
+              {activePost.relatedExerciseIds?.length ? (
+                <p className="mt-2 text-sm">
+                  <a
+                    className="underline"
+                    href="#ovningar"
+                    onClick={() => setActivePost(null)}
+                  >
+                    Related movement:{' '}
+                    {activePost.relatedExerciseIds
+                      .map((id) => id.replaceAll('_', ' '))
+                      .join(', ')}
+                  </a>
+                </p>
+              ) : null}
               <h2
                 id="blog-reader-title"
                 className="mt-3 font-display text-2xl font-extrabold leading-tight text-[var(--text-primary)] sm:text-3xl"

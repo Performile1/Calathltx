@@ -1,3 +1,4 @@
+import { useCommunity } from '../context/CommunityContext';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -103,6 +104,7 @@ interface TimerSegment {
 }
 
 interface WorkoutTimerProps {
+  startRequest?: number;
   activeDay: ScheduledDay;
   progressionPhase: ProgressionPhase;
   bodyWeightKg: number;
@@ -117,6 +119,7 @@ function formatClock(totalSeconds: number): string {
 }
 
 export function WorkoutTimer({
+  startRequest = 0,
   activeDay,
   progressionPhase,
   bodyWeightKg,
@@ -129,6 +132,7 @@ export function WorkoutTimer({
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [pauseBetweenExercises, setPauseBetweenExercises] = useState(true);
   const [pausedBetween, setPausedBetween] = useState(false);
+  const community = useCommunity();
   const [isRunning, setIsRunning] = useState(false);
   const [segmentIndex, setSegmentIndex] = useState(0);
   const [elapsedInSegment, setElapsedInSegment] = useState(0);
@@ -161,7 +165,9 @@ export function WorkoutTimer({
 
     // 1. Warm-up: 90s (2 × 45s)
     const warmupList =
-      activeDay.warmup.length > 0 ? activeDay.warmup : activeDay.main.slice(0, 1);
+      activeDay.warmup.length > 0
+        ? activeDay.warmup
+        : activeDay.main.slice(0, 1);
     const w1 = warmupList[0];
     const w2 = warmupList[1] ?? warmupList[0];
     list.push(
@@ -343,7 +349,10 @@ export function WorkoutTimer({
           setPausedBetween(false);
           if (soundEnabled) playRestCue();
           if (voiceEnabled) {
-            speakText(voiceCopy.restSpeech(cleanExerciseName(upcoming)), locale);
+            speakText(
+              voiceCopy.restSpeech(cleanExerciseName(upcoming)),
+              locale
+            );
           }
           return;
         }
@@ -385,7 +394,23 @@ export function WorkoutTimer({
     voiceCopy,
   ]);
 
+  useEffect(() => {
+    if (startRequest > 0 && !activeDay.isRestDay) {
+      handleReset();
+      setIsRunning(true);
+      if (community.uid && community.ready) void community.run('startSession');
+      if (soundEnabled) playWorkStartCue();
+      if (voiceEnabled && segments[0])
+        speakText(voiceCopy.startSpeech(segments[0].exerciseName), locale);
+    }
+    // A new request is a deliberate Today-button action; normal timer state changes
+    // must not restart a paused workout.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startRequest]);
+
   function handleStartPause() {
+    if (!isRunning && community.uid && community.ready)
+      void community.run('startSession');
     if (finished) {
       handleReset();
       setIsRunning(true);
@@ -462,6 +487,7 @@ export function WorkoutTimer({
   }
 
   function handleMarkComplete() {
+    if (community.uid && community.ready) void community.run('finishSession');
     const entries: WorkoutExerciseEntry[] = activeDay.main.map((ex) => ({
       id: ex.exerciseId,
       name: t.library.exercises[ex.exerciseId]?.name ?? ex.exerciseId,
@@ -491,16 +517,16 @@ export function WorkoutTimer({
   const segProgress = finished
     ? 1
     : currentSegment.durationSec > 0
-    ? elapsedInSegment / currentSegment.durationSec
-    : 0;
+      ? elapsedInSegment / currentSegment.durationSec
+      : 0;
   const strokeDashoffset = ringCirc * (1 - segProgress);
 
   const ringStrokeColor =
     finished || currentSegment.phase === 'cooldown'
       ? 'var(--accent-success)'
       : currentSegment.phase === 'rest'
-      ? 'var(--accent-warning-raw)'
-      : 'var(--accent-primary)';
+        ? 'var(--accent-warning-raw)'
+        : 'var(--accent-primary)';
 
   const totalPct = Math.round((elapsedTotalSec / totalDurationSec) * 100);
 
@@ -684,12 +710,12 @@ export function WorkoutTimer({
                   {finished
                     ? t.timer.doneTitle
                     : currentSegment.phase === 'rest'
-                    ? t.timer.phaseRest
-                    : currentSegment.phase === 'warmup'
-                    ? t.timer.phaseWarmup
-                    : currentSegment.phase === 'cooldown'
-                    ? t.timer.phaseCooldown
-                    : t.timer.phaseWork}
+                      ? t.timer.phaseRest
+                      : currentSegment.phase === 'warmup'
+                        ? t.timer.phaseWarmup
+                        : currentSegment.phase === 'cooldown'
+                          ? t.timer.phaseCooldown
+                          : t.timer.phaseWork}
                 </span>
               </div>
             </div>
@@ -717,8 +743,8 @@ export function WorkoutTimer({
                 {finished
                   ? t.timer.doneCue
                   : pausedBetween
-                  ? voiceCopy.pressStartCue
-                  : currentSegment.cue}
+                    ? voiceCopy.pressStartCue
+                    : currentSegment.cue}
               </p>
               {!finished && (
                 <p className="mt-2 font-mono-num text-xs text-[var(--text-muted)]">
@@ -745,8 +771,8 @@ export function WorkoutTimer({
                       {finished
                         ? t.timer.runAgain
                         : elapsedTotalSec > 0
-                        ? t.timer.resume
-                        : t.timer.start}
+                          ? t.timer.resume
+                          : t.timer.start}
                     </span>
                   </>
                 )}
@@ -778,7 +804,8 @@ export function WorkoutTimer({
                   {t.timer.progressLabel} ({totalPct}%)
                 </span>
                 <span>
-                  {formatClock(elapsedTotalSec)} / {formatClock(totalDurationSec)}
+                  {formatClock(elapsedTotalSec)} /{' '}
+                  {formatClock(totalDurationSec)}
                 </span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
