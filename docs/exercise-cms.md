@@ -235,3 +235,25 @@ Pricing save/reset now waits for Firestore acknowledgement before reporting shar
 The CMS includes **Check my Firebase session**, a callable diagnostic requiring a verified Firebase token. It reports whether the server recognizes the current user as administrator and whether the account document exists. It does not verify Storage uploads, notification delivery or payment-provider integration. This coding session did not sign in as the owner and cannot certify that the owner's live session now works.
 
 Deploy the updated `community` function and Firestore rules with the existing owner workflow (`npm run firebase:deploy -- --confirm-reviewed-rules`, after review). Tests cover audience/trigger filtering, safe gift requirements, coupon validation/expiry/scope with `applied:false`, and pricing migration/gates. Emulator authorization tests were extended but remain unrun without Java/emulator. Live authenticated campaign saves, inbox isolation, pricing saves and provider coupon redemption must be checked after owner deployment. New CMS/inbox labels currently use English fallback copy.
+
+## Multi-position exercises (Start → Position 1 → … → End)
+
+Under **Admin CMS → Exercises → Intermediate positions**, add up to **eight intermediate positions** between the existing Start and End images. Existing two-position records need no migration and keep their current images/crops/captions. For a burpee, an editor could add squat, plank, push-up and return-to-squat images before the final jump; choose the steps appropriate to the actual variation and have a qualified coach check technique before publishing. No new intermediate artwork is generated or automatically assigned.
+
+Each intermediate position has:
+- an image URL or the existing JPEG/PNG/WebP public upload (max 5 MiB, real Firebase admin/Storage authorization required);
+- **Use start image source**, then an independent crop rectangle for a shared poster;
+- localized EN/SV/FR/DE caption and accessible image description (blank caption uses Position 1/2/…);
+- Move earlier/later and Remove controls. Start/End remain the fixed endpoints; intermediate captions/crops move together.
+
+Changes belong to the existing exercise draft and revision-checked save. Discard/reload, unsaved-navigation protection, archive/injury tags, SEO and video behavior remain unchanged. Each intermediate position must have an image before saving. **Use default images** removes intermediate positions as well as endpoint overrides; Discard restores the saved sequence. Cancelling/discarding a pending upload prevents its late result changing the draft (an already-uploaded public asset may remain unused in Storage).
+
+The library, timer, demonstrations and CMS draft preview reuse the same numbered, wrapping sequence renderer, including compact displays. Missing/broken intermediate images are explicitly marked unavailable, never substituted with a misleading Start/End pose. Endpoints retain their existing built-in fallback. Changing language changes captions, not lettering embedded in an image. No position timings, animation/video editing or new coaching-review guarantee is implied.
+
+### Activation and verification
+
+`exerciseMedia/{exerciseId}` has an optional ordered `positions` list; each entry stores `id`, `imageUrl`, optional `crop` and localized `captions` (`label`/`alt`). Records without it keep working. Updated Firestore rules validate every entry and keep verified-admin writes, revision checks and public editorial reads. The existing Storage rules/upload service are reused. A Firebase owner must review/deploy **Firestore rules** before publishing positions; a Vercel build alone does not activate this schema. No Firebase rules, shared records or Storage objects are deployed/written by this PR. No data migration is needed.
+
+Tests cover backward compatibility, bounded/safe input, round-trip order/crops/translations, full/compact rendering, rejected-save retention, save/discard/reset and reorder/remove. Emulator tests include all eight entries in all four languages, unsafe nested fields and member write rejection; execution requires Java and a local emulator and is not confirmed by the regular unit suite.
+
+For preview-only visual checks, the existing account modal's **owner preview** action (`handleOwnerPreview` in `AuthModal`) opens the seeded local admin UI. It is not Firebase authentication and cannot publish/upload. Inspect draft edits only; do not treat this as live persistence verification.

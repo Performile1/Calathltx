@@ -1,8 +1,18 @@
+import type { Locale } from '../types/calcomp';
 import { validateEditorial, type ExerciseEditorial } from './catalogPolicy';
 import { validateCrop, FULL_IMAGE, type ImageCrop } from './imageCrop';
 import { MOTION_CONFIGS } from '../data/exerciseMotion';
 
+export const MAX_EXERCISE_POSITIONS = 8;
+export interface ExercisePosition {
+  id: string;
+  imageUrl: string;
+  crop?: ImageCrop;
+  captions?: Partial<Record<Locale, { label: string; alt: string }>>;
+}
 export interface ExerciseMedia extends ExerciseEditorial {
+  /** Ordered intermediate positions, between the legacy Start and End panels. */
+  positions?: ExercisePosition[];
   startImageUrl: string;
   endImageUrl: string;
   videoUrl: string;
@@ -42,7 +52,7 @@ export function validateExerciseMedia(
   input: ExerciseMedia
 ): ExerciseMedia {
   if (!EXERCISE_MEDIA_IDS.includes(id)) throw new Error('Unknown exercise');
-  const result = { ...EMPTY_EXERCISE_MEDIA };
+  const result: ExerciseMedia = { ...EMPTY_EXERCISE_MEDIA };
   for (const field of Object.keys(result) as (
     'startImageUrl' | 'endImageUrl' | 'videoUrl'
   )[]) {
@@ -54,6 +64,65 @@ export function validateExerciseMedia(
   }
   for (const field of ['startCrop', 'endCrop'] as const) {
     if (input[field] !== undefined) result[field] = validateCrop(input[field]);
+  }
+  if (input.positions !== undefined) {
+    if (
+      !Array.isArray(input.positions) ||
+      input.positions.length > MAX_EXERCISE_POSITIONS
+    )
+      throw new Error('Use at most eight intermediate positions');
+    const ids = new Set<string>();
+    result.positions = input.positions.map((position) => {
+      if (
+        !position ||
+        typeof position !== 'object' ||
+        typeof position.id !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,80}$/.test(position.id) ||
+        ids.has(position.id)
+      )
+        throw new Error('Invalid or duplicate position ID');
+      ids.add(position.id);
+      if (
+        typeof position.imageUrl !== 'string' ||
+        !position.imageUrl.trim() ||
+        !isMediaUrl(position.imageUrl.trim(), true)
+      )
+        throw new Error(
+          'Each intermediate position needs an HTTPS image URL or a local image path'
+        );
+      const next: ExercisePosition = {
+        id: position.id,
+        imageUrl: position.imageUrl.trim(),
+      };
+      if (position.crop !== undefined) next.crop = validateCrop(position.crop);
+      if (position.captions !== undefined) {
+        if (
+          !position.captions ||
+          typeof position.captions !== 'object' ||
+          Array.isArray(position.captions)
+        )
+          throw new Error('Invalid position captions');
+        next.captions = {};
+        for (const [locale, text] of Object.entries(position.captions)) {
+          if (
+            !['en', 'sv', 'fr', 'de'].includes(locale) ||
+            !text ||
+            typeof text.label !== 'string' ||
+            typeof text.alt !== 'string' ||
+            text.label.length > 300 ||
+            text.alt.length > 300
+          )
+            throw new Error(
+              'Position captions must use a supported language and at most 300 characters'
+            );
+          next.captions[locale as Locale] = {
+            label: text.label,
+            alt: text.alt,
+          };
+        }
+      }
+      return next;
+    });
   }
   return { ...result, ...validateEditorial(input) };
 }
@@ -77,6 +146,7 @@ export function sameExerciseMedia(a: ExerciseMedia, b: ExerciseMedia): boolean {
     a.startImageUrl === b.startImageUrl &&
     a.endImageUrl === b.endImageUrl &&
     a.videoUrl === b.videoUrl &&
+    JSON.stringify(a.positions ?? []) === JSON.stringify(b.positions ?? []) &&
     JSON.stringify(a.seo ?? {}) === JSON.stringify(b.seo ?? {}) &&
     (a.archived ?? false) === (b.archived ?? false) &&
     JSON.stringify(a.injurySuitability ?? {}) ===

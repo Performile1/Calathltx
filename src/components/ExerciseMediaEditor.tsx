@@ -1,3 +1,4 @@
+import { ExercisePositionsEditor } from './ExercisePositionsEditor';
 import { ExerciseSeoEditor } from './ExerciseSeoEditor';
 import { CmsImageUpload } from './CmsImageUpload';
 import { ExerciseEditorialEditor } from './ExerciseEditorialEditor';
@@ -19,7 +20,7 @@ const COPY = {
   sv: {
     title: 'Övningar – bilder & video',
     intro:
-      'Alla 30 övningar finns här från början. Varje övning har en egen startbild, slutbild och videolänk. Spara publicerar ändringen för alla besökare.',
+      'Alla 30 övningar finns här från början. Varje övning har startbild, valfria mellanpositioner, slutbild och videolänk. Spara publicerar ändringen för alla besökare.',
     search: 'Sök övning eller ID',
     all: 'Alla kategorier',
     saved: 'Sparad i delat CMS',
@@ -61,7 +62,7 @@ const COPY = {
   en: {
     title: 'Exercises – images & video',
     intro:
-      'All 30 exercises are available from the start. Each has a start image, end image and video link. Saving publishes the change to all visitors.',
+      'All 30 exercises are available from the start. Each has a start image, optional intermediate positions, an end image and a video link. Saving publishes the change to all visitors.',
     search: 'Search exercise or ID',
     all: 'All categories',
     saved: 'Saved in shared CMS',
@@ -96,7 +97,7 @@ const COPY = {
     referenceHelp:
       'Your uploaded posters. Select a source in the editor and crop the start and end separately.',
     imageError:
-      'An image could not load. The default is shown instead; check the image URL before publishing.',
+      'An image could not load. Start/end fall back to defaults; unavailable intermediate positions are marked. Check the image URL before publishing.',
     noResults: 'No exercises match your search.',
     count: 'exercises',
   },
@@ -133,7 +134,9 @@ export function ExerciseMediaEditor({
   const [draft, setDraft] = useState<ExerciseMedia>(baseline);
   const [revision, setRevision] = useState(saved?.revision ?? 0);
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [endpointUploading, setUploading] = useState(false);
+  const [positionUploading, setPositionUploading] = useState(false);
+  const uploading = endpointUploading || positionUploading;
   const [uploadSession, setUploadSession] = useState(0);
   const saveAttempt = useRef(0);
   const [uploadTarget, setUploadTarget] = useState<'both' | 'start' | 'end'>(
@@ -185,6 +188,7 @@ export function ExerciseMediaEditor({
     setBusy(false);
     setUploadSession((n) => n + 1);
     setUploading(false);
+    setPositionUploading(false);
     setDraft(baseline);
     setError('');
     setNotice('');
@@ -200,6 +204,7 @@ export function ExerciseMediaEditor({
     setBusy(false);
     setUploadSession((n) => n + 1);
     setUploading(false);
+    setPositionUploading(false);
     setDraft(next);
     setBaseline(next);
     setRevision(saved?.revision ?? 0);
@@ -254,23 +259,25 @@ export function ExerciseMediaEditor({
             <option value="end">End image only</option>
           </select>
         </label>
-        <CmsImageUpload
-          key={uploadSession}
-          onBusy={setUploading}
-          label="Upload exercise image"
-          onUploaded={(url) => {
-            setDraft((d) => ({
-              ...d,
-              ...(uploadTarget !== 'end'
-                ? { startImageUrl: url, startCrop: FULL_IMAGE }
-                : {}),
-              ...(uploadTarget !== 'start'
-                ? { endImageUrl: url, endCrop: FULL_IMAGE }
-                : {}),
-            }));
-            setNotice('');
-          }}
-        />
+        <fieldset disabled={positionUploading}>
+          <CmsImageUpload
+            key={uploadSession}
+            onBusy={setUploading}
+            label="Upload exercise image"
+            onUploaded={(url) => {
+              setDraft((d) => ({
+                ...d,
+                ...(uploadTarget !== 'end'
+                  ? { startImageUrl: url, startCrop: FULL_IMAGE }
+                  : {}),
+                ...(uploadTarget !== 'start'
+                  ? { endImageUrl: url, endCrop: FULL_IMAGE }
+                  : {}),
+              }));
+              setNotice('');
+            }}
+          />
+        </fieldset>
         <ExerciseEditorialEditor
           draft={draft}
           onChange={(next) => {
@@ -384,6 +391,19 @@ export function ExerciseMediaEditor({
             />
           );
         })}
+        <ExercisePositionsEditor
+          key={`positions:${uploadSession}`}
+          positions={draft.positions}
+          startImageUrl={draft.startImageUrl}
+          locale={locale}
+          locked={endpointUploading}
+          onBusy={setPositionUploading}
+          onChange={(positions) => {
+            setDraft((d) => ({ ...d, positions }));
+            setNotice('');
+            setError('');
+          }}
+        />
         {MOTION_CONFIGS[exerciseId]?.isometric && (
           <p className="text-sm">{copy.hold}</p>
         )}
@@ -408,6 +428,7 @@ export function ExerciseMediaEditor({
             onClick={() => {
               setDraft((d) => ({
                 ...d,
+                positions: [],
                 startImageUrl: '',
                 endImageUrl: '',
                 startCrop: FULL_IMAGE,
@@ -427,9 +448,13 @@ export function ExerciseMediaEditor({
           media={draft}
           onImageError={(url) => setFailedImages((urls) => [...urls, url])}
         />
-        {[draft.startImageUrl, draft.endImageUrl].some(
-          (url) => url && failedImages.includes(url)
-        ) && <p role="alert">{copy.imageError}</p>}
+        {[
+          draft.startImageUrl,
+          draft.endImageUrl,
+          ...(draft.positions ?? []).map((p) => p.imageUrl),
+        ].some((url) => url && failedImages.includes(url)) && (
+          <p role="alert">{copy.imageError}</p>
+        )}
         {draft.videoUrl ? (
           <ExerciseVideoPreview
             key={draft.videoUrl}

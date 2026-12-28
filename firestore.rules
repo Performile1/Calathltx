@@ -312,9 +312,37 @@ service cloud.firestore {
         && (!('en' in s) || validExerciseSeoText(s.en)) && (!('sv' in s) || validExerciseSeoText(s.sv))
         && (!('fr' in s) || validExerciseSeoText(s.fr)) && (!('de' in s) || validExerciseSeoText(s.de));
     }
+    function validPositionCaption(c) {
+      return c is map && c.keys().hasAll(['label', 'alt']) && c.keys().hasOnly(['label', 'alt'])
+        && c.label is string && c.label.size() <= 300 && c.alt is string && c.alt.size() <= 300;
+    }
+    function validPositionCaptions(c) {
+      return c is map && c.keys().hasOnly(['en', 'sv', 'fr', 'de'])
+        && (!('en' in c) || validPositionCaption(c.en)) && (!('sv' in c) || validPositionCaption(c.sv))
+        && (!('fr' in c) || validPositionCaption(c.fr)) && (!('de' in c) || validPositionCaption(c.de));
+    }
+    function validPosition(p) {
+      return p is map && p.keys().hasAll(['id', 'imageUrl']) && p.keys().hasOnly(['id', 'imageUrl', 'crop', 'captions'])
+        && p.id is string && p.id.matches('[a-zA-Z0-9_-]{1,80}')
+        && p.imageUrl != '' && mediaUrl(p.imageUrl, true)
+        && (!('crop' in p) || validCrop(p.crop))
+        && (!('captions' in p) || validPositionCaptions(p.captions));
+    }
+    function validPositions(p) {
+      return p is list && p.size() <= 8
+        && (p.size() <= 0 || validPosition(p[0]))
+        && (p.size() <= 1 || validPosition(p[1]))
+        && (p.size() <= 2 || validPosition(p[2]))
+        && (p.size() <= 3 || validPosition(p[3]))
+        && (p.size() <= 4 || validPosition(p[4]))
+        && (p.size() <= 5 || validPosition(p[5]))
+        && (p.size() <= 6 || validPosition(p[6]))
+        && (p.size() <= 7 || validPosition(p[7]))
+      ;
+    }
     function validExerciseMedia(data) {
       return data.keys().hasAll(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy', 'startCrop', 'endCrop', 'archived', 'injurySuitability', 'captions', 'seo'])
+        && data.keys().hasOnly(['startImageUrl', 'endImageUrl', 'videoUrl', 'revision', 'updatedAt', 'updatedBy', 'startCrop', 'endCrop', 'archived', 'injurySuitability', 'captions', 'seo', 'positions'])
         && mediaUrl(data.startImageUrl, true)
         && mediaUrl(data.endImageUrl, true)
         && mediaUrl(data.videoUrl, false)
@@ -322,6 +350,7 @@ service cloud.firestore {
         && (!('injurySuitability' in data) || validInjuryTags(data.injurySuitability))
         && (!('seo' in data) || validExerciseSeo(data.seo))
         && (!('captions' in data) || validCaptions(data.captions))
+        && (!('positions' in data) || validPositions(data.positions))
         && (!('startCrop' in data) || validCrop(data.startCrop))
         && (!('endCrop' in data) || validCrop(data.endCrop))
         && data.revision is int && data.revision >= 1 && data.revision <= 1000000000
