@@ -1,3 +1,4 @@
+import { MemberDashboard } from './components/MemberDashboard';
 import ShopPage from './components/ShopPage';
 import { useCmsOwner } from './hooks/useCmsOwner';
 import { MemberNotifications } from './components/MemberNotifications';
@@ -133,7 +134,7 @@ function addDaysIso(days: number): string {
 function getInitialViewMode(): 'site' | 'app' {
   if (typeof window === 'undefined') return 'site';
   const params = new URLSearchParams(window.location.search);
-  if (params.get('page') === 'shop') return 'site';
+  if (['shop','dashboard'].includes(params.get('page') ?? '')) return 'site';
   const modeParam = params.get('mode');
   if (modeParam === 'app') return 'app';
   if (modeParam === 'site') return 'site';
@@ -145,7 +146,10 @@ function getInitialViewMode(): 'site' | 'app' {
 }
 
 export default function App() {
-  const isShop = new URLSearchParams(window.location.search).get('page') === 'shop';
+  const page = new URLSearchParams(window.location.search).get('page');
+  const isShop = page === 'shop';
+  const isDashboard = page === 'dashboard';
+  const [publicGoal,setPublicGoal] = useState<UserProfile['goal']>('strength');
   const cmsOwnerUid = useCmsOwner();
   const community = useCommunity();
   const { records: exerciseRecords } = useExerciseMedia();
@@ -476,7 +480,7 @@ export default function App() {
     [workouts, measurements.length, friends.length]
   );
 
-  const reminder = useDailyReminder(Boolean(user), workouts, locale);
+  const reminder = useDailyReminder(Boolean(user) && (isDashboard || viewMode === 'app'), workouts, locale);
 
   function scrollToId(id: string) {
     const el = document.getElementById(id);
@@ -1131,7 +1135,7 @@ export default function App() {
 
   return (
     <I18nContext.Provider value={i18nValue}>
-      {!adminOpen && (
+      {!adminOpen && (isDashboard || viewMode === 'app') && (
         <AccountInitializationNotice
           issue={accountIssue}
           busy={accountInitializing}
@@ -1173,33 +1177,33 @@ export default function App() {
             onSignOut={handleSignOut}
             onOpenAdmin={openAdmin}
         canOpenAdmin={canOpenAdmin}
-            onOpenMembership={() => switchViewMode('site', 'medlemskap')}
-            onSwitchToFullSite={() => switchViewMode('site')}
+            onOpenMembership={() => window.location.assign('/?page=dashboard#medlemskap')}
+            onSwitchToFullSite={() => window.location.assign('/')}
           />
           <OfflineIndicator />
         </>
       ) : (
         <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
           <Header
-            homeLinkPrefix={isShop ? '/' : ''}
+            homeLinkPrefix={isShop || isDashboard ? '/' : ''}
             theme={theme}
             user={user}
             onToggleTheme={handleToggleTheme}
-            onPrimaryAction={() => isShop ? window.location.assign('/#timer') : user ? scrollToId('timer') : setAuthModalOpen(true)}
+            onPrimaryAction={() => isDashboard && user ? scrollToId('timer') : window.location.assign('/?page=dashboard#timer')}
             onOpenAuth={() => setAuthModalOpen(true)}
             onOpenAdmin={openAdmin}
         canOpenAdmin={canOpenAdmin}
-            onOpenAppMode={() => isShop ? window.location.assign('/?mode=app') : switchViewMode('app')}
+            onOpenAppMode={() => window.location.assign('/?mode=app')}
           />
 
-          <MemberOnly signedIn={Boolean(user) && !isShop}>
+          <MemberOnly signedIn={Boolean(user) && isDashboard}>
             <DailyReminderBanner
               reminder={reminder}
               onStartWorkout={() => scrollToId('workout-calendar')}
             />
           </MemberOnly>
 
-          {user?.status === 'suspended' && (
+          {isDashboard && user?.status === 'suspended' && (
             <div className="border-b border-[var(--accent-warning)]/40 bg-[var(--accent-warning)]/12">
               <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                 <div className="flex items-start gap-2.5 text-xs sm:text-sm">
@@ -1243,20 +1247,7 @@ export default function App() {
           />
 
           <main>
-            {isShop ? <ShopPage /> : <>
-            <LandingHero
-              goal={profile.goal}
-              onSelectGoal={(goal) => handleSaveProfile({ ...profile, goal })}
-              user={user}
-              plan={effectivePlan}
-              completedCount={workouts.length}
-              onBuildSchedule={() => scrollToId('schema')}
-              onComparePlans={() => scrollToId('medlemskap')}
-              onOpenAuth={() => setAuthModalOpen(true)}
-              onOpenAppMode={() => isShop ? window.location.assign('/?mode=app') : switchViewMode('app')}
-            />
-
-            <SponsorBanners placement="after-hero" />
+            {isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={() => setAuthModalOpen(true)}>
             {user && <>
             <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
             <TodayWorkout
@@ -1269,11 +1260,6 @@ export default function App() {
             />
             <CommunityHub onSignIn={() => setAuthModalOpen(true)} />
             </>}
-            {!user && <PublicShowcase />}
-            <SuccessStories />
-
-            <BlogSection posts={posts} />
-
             <OnboardingBuilder
               profile={profile}
               schedule={schedule}
@@ -1340,7 +1326,6 @@ export default function App() {
             />
 
             </>}
-            <SponsorBanners placement="before-membership" />
             <MembershipSection
               user={user}
               plan={effectivePlan}
@@ -1353,6 +1338,46 @@ export default function App() {
               onCreateGiftSubscription={handleCreateGiftSubscription}
               onSelectPlanPreview={handleSelectPlan}
               onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
+            />
+            </MemberDashboard> : <>
+
+            <LandingHero
+              goal={publicGoal}
+              onSelectGoal={setPublicGoal}
+              user={null}
+              plan="basic"
+              completedCount={0}
+              onBuildSchedule={() => window.location.assign('/?page=dashboard#schema')}
+              onComparePlans={() => scrollToId('medlemskap')}
+              onOpenAuth={() => window.location.assign('/?page=dashboard')}
+              onOpenAppMode={() => window.location.assign('/?mode=app')}
+            />
+
+            <SponsorBanners placement="after-hero" />
+            <PublicShowcase />
+            <SuccessStories />
+
+            <BlogSection posts={posts} />
+
+            <SponsorBanners placement="before-exercises" />
+            <ExerciseLibrary isLoggedIn={false} plan="basic" userInjuries={[]}
+              onUpgradeClick={() => window.location.assign('/?page=dashboard#ovningar')}
+              onOpenAuth={() => window.location.assign('/?page=dashboard')} />
+
+            <SponsorBanners placement="before-membership" />
+            <MembershipSection
+              user={null}
+              plan="basic"
+              pricing={pricing}
+              rewards={rewards}
+              onUpdateRewards={handleUpdateRewards}
+              onStartFreeMonth={() => window.location.assign('/?page=dashboard#medlemskap')}
+              onSendReferral={handleSendReferral}
+              onAcceptReferralDemo={handleAcceptReferralDemo}
+              onCreateGiftSubscription={handleCreateGiftSubscription}
+              onSelectPlanPreview={(plan) => window.location.assign(`/?demo=${plan}`)}
+              onOpenAuth={() => window.location.assign('/?page=dashboard')}
               onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
             />
             </>}
@@ -1369,21 +1394,22 @@ export default function App() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--text-secondary)]">
-                <a href={`${isShop ? '/' : ''}#schema`} className="hover:text-[var(--text-primary)]">
+                <a href="/?page=dashboard#schema" className="hover:text-[var(--text-primary)]">
                   {t.nav.schedule}
                 </a>
-                <a href={`${isShop ? '/' : ''}#timer`} className="hover:text-[var(--text-primary)]">
+                <a href="/?page=dashboard#timer" className="hover:text-[var(--text-primary)]">
                   {t.nav.timer}
                 </a>
                 <a
-                  href={`${isShop ? '/' : ''}#ovningar`}
+                  href={`${isShop || isDashboard ? '/' : ''}#ovningar`}
                   className="hover:text-[var(--text-primary)]"
                 >
                   {t.nav.exercises}
                 </a>
-                <a href={`${isShop ? '/' : ''}#blogg`} className="hover:text-[var(--text-primary)]">
+                <a href={`${isShop || isDashboard ? '/' : ''}#blogg`} className="hover:text-[var(--text-primary)]">
                   {adminCopy.navBlog}
                 </a>
+                <a href="/?page=dashboard" className="hover:text-[var(--text-primary)]">Dashboard</a>
                 <a href="/?page=shop" className="hover:text-[var(--text-primary)]">{locale === 'sv' ? 'Webbshop' : 'Shop'}</a>
                 {canOpenAdmin && <>
                 <button

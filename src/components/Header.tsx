@@ -44,8 +44,7 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { href: `${homeLinkPrefix}#schema`, label: t.nav.schedule },
-    { href: `${homeLinkPrefix}#timer`, label: t.nav.timer },
+    { href: '/?page=dashboard', label: 'Dashboard' },
     { href: `${homeLinkPrefix}#ovningar`, label: t.nav.exercises },
     { href: `${homeLinkPrefix}#blogg`, label: copy.navBlog },
     { href: `${homeLinkPrefix}#medlemskap`, label: t.nav.membership },

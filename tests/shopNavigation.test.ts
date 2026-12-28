@@ -33,20 +33,12 @@ test('same header links are used for main and shop with correct cross-page ancho
   const shop = renderToStaticMarkup(
     createElement(Header, { ...props, homeLinkPrefix: '/' })
   );
-  for (const section of [
-    'schema',
-    'timer',
-    'ovningar',
-    'blogg',
-    'medlemskap',
-    'top',
-  ]) {
+  for (const section of ['ovningar', 'blogg', 'medlemskap', 'top']) {
     assert.ok(main.includes(`href="#${section}"`));
     assert.ok(shop.includes(`href="/#${section}"`));
   }
+  assert.match(shop, /Dashboard/);
   for (const text of [
-    'Schedule',
-    'Timer',
     'Exercises',
     'Blog',
     'Membership',
@@ -109,7 +101,7 @@ test('shop mobile menu opens, cross-page links close it and account/theme/app ca
     );
     const nav = host.querySelector('nav[aria-label="Mobile navigation"]')!;
     assert.ok(nav);
-    assert.equal(nav.querySelector('a')!.getAttribute('href'), '/#schema');
+    assert.equal(nav.querySelector('a')!.getAttribute('href'), '/?page=dashboard');
     await act(async () =>
       nav
         .querySelector('a')!
@@ -150,7 +142,7 @@ test('shop route renders the actual main App header and footer, not a separate a
   try {
     const html = renderToStaticMarkup(createElement(ApplicationRoot));
     assert.match(html, /Main navigation/);
-    assert.match(html, /href="\/#schema"/);
+    assert.match(html, /href="\/\?page=dashboard#schema"/);
     assert.match(html, /href="\/#medlemskap"/);
     assert.match(html, /Product catalog/);
     assert.match(html, /<footer/);

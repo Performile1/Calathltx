@@ -1,0 +1,129 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { Window } from 'happy-dom';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemberDashboard } from '../src/components/MemberDashboard.tsx';
+import { CommunityProvider } from '../src/context/CommunityContext.tsx';
+registerHooks({
+  load(url, context, next) {
+    if (/\.(jpg|jpeg|png|webp)$/.test(url))
+      return {
+        format: 'module',
+        source: `export default ${JSON.stringify(url)};`,
+        shortCircuit: true,
+      };
+    return next(url, context);
+  },
+});
+const { default: ApplicationRoot } = await import('../src/ApplicationRoot.tsx');
+async function renderPage(url: string, member: boolean) {
+  const window = new Window({ url });
+  for (const key of [
+    'window',
+    'document',
+    'navigator',
+    'localStorage',
+    'HTMLElement',
+  ])
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      value:
+        key === 'window'
+          ? window
+          : (window as unknown as Record<string, unknown>)[key],
+    });
+  if (member)
+    window.localStorage.setItem(
+      'calcomp_user_v2',
+      JSON.stringify({
+        uid: 'local-member',
+        email: 'member@example.invalid',
+        displayName: 'Private Member',
+        role: 'member',
+        plan: 'pro',
+        status: 'active',
+        theme: 'day',
+        locale: 'en',
+      })
+    );
+  try {
+    return renderToStaticMarkup(createElement(ApplicationRoot));
+  } finally {
+    await window.happyDOM.close();
+  }
+}
+test('homepage remains a public presentation even for signed-in members: no timer, profile editor or personal tools', async () => {
+  for (const signedIn of [true, false]) {
+    const html = await renderPage('https://example.com/', signedIn);
+    assert.match(html, /A look inside the app/);
+    assert.match(html, /SAMPLE DATA/);
+    assert.match(html, /Guides &amp; articles/);
+    assert.match(html, /Dashboard/);
+    for (const privateText of [
+      'Your daily focus',
+      'Today ·',
+      'Built-in 15-minute timer',
+      'Mark workout completed',
+      'Create a real friend challenge',
+      'Send test alert',
+      'Log bodyweight &amp; measurements',
+      'Add a friend',
+      'value="76"',
+    ])
+      assert.ok(!html.includes(privateText), privateText);
+    assert.doesNotMatch(
+      html,
+      /id="workout-calendar"|id="schema"|id="timer"|name="friend@example.com"|Next month discount|paid month \(demo\)|Account · Basic/
+    );
+  }
+});
+test('Dashboard requires sign-in; member dashboard contains live plan, timer, calendar and community instead of marketing hero', async () => {
+  const guest = await renderPage('https://example.com/?page=dashboard', false);
+  assert.match(guest, /Sign in to use your workout tools/);
+  assert.doesNotMatch(
+    guest,
+    /id="timer"|id="schema"|id="workout-calendar"|Create a real friend challenge/
+  );
+  const member = await renderPage('https://example.com/?page=dashboard', true);
+  for (const text of [
+    'Dashboard sections',
+    'Built-in 15-minute timer',
+    'Workout calendar',
+    'Streaks, XP',
+    'Progression log',
+    'Create a real friend challenge',
+    'Daily workout reminders',
+    'Log bodyweight',
+  ])
+    assert.ok(member.includes(text), text);
+  assert.doesNotMatch(
+    member,
+    /Real bodyweight strength in 15 minutes a day|A look inside the app|calathltx.com Admin CMS/
+  );
+});
+test('Dashboard boundary never evaluates gated children for guests and preserves section anchors for members', () => {
+  const Child = () => {
+    throw new Error('Guest must not render this');
+  };
+  assert.doesNotThrow(() =>
+    renderToStaticMarkup(
+      createElement(MemberDashboard, {
+        signedIn: false,
+        onSignIn: () => {},
+        children: createElement(Child),
+      })
+    )
+  );
+  const html = renderToStaticMarkup(
+    createElement(MemberDashboard, {
+      signedIn: true,
+      onSignIn: () => {},
+      children: createElement('p', null, 'Member tools'),
+    })
+  );
+  assert.match(html, /href="#schema"/);
+  assert.match(html, /href="#workout-calendar"/);
+  assert.match(html, /href="#community"/);
+});
