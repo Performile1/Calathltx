@@ -16,12 +16,21 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import {
+  firebaseConnection,
+  requireFirebaseConnection,
+} from './config/firebaseConnection';
 import { DEFAULT_PRICING_CONFIG, PricingConfig } from './services/socialRewardsStore';
 import { Locale, ThemeMode } from './types/calcomp';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Production entry imports this module only after the configuration gate passes.
+// A non-credential placeholder permits offline component/unit imports; it is not
+// a fallback to the old project and must never be used for real authentication.
+const app = initializeApp({
+  ...firebaseConnection.options,
+  apiKey: firebaseConnection.options.apiKey || 'firebase-not-configured',
+});
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
@@ -103,6 +112,7 @@ export function isAdminEmail(email?: string | null, verified?: boolean): boolean
 }
 
 export async function signInWithGoogle(): Promise<FirebaseUser> {
+  requireFirebaseConnection();
   const result = await signInWithPopup(auth, googleProvider);
   return result.user;
 }

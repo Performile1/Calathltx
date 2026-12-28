@@ -15,7 +15,7 @@
 
 ## Required activation (not performed by the Vercel build)
 
-This repository already connects to a **named** Firestore database. `firebase.json` and `functions/database.json` use that same database. Do not deploy the rules to an unrelated/default database.
+This release targets the **`(default)` Firestore database in project `calathltx`**. `firebase.json` and `functions/database.json` now agree on that target. Follow [the new owner setup checklist](firebase-calathltx-setup.md); old named-database guidance is superseded. No users or data are migrated from the old project.
 
 A Firebase project owner must review the rules and callable code, then use their own authenticated Firebase CLI to deploy:
 
@@ -27,7 +27,7 @@ cd ..
 firebase deploy --project <the-existing-Firebase-project-id> --only functions:community,firestore:rules
 ```
 
-No Firebase service-account secret belongs in the Vite environment or browser. Cloud Functions uses its managed runtime identity. Grant it only the necessary access to this named database. The callable runs in `us-central1`; the client uses the same region. No Firebase or payment-provider credentials were available through this Vercel session, and no live rules/functions were changed.
+No Firebase service-account secret belongs in the Vite environment or browser. Cloud Functions uses its managed runtime identity. Grant it only the necessary access to this `(default)` database. The callable runs in `us-central1`; the client uses the same region. No Firebase or payment-provider credentials were available through this Vercel session, and no live rules/functions were changed.
 
 Then sign in using the existing verified Firebase administrator account (or a server-managed `admins/{uid}` entry):
 

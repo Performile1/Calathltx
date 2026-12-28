@@ -64,15 +64,15 @@ export function AdminExercises({
           <span className="block text-xs">
             {error === 'permission-denied'
               ? locale === 'sv'
-                ? 'Firestore nekade läsåtkomst. Kontrollera att reglerna är publicerade till rätt namngiven databas.'
-                : 'Firestore denied read access. Check that the rules are deployed to the correct named database.'
+                ? 'Firestore nekade läsåtkomst. Kontrollera att reglerna är publicerade till calathltx-projektets (default)-databas.'
+                : 'Firestore denied read access. Check that the rules are deployed to the calathltx project’s (default) database.'
               : locale === 'sv'
                 ? 'Kontrollera nätverksanslutningen och Firebase-konfigurationen.'
                 : 'Check the network connection and Firebase configuration.'}
           </span>
           <a
             className="block underline"
-            href="https://github.com/Performile1/Calathltx/blob/main/docs/exercise-cms.md"
+            href="https://github.com/Performile1/Calathltx/blob/main/docs/firebase-calathltx-setup.md"
             target="_blank"
             rel="noopener noreferrer"
           >

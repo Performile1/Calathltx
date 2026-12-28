@@ -1,12 +1,8 @@
 {
-  "projectId": "gen-lang-client-0170393311",
-  "appId": "1:626101333040:web:3a401385e2cc1fdbff51f5",
-  "apiKey": "AIzaSyC0yCbtZyddi25CUx_Yx4Oz5ClHbtQ5-wU",
-  "authDomain": "gen-lang-client-0170393311.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-calcomp-75294765-dbea-44d6-ac7b-248b03e482b3",
-  "storageBucket": "gen-lang-client-0170393311.firebasestorage.app",
-  "messagingSenderId": "626101333040",
-  "measurementId": "",
-  "oAuthClientId": "626101333040-ubkn6dubaanup3djk330cg0jif26da1i.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "calathltx",
+  "appId": "1:192910872393:web:ba31128aac3e3317f65498",
+  "messagingSenderId": "192910872393",
+  "authDomain": "calathltx.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "calathltx.firebasestorage.app"
 }

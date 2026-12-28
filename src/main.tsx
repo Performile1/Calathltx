@@ -1,16 +1,17 @@
-import { DemoExperience, parseDemoMode } from './components/DemoExperience';
+import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.tsx';
 import './index.css';
-import { ExerciseMediaProvider } from './context/ExerciseMediaContext';
-import { CommunityProvider } from './context/CommunityContext';
+import { firebaseConnection } from './config/firebaseConnection';
+import { FirebaseSetupRequired } from './components/FirebaseSetupRequired';
 
-const demoMode = parseDemoMode(window.location.search);
+const ApplicationRoot = lazy(() => import('./ApplicationRoot'));
 
 createRoot(document.getElementById('root')!).render(
-  <CommunityProvider readOnly={Boolean(demoMode)}>
-    <ExerciseMediaProvider>
-      {demoMode ? <DemoExperience mode={demoMode} /> : <App />}
-    </ExerciseMediaProvider>
-  </CommunityProvider>
+  firebaseConnection.ready ? (
+    <Suspense fallback={<p className="p-8">Loading calathltx…</p>}>
+      <ApplicationRoot />
+    </Suspense>
+  ) : (
+    <FirebaseSetupRequired issues={firebaseConnection.issues} />
+  )
 );
