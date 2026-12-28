@@ -10,7 +10,7 @@ export function imageUploadFeedback(error: unknown): {
     return {
       blocked: true,
       message:
-        'Image storage denied this upload. Firestore exercise saving and Storage uploads use different rules. The Firebase owner must publish storage.rules to calathltx.firebasestorage.app and confirm your verified Google account is the configured owner or has an admin claim. Remaining uploads are paused; fix access before retrying. No image from this attempt was added to the gallery.',
+        'Image storage denied this upload. Firestore exercise saving and Storage uploads use different rules. The Firebase owner must publish storage.rules to calathltx.firebasestorage.app and confirm you are signed in as the verified Google owner. Remaining uploads are paused; fix access before retrying. No image from this attempt was added to the gallery.',
     };
   if (
     code === 'storage/unauthenticated' ||
@@ -19,7 +19,7 @@ export function imageUploadFeedback(error: unknown): {
     return {
       blocked: true,
       message:
-        'Sign in with the verified Google owner account or a Storage admin claim. A Firestore registry admin or local owner preview alone cannot upload. After access is fixed, retry the queued images.',
+        'Sign in with the verified Google owner account. Generic admin claims, registry entries and local accounts cannot upload. After access is fixed, retry the queued images.',
     };
   return {
     blocked: false,

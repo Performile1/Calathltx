@@ -183,7 +183,7 @@ export function loadUser(): AppUser | null {
     uid: raw.uid ?? `local_${Date.now()}`,
     email: raw.email,
     displayName: raw.displayName ?? raw.email.split('@')[0] ?? 'Member',
-    role: raw.role === 'admin' ? 'admin' : 'member',
+    role: 'member', // Persisted/local data never grants CMS authority.
     status:
       raw.status === 'suspended' || raw.status === 'past_due'
         ? raw.status

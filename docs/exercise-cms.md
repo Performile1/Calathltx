@@ -1,5 +1,7 @@
 # Exercise media CMS
 
+> **Owner-only CMS policy:** this release restricts CMS and administrative writes/uploads to the verified Google owner. Earlier instructions below about local owner preview, generic admin claims or the admins registry are superseded. They no longer authorize CMS access. Deploy the reviewed backend changes as described in [Owner-only CMS rollout](owner-only-cms.md).
+
 > **Current backend target:** Firebase `calathltx`, Firestore `(default)`. Follow [the new connection and owner activation checklist](firebase-calathltx-setup.md) before deploying. Earlier named-database deployment advice is superseded by this confirmed new-project target. No old data is migrated.
 
 ## Scope

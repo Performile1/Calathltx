@@ -23,13 +23,28 @@ beforeEach(async () => env.clearStorage());
 const bytes = new Uint8Array([137, 80, 78, 71]);
 const admin = () =>
   env
-    .authenticatedContext('editor', { email_verified: true, admin: true })
+    .authenticatedContext('editor', {
+      email_verified: true,
+      email: 'wigrund81@gmail.com',
+      firebase: { sign_in_provider: 'google.com' },
+    })
     .storage();
-test('only a verified owner/admin claim can create images under their own UID', async () => {
+test('only the verified Google owner can create images under their own UID', async () => {
   for (const ctx of [
     env.unauthenticatedContext(),
     env.authenticatedContext('editor', { email_verified: true }),
     env.authenticatedContext('editor', { email_verified: false, admin: true }),
+    env.authenticatedContext('editor', {
+      email_verified: true,
+      admin: true,
+      email: 'other@example.invalid',
+      firebase: { sign_in_provider: 'google.com' },
+    }),
+    env.authenticatedContext('editor', {
+      email_verified: true,
+      email: 'wigrund81@gmail.com',
+      firebase: { sign_in_provider: 'password' },
+    }),
   ])
     await assertFails(
       uploadBytes(ref(ctx.storage(), 'cms-images/editor/test.png'), bytes, {

@@ -32,12 +32,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Only this verified Google owner may access privileged CMS data/actions.
+    // Local roles, admins registry entries and generic admin claims grant nothing.
     function isAdmin() {
-      return isVerified() && (
-        request.auth.token.get('admin', false) == true ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        request.auth.token.email == 'wigrund81@gmail.com'
-      );
+      return isVerified()
+        && request.auth.token.email == 'wigrund81@gmail.com'
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
     // ---- Validation Blueprints ----

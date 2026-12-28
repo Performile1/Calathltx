@@ -1,5 +1,7 @@
 # Connect and activate the new Calathltx Firebase project
 
+> **Owner-only CMS policy:** this release restricts CMS and administrative writes/uploads to the verified Google owner. Earlier instructions below about local owner preview, generic admin claims or the admins registry are superseded. They no longer authorize CMS access. Deploy the reviewed backend changes as described in [Owner-only CMS rollout](owner-only-cms.md).
+
 ## Scope and before-merge requirement
 
 This release connects the frontend and community function to the **new** Firebase project. It does **not** deploy Firebase, copy old users/documents/images, grant campaigns or change payment-provider billing.

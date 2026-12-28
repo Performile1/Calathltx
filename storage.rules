@@ -3,11 +3,11 @@ service firebase.storage {
   match /b/{bucket}/o {
     function cmsAdmin() {
       return request.auth != null && request.auth.token.email_verified == true
-        && (request.auth.token.email == 'wigrund81@gmail.com' || request.auth.token.admin == true);
+        && request.auth.token.email == 'wigrund81@gmail.com'
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
     // Public editorial assets only. No private progress photos in this prefix.
-    // Registry-only admins of the named Firestore DB need an admin custom claim
-    // from the Firebase owner for Storage; client code cannot grant this claim.
+    // Only the verified Google owner can upload; claims/registry alone do not authorize.
     match /cms-images/{uid}/{filename} {
       allow read: if true;
       allow create: if cmsAdmin() && request.auth.uid == uid

@@ -4,7 +4,7 @@ import {
   uploadBytesResumable,
   getDownloadURL,
 } from 'firebase/storage';
-import { auth, isAdminEmail } from '../firebase';
+import { auth, hasVerifiedAdminAccess } from '../firebase';
 import { withDeadline } from '../utils/asyncRecovery';
 export function validateImageFile(file: Pick<File, 'type' | 'size'>) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -24,20 +24,14 @@ export async function uploadCmsImage(
     throw new Error(
       'Sign in with a verified Firebase administrator account before uploading.'
     );
-  // Match existing Storage authorization, not the broader Firestore admin registry.
-  const token = await withDeadline(
-    user.getIdTokenResult(),
+  const allowed = await withDeadline(
+    hasVerifiedAdminAccess(user),
     15000,
-    'Upload authorization check timed out. Please reconnect and retry.'
+    'Upload authorization check timed out. Reconnect and retry.'
   );
-  if (
-    !isAdminEmail(user.email, user.emailVerified) &&
-    token.claims.admin !== true
-  )
+  if (!allowed)
     throw Object.assign(
-      new Error(
-        'This account has no Storage upload authorization. A Firestore admin registry entry alone is not sufficient. The owner must grant an admin claim or use the verified owner account.'
-      ),
+      new Error('Only the verified Google site owner can upload CMS images.'),
       { code: 'cms/upload-admin-required' }
     );
   if (signal?.aborted)

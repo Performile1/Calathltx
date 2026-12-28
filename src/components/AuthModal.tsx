@@ -21,6 +21,7 @@ interface AuthModalProps {
   onSignOut: () => void;
   onSwitchPlan: (plan: UserPlan) => void;
   onOpenAdmin: () => void;
+  canOpenAdmin?: boolean;
   onSimulateRestorePayment: (email: string) => void;
 }
 
@@ -36,6 +37,7 @@ export function AuthModal({
   onSignOut,
   onSwitchPlan,
   onOpenAdmin,
+  canOpenAdmin = false,
   onSimulateRestorePayment,
 }: AuthModalProps) {
   const { locale, t } = useI18n();
@@ -51,19 +53,19 @@ export function AuthModal({
     locale === 'sv'
       ? 'Fortsätt med Google (Firebase)'
       : locale === 'fr'
-      ? 'Continuer avec Google (Firebase)'
-      : locale === 'de'
-      ? 'Mit Google fortfahren (Firebase)'
-      : 'Continue with Google (Firebase)';
+        ? 'Continuer avec Google (Firebase)'
+        : locale === 'de'
+          ? 'Mit Google fortfahren (Firebase)'
+          : 'Continue with Google (Firebase)';
 
   const orDividerLabel =
     locale === 'sv'
       ? 'eller lokalt konto'
       : locale === 'fr'
-      ? 'ou compte local'
-      : locale === 'de'
-      ? 'oder lokales Konto'
-      : 'or local account';
+        ? 'ou compte local'
+        : locale === 'de'
+          ? 'oder lokales Konto'
+          : 'or local account';
 
   async function handleGoogleClick() {
     setBusy(true);
@@ -118,11 +120,11 @@ export function AuthModal({
         return;
       }
 
-      // Sign in against local member registry
+      // Local preview accounts are members only; owner login must use Google.
       const match = members.find(
         (m) => m.email.toLowerCase() === normalizedEmail
       );
-      if (!match) {
+      if (!match || match.role === 'admin') {
         setError(copy.wrongCredentials);
         return;
       }
@@ -140,23 +142,12 @@ export function AuthModal({
     }
   }
 
-  function handleOwnerPreview() {
-    const owner =
-      members.find((m) => m.role === 'admin') ??
-      members[0];
-    if (owner) {
-      onLoginMember(owner);
-    }
-    onClose();
-    onOpenAdmin();
-  }
-
   const statusLabel =
     user?.status === 'suspended'
       ? copy.statusSuspended
       : user?.status === 'past_due'
-      ? copy.statusPastDue
-      : copy.statusActive;
+        ? copy.statusPastDue
+        : copy.statusActive;
 
   return (
     <div
@@ -196,10 +187,12 @@ export function AuthModal({
                   {user.displayName}
                 </p>
                 <span className="text-xs font-semibold text-[var(--accent-primary)]">
-                  {user.role === 'admin' ? copy.roleAdmin : copy.roleMember}
+                  {canOpenAdmin ? copy.roleAdmin : copy.roleMember}
                 </span>
               </div>
-              <p className="text-xs text-[var(--text-secondary)]">{user.email}</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {user.email}
+              </p>
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
                 <div>
                   <span className="block text-[var(--text-muted)]">
@@ -218,8 +211,8 @@ export function AuthModal({
                       user.status === 'suspended'
                         ? 'text-[var(--accent-warning)]'
                         : user.status === 'past_due'
-                        ? 'text-[var(--accent-warning)]'
-                        : 'text-[var(--accent-success)]'
+                          ? 'text-[var(--accent-warning)]'
+                          : 'text-[var(--accent-success)]'
                     }`}
                   >
                     {statusLabel}
@@ -254,7 +247,7 @@ export function AuthModal({
               </div>
             )}
 
-            {user.role === 'admin' && (
+            {canOpenAdmin && (
               <button
                 type="button"
                 onClick={() => {
@@ -315,7 +308,11 @@ export function AuthModal({
               onClick={handleGoogleClick}
               className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-60 cursor-pointer"
             >
-              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <svg
+                className="h-4 w-4 shrink-0"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
                 <path
                   fill="#4285F4"
                   d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
@@ -432,17 +429,6 @@ export function AuthModal({
                 {mode === 'login' ? copy.tabSignIn : copy.tabRegister}
               </button>
             </form>
-
-            <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
-              <button
-                type="button"
-                onClick={handleOwnerPreview}
-                className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-              >
-                <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>{copy.ownerQuickBtn}</span>
-              </button>
-            </div>
           </div>
         )}
       </div>

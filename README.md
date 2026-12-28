@@ -2,6 +2,10 @@
 
 Multilingual (`EN`, `FR`, `DE`, `SV`) 15-minute calisthenics web app with an injury-adapted weekly schedule generator, built-in Circle/EMOM timer with Web Audio cues, 30-exercise library, progression tracking, Day/Night mode, **Creem** membership config, and **Firebase** architecture blueprint with automatic `localStorage` fallback.
 
+## Admin CMS access
+
+Only the verified Google owner account may open the CMS. The public owner-preview shortcut is removed; local/cached roles, generic admin claims and registry entries grant no CMS access. Publish this release’s reviewed Firestore/Storage rules and community function to enforce the same restriction on the backend. See [owner-only rollout](docs/owner-only-cms.md). Regular member sign-in remains available.
+
 ## Local Development
 
 ```bash

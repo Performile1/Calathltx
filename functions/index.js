@@ -1,3 +1,4 @@
+import { isOwnerToken } from './ownerPolicy.js';
 import { validateNotice, validateCoupon, couponPreview } from './marketing.js';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldPath } from 'firebase-admin/firestore';
@@ -52,10 +53,7 @@ export const community = onCall(
     const accountRef = db.doc(`communityAccounts/${uid}`);
     const now = Date.now(),
       today = new Date(now).toISOString().slice(0, 10);
-    const admin =
-      request.auth.token.admin === true ||
-      request.auth.token.email === 'wigrund81@gmail.com' ||
-      (await db.doc(`admins/${uid}`).get()).exists;
+    const admin = isOwnerToken(request.auth.token);
     const requireAdmin = () => {
       if (!admin)
         throw new HttpsError('permission-denied', 'Administrator required.');

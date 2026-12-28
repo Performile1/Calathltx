@@ -22,6 +22,7 @@ interface HeaderProps {
   onPrimaryAction: () => void;
   onOpenAuth: () => void;
   onOpenAdmin: () => void;
+  canOpenAdmin?: boolean;
   onOpenAppMode: () => void;
 }
 
@@ -32,6 +33,7 @@ export function Header({
   onPrimaryAction,
   onOpenAuth,
   onOpenAdmin,
+  canOpenAdmin = false,
   onOpenAppMode,
 }: HeaderProps) {
   const { locale, setLocale, t } = useI18n();
@@ -109,7 +111,7 @@ export function Header({
             )}
           </button>
 
-          {user?.role === 'admin' && (
+          {canOpenAdmin && (
             <button
               type="button"
               onClick={onOpenAdmin}
@@ -198,7 +200,7 @@ export function Header({
                 {link.label}
               </a>
             ))}
-            {user?.role === 'admin' && (
+            {canOpenAdmin && (
               <button
                 type="button"
                 onClick={() => {

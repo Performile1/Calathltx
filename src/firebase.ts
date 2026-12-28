@@ -1,3 +1,4 @@
+import { isOwnerToken } from '../functions/ownerPolicy.js';
 import { explicitPrices, validPrices } from './utils/pricing';
 import { initializeApp } from 'firebase/app';
 import {
@@ -22,7 +23,10 @@ import {
   firebaseConnection,
   requireFirebaseConnection,
 } from './config/firebaseConnection';
-import { DEFAULT_PRICING_CONFIG, PricingConfig } from './services/socialRewardsStore';
+import {
+  DEFAULT_PRICING_CONFIG,
+  PricingConfig,
+} from './services/socialRewardsStore';
 import { Locale, ThemeMode } from './types/calcomp';
 
 // Production entry imports this module only after the configuration gate passes.
@@ -105,11 +109,14 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-export function isAdminEmail(email?: string | null, verified?: boolean): boolean {
+export function isAdminEmail(
+  email?: string | null,
+  verified?: boolean
+): boolean {
   return Boolean(
     verified &&
-      email &&
-      email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
+    email &&
+    email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
   );
 }
 
@@ -205,7 +212,8 @@ export async function updateUserPreferencesInFirestore(
     const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
     if (patch.theme) payload.theme = patch.theme;
     if (patch.locale) payload.locale = patch.locale;
-    if (patch.displayName) payload.displayName = patch.displayName.slice(0, 120);
+    if (patch.displayName)
+      payload.displayName = patch.displayName.slice(0, 120);
     await updateDoc(ref, payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
@@ -223,7 +231,16 @@ export async function fetchPricingFromFirestore(): Promise<PricingConfig | null>
         ? Math.round(v)
         : fb;
     return explicitPrices({
-      ...Object.fromEntries(['basicMonthlyWithoutCard','basicYearlyWithoutCard','proMonthlyWithoutCard','proYearlyWithoutCard'].filter((key) => typeof d[key as keyof PricingConfig] === 'number').map((key) => [key, num(d[key as keyof PricingConfig], 0)])),
+      ...Object.fromEntries(
+        [
+          'basicMonthlyWithoutCard',
+          'basicYearlyWithoutCard',
+          'proMonthlyWithoutCard',
+          'proYearlyWithoutCard',
+        ]
+          .filter((key) => typeof d[key as keyof PricingConfig] === 'number')
+          .map((key) => [key, num(d[key as keyof PricingConfig], 0)])
+      ),
       basicYearlyMonthly: num(
         d.basicYearlyMonthly,
         DEFAULT_PRICING_CONFIG.basicYearlyMonthly
@@ -254,7 +271,10 @@ export async function fetchPricingFromFirestore(): Promise<PricingConfig | null>
       ),
     });
   } catch (error) {
-    console.warn('Could not load Firestore pricing, using local fallback:', error);
+    console.warn(
+      'Could not load Firestore pricing, using local fallback:',
+      error
+    );
     return null;
   }
 }
@@ -264,20 +284,43 @@ export async function savePricingToFirestore(
 ): Promise<void> {
   const uid = auth.currentUser?.uid;
   if (!uid) {
-    throw new Error('Sign in with a verified Firebase administrator to save shared pricing.');
+    throw new Error(
+      'Sign in with a verified Firebase administrator to save shared pricing.'
+    );
   }
   validPrices(pricing);
   const path = 'settings/pricing';
   try {
     await setDoc(doc(db, 'settings', 'pricing'), {
       ...explicitPrices(pricing),
-      basicYearlyMonthly: Math.min(999, Math.max(0, Math.round(pricing.basicYearlyMonthly))),
-      basicMonthlyWithCard: Math.min(999, Math.max(0, Math.round(pricing.basicMonthlyWithCard))),
-      proYearlyMonthly: Math.min(999, Math.max(0, Math.round(pricing.proYearlyMonthly))),
-      proMonthlyWithCard: Math.min(999, Math.max(0, Math.round(pricing.proMonthlyWithCard))),
-      noCardSurchargeMonthly: Math.min(999, Math.max(0, Math.round(pricing.noCardSurchargeMonthly))),
-      referralDiscountBasicUsd: Math.min(999, Math.max(0, Math.round(pricing.referralDiscountBasicUsd))),
-      referralDiscountProUsd: Math.min(999, Math.max(0, Math.round(pricing.referralDiscountProUsd))),
+      basicYearlyMonthly: Math.min(
+        999,
+        Math.max(0, Math.round(pricing.basicYearlyMonthly))
+      ),
+      basicMonthlyWithCard: Math.min(
+        999,
+        Math.max(0, Math.round(pricing.basicMonthlyWithCard))
+      ),
+      proYearlyMonthly: Math.min(
+        999,
+        Math.max(0, Math.round(pricing.proYearlyMonthly))
+      ),
+      proMonthlyWithCard: Math.min(
+        999,
+        Math.max(0, Math.round(pricing.proMonthlyWithCard))
+      ),
+      noCardSurchargeMonthly: Math.min(
+        999,
+        Math.max(0, Math.round(pricing.noCardSurchargeMonthly))
+      ),
+      referralDiscountBasicUsd: Math.min(
+        999,
+        Math.max(0, Math.round(pricing.referralDiscountBasicUsd))
+      ),
+      referralDiscountProUsd: Math.min(
+        999,
+        Math.max(0, Math.round(pricing.referralDiscountProUsd))
+      ),
       updatedAt: serverTimestamp(),
       updatedBy: uid,
     });
@@ -286,12 +329,12 @@ export async function savePricingToFirestore(
   }
 }
 
-/** UI hint only; Firestore/Storage rules remain the authorization boundary. */
-export async function hasVerifiedAdminAccess(user: FirebaseUser): Promise<boolean> {
-  if (!user.emailVerified) return false;
-  if (isAdminEmail(user.email, user.emailVerified)) return true;
+/** UI hint only; Firebase rules and callable policy enforce the same owner boundary. */
+export async function hasVerifiedAdminAccess(
+  user: FirebaseUser
+): Promise<boolean> {
+  if (!user.emailVerified || !isAdminEmail(user.email, user.emailVerified))
+    return false;
   const token = await user.getIdTokenResult();
-  if (token.claims.admin === true) return true;
-  try { return (await getDoc(doc(db, 'admins', user.uid))).exists(); }
-  catch { return false; }
+  return isOwnerToken(token.claims);
 }
