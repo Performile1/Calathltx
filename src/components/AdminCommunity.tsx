@@ -1,3 +1,4 @@
+import { SponsorAffiliateFields } from './SponsorAffiliateFields';
 import { PartnerOfferImageEditor } from './PartnerOfferImageEditor';
 import { FirebaseActivationHelp } from './FirebaseActivationHelp';
 import { SponsorBanner } from './SponsorBanners';
@@ -175,18 +176,23 @@ export function AdminCommunity() {
             ok: boolean;
             sponsorPlacements?: boolean;
             offerImages?: boolean;
+            sponsorAffiliates?: boolean;
           }>('saveSettings', draft);
           if (result?.ok)
             setNotice(
-              draft.offers.some(
-                (offer) =>
-                  offer.imageUrl !== undefined || offer.imageAlt !== undefined
-              ) && !result.offerImages
-                ? 'Server did not confirm partner image support. Other settings may have saved, but offer images are NOT confirmed. Deploy the updated community Cloud Function, reload and verify before retrying.'
-                : draft.sponsors.some((s) => s.placement) &&
-                    !result.sponsorPlacements
-                  ? 'Server did not confirm sponsor placement support. Other settings may have saved, but positions are NOT confirmed. Deploy the updated community Cloud Function and reload before retrying.'
-                  : 'Shared settings saved, including sponsor positions. Existing membership grants and redemption terms remain unchanged.'
+              draft.sponsors.some((s) => s.affiliateUrl) &&
+                !result.sponsorAffiliates
+                ? 'Server did not confirm affiliate link support. Other settings may have saved, but affiliate links are NOT confirmed. Deploy the updated community function and reload.'
+                : draft.offers.some(
+                      (offer) =>
+                        offer.imageUrl !== undefined ||
+                        offer.imageAlt !== undefined
+                    ) && !result.offerImages
+                  ? 'Server did not confirm partner image support. Other settings may have saved, but offer images are NOT confirmed. Deploy the updated community Cloud Function, reload and verify before retrying.'
+                  : draft.sponsors.some((s) => s.placement) &&
+                      !result.sponsorPlacements
+                    ? 'Server did not confirm sponsor placement support. Other settings may have saved, but positions are NOT confirmed. Deploy the updated community Cloud Function and reload before retrying.'
+                    : 'Shared settings saved, including sponsor positions. Existing membership grants and redemption terms remain unchanged.'
             );
         }}
       >
@@ -262,6 +268,17 @@ export function AdminCommunity() {
               className="space-y-2 border-t border-[var(--border-subtle)] pt-3"
             >
               <legend>Sponsor {index + 1}</legend>
+              <SponsorAffiliateFields
+                sponsor={s}
+                onChange={(affiliateUrl) =>
+                  update(
+                    'sponsors',
+                    draft.sponsors.map((x) =>
+                      x.id === s.id ? { ...x, affiliateUrl } : x
+                    )
+                  )
+                }
+              />
               <label className="block">
                 {locale === 'sv'
                   ? 'Placering på webbplatsen'
@@ -301,14 +318,14 @@ export function AdminCommunity() {
                       {
                         name: 'Sponsor name',
                         message: 'Banner text',
-                        url: 'Destination (HTTPS)',
+                        url: 'Normal destination (HTTPS; optional with affiliate link)',
                         startsAt: 'Start date',
                         endsAt: 'End date',
                       }[key]
                     }
                     <input
                       className="experience-input"
-                      required
+                      required={key !== 'url' || !s.affiliateUrl}
                       maxLength={
                         key === 'message' ? 300 : key === 'url' ? 2000 : 100
                       }

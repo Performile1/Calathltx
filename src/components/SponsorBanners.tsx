@@ -1,3 +1,4 @@
+import { isMediaUrl } from '../utils/exerciseMedia';
 import { useCommunity } from '../context/CommunityContext';
 import { useI18n } from '../i18n';
 import type { Sponsor } from '../types/community';
@@ -12,6 +13,10 @@ export function SponsorBanner({
   sponsor: Sponsor;
   swedish: boolean;
 }) {
+  const affiliate = Boolean(sponsor.affiliateUrl);
+  const destination = sponsor.affiliateUrl || sponsor.url;
+  const safeDestination =
+    destination && isMediaUrl(destination) ? destination : undefined;
   return (
     <aside className="experience-card">
       <p className="text-xs uppercase tracking-widest">
@@ -19,14 +24,23 @@ export function SponsorBanner({
         {sponsor.name}
       </p>
       <p className="my-2">{sponsor.message}</p>
-      <a
-        className="font-bold underline"
-        href={sponsor.url}
-        target="_blank"
-        rel="sponsored noopener noreferrer"
-      >
-        {swedish ? 'Besök sponsorn' : 'Visit sponsor'}
-      </a>
+      {affiliate && (
+        <p className="mb-2 text-xs">
+          {swedish
+            ? 'Affiliatelänk – vi kan få provision om du handlar via länken.'
+            : 'Affiliate link — we may earn a commission if you buy through this link.'}
+        </p>
+      )}
+      {safeDestination && (
+        <a
+          className="font-bold underline"
+          href={safeDestination}
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+        >
+          {swedish ? 'Besök sponsorn' : 'Visit sponsor'}
+        </a>
+      )}
     </aside>
   );
 }

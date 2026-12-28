@@ -78,7 +78,13 @@ export function validateSettings(input) {
           id: text(s.id, 80),
           name: text(s.name, 100),
           message: text(s.message, 300),
-          url: httpsUrl(s.url),
+          url: httpsUrl(s.url || s.affiliateUrl),
+          ...(s.affiliateUrl === undefined
+            ? {}
+            : {
+                affiliateUrl:
+                  s.affiliateUrl === '' ? '' : httpsUrl(s.affiliateUrl),
+              }),
           ...(s.placement === undefined ? {} : { placement: s.placement }),
           startsAt,
           endsAt,

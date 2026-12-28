@@ -146,3 +146,55 @@ test('partner offer images persist optional HTTPS URLs/alt without changing rede
       validateSettings({ ...settings, offers: [{ ...offer, ...invalid }] })
     );
 });
+
+test('sponsor affiliate URLs preserve attribution parameters, stay optional and reject unsafe links', () => {
+  const sponsor = {
+    id: 's',
+    name: 'Partner',
+    message: 'Message',
+    url: 'https://example.com/',
+    startsAt: '2026-12-01',
+    endsAt: '2027-01-31',
+    enabled: true,
+  };
+  assert.deepEqual(
+    validateSettings({ ...settings, sponsors: [sponsor] }).sponsors[0],
+    sponsor
+  );
+  const affiliateUrl =
+    'https://partner.example/product?ref=calathltx&campaign=winter%20offer#details';
+  assert.equal(
+    validateSettings({ ...settings, sponsors: [{ ...sponsor, affiliateUrl }] })
+      .sponsors[0].affiliateUrl,
+    affiliateUrl
+  );
+  assert.equal(
+    validateSettings({
+      ...settings,
+      sponsors: [{ ...sponsor, affiliateUrl: '' }],
+    }).sponsors[0].affiliateUrl,
+    ''
+  );
+  assert.equal(
+    validateSettings({
+      ...settings,
+      sponsors: [{ ...sponsor, url: '', affiliateUrl }],
+    }).sponsors[0].url,
+    affiliateUrl
+  );
+  for (const invalid of [
+    'javascript:alert(1)',
+    'http://example.com',
+    'https://user:pass@example.com',
+    '/relative',
+    null,
+    5,
+    'https://example.com/' + 'x'.repeat(2000),
+  ])
+    assert.throws(() =>
+      validateSettings({
+        ...settings,
+        sponsors: [{ ...sponsor, affiliateUrl: invalid }],
+      })
+    );
+});
