@@ -81,6 +81,7 @@ interface MobileAppShellProps {
   onGoogleSignIn: () => Promise<void>;
   onSignOut: () => void;
   onOpenAdmin: () => void;
+  canOpenAdmin?: boolean;
   onOpenMembership: () => void;
   onSwitchToFullSite: () => void;
 }
@@ -116,6 +117,7 @@ export function MobileAppShell({
   onGoogleSignIn,
   onSignOut,
   onOpenAdmin,
+  canOpenAdmin = false,
   onOpenMembership,
   onSwitchToFullSite,
 }: MobileAppShellProps) {
@@ -658,7 +660,7 @@ export function MobileAppShell({
                 </div>
               </div>
 
-              {user?.role === 'admin' && (
+              {canOpenAdmin && (
                 <div className="p-4">
                   <button
                     type="button"

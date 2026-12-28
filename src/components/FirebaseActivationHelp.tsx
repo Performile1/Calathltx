@@ -21,10 +21,9 @@ export function FirebaseActivationHelp() {
           project, not a new/default database.
         </li>
         <li>
-          Sign in with a verified administrator. Firestore recognizes the
-          existing owner, an admin custom claim, or the server-managed admins
-          registry. Storage uploads require the existing owner or an admin
-          custom claim; a local demo is never authorized.
+          Sign in as the verified Google site owner. Admin claims, registry
+          entries, local accounts and demo previews do not authorize CMS access
+          or image uploads.
         </li>
         <li>
           Create missing exercise records in Exercises, save shared settings in

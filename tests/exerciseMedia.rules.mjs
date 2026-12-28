@@ -51,12 +51,34 @@ const fields = (uid = 'editor', revision = 1) => ({
   updatedBy: uid,
 });
 const adminDb = () =>
-  env.authenticatedContext('editor', { email_verified: true }).firestore();
-test('only a verified registered admin can create a known exercise', async () => {
+  env
+    .authenticatedContext('editor', {
+      email_verified: true,
+      email: 'wigrund81@gmail.com',
+      firebase: { sign_in_provider: 'google.com' },
+    })
+    .firestore();
+test('only the verified Google owner can create a known exercise', async () => {
   for (const context of [
     env.unauthenticatedContext(),
     env.authenticatedContext('member', { email_verified: true }),
     env.authenticatedContext('editor', { email_verified: false }),
+    env.authenticatedContext('editor', {
+      email_verified: true,
+      admin: true,
+      email: 'other@example.invalid',
+      firebase: { sign_in_provider: 'google.com' },
+    }),
+    env.authenticatedContext('editor', {
+      email_verified: true,
+      email: 'wigrund81@gmail.com',
+      firebase: { sign_in_provider: 'password' },
+    }),
+    env.authenticatedContext('editor', {
+      email_verified: false,
+      email: 'wigrund81@gmail.com',
+      firebase: { sign_in_provider: 'google.com' },
+    }),
   ]) {
     await assertFails(
       setDoc(doc(context.firestore(), 'exerciseMedia', 'bird_dog'), fields())

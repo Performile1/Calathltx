@@ -1,3 +1,4 @@
+import { useCmsOwner } from './hooks/useCmsOwner';
 import { MemberNotifications } from './components/MemberNotifications';
 import { explicitPrices } from './utils/pricing';
 import { AccountInitializationNotice } from './components/AccountInitializationNotice';
@@ -25,7 +26,6 @@ import {
 import {
   auth,
   fetchPricingFromFirestore,
-  isAdminEmail,
   onAuthStateChanged,
   savePricingToFirestore,
   signInWithGoogle,
@@ -143,12 +143,16 @@ function getInitialViewMode(): 'site' | 'app' {
 }
 
 export default function App() {
+  const cmsOwnerUid = useCmsOwner();
   const community = useCommunity();
   const { records: exerciseRecords } = useExerciseMedia();
   const activeCatalog = useMemo(() => applyCatalogPolicy(EXERCISES, exerciseRecords), [exerciseRecords]);
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [locale, setLocaleState] = useState<Locale>(() => loadLocale());
   const [user, setUser] = useState<AppUser | null>(() => loadUser());
+  const canOpenAdmin = cmsOwnerUid !== null
+    && auth.currentUser?.uid === cmsOwnerUid
+    && user?.uid === cmsOwnerUid && user.authSource === 'firebase';
   const [plan, setPlan] = useState<UserPlan>(() => loadUser()?.plan ?? 'basic');
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [workouts, setWorkouts] = useState<WorkoutLog[]>(() => loadWorkouts());
@@ -169,6 +173,14 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [docsModalOpen, setDocsModalOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  useEffect(() => {
+    if (!canOpenAdmin) { setAdminOpen(false); setDocsModalOpen(false); }
+  }, [canOpenAdmin]);
+  function openAdmin() {
+    if (canOpenAdmin) setAdminOpen(true);
+    else setAuthModalOpen(true);
+  }
+
 
   // CMS, Member Registry, Billing & Playbook state
   const [members, setMembers] = useState<MemberRecord[]>(() => loadMembers());
@@ -196,14 +208,14 @@ export default function App() {
 
   useEffect(() => {
     return watchPosts(
-      user?.authSource === 'firebase' && user.role === 'admin',
+      canOpenAdmin,
       (next) => {setPosts(next);setPostError('');},
       () =>
         setPostError(
           'Unable to load shared articles. Publishing is not confirmed.'
         )
     );
-  }, [user?.role, user?.authSource]);
+  }, [canOpenAdmin]);
   const [postError, setPostError] = useState('');
 
   const t = DICTIONARIES[locale];
@@ -339,14 +351,14 @@ export default function App() {
     if (
       match.status !== user.status ||
       match.plan !== user.plan ||
-      match.role !== user.role ||
+      user.role !== 'member' ||
       match.suspendedReason !== user.suspendedReason
     ) {
       const updated: AppUser = {
         ...user,
         status: match.status,
         plan: match.plan,
-        role: match.role,
+        role: 'member',
         suspendedReason: match.suspendedReason,
         updatedAt: new Date().toISOString(),
       };
@@ -629,13 +641,14 @@ export default function App() {
   }
 
   function handleLoginMember(member: MemberRecord) {
+    if (member.role === 'admin') return; // Owner must authenticate with Google.
     const logged = createLocalUser(
       member.email,
       member.displayName,
       member.plan,
       theme,
       locale,
-      member.role,
+      'member',
       member.status,
       member.suspendedReason,
       member.id
@@ -1155,7 +1168,8 @@ export default function App() {
             onOpenAuth={() => setAuthModalOpen(true)}
             onGoogleSignIn={handleGoogleSignIn}
             onSignOut={handleSignOut}
-            onOpenAdmin={() => setAdminOpen(true)}
+            onOpenAdmin={openAdmin}
+        canOpenAdmin={canOpenAdmin}
             onOpenMembership={() => switchViewMode('site', 'medlemskap')}
             onSwitchToFullSite={() => switchViewMode('site')}
           />
@@ -1169,7 +1183,8 @@ export default function App() {
             onToggleTheme={handleToggleTheme}
             onPrimaryAction={() => user ? scrollToId('timer') : setAuthModalOpen(true)}
             onOpenAuth={() => setAuthModalOpen(true)}
-            onOpenAdmin={() => setAdminOpen(true)}
+            onOpenAdmin={openAdmin}
+        canOpenAdmin={canOpenAdmin}
             onOpenAppMode={() => switchViewMode('app')}
           />
 
@@ -1220,7 +1235,7 @@ export default function App() {
           <CheckoutBanner
             status={checkoutStatus}
             onDismiss={handleDismissCheckoutBanner}
-            onOpenDocs={() => setDocsModalOpen(true)}
+            onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
           />
 
           <main>
@@ -1333,7 +1348,7 @@ export default function App() {
               onCreateGiftSubscription={handleCreateGiftSubscription}
               onSelectPlanPreview={handleSelectPlan}
               onOpenAuth={() => setAuthModalOpen(true)}
-              onOpenDocs={() => setDocsModalOpen(true)}
+              onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
             />
           </main>
 
@@ -1363,9 +1378,10 @@ export default function App() {
                 <a href="#blogg" className="hover:text-[var(--text-primary)]">
                   {adminCopy.navBlog}
                 </a>
+                {canOpenAdmin && <>
                 <button
                   type="button"
-                  onClick={() => setAdminOpen(true)}
+                  onClick={openAdmin}
                   className="font-semibold text-[var(--accent-primary)] hover:underline underline-offset-4 cursor-pointer"
                 >
                   {adminCopy.adminAccessBtn}
@@ -1377,6 +1393,7 @@ export default function App() {
                 >
                   {t.footer.docsBtn}
                 </button>
+                </>}
               </div>
             </div>
           </footer>
@@ -1395,11 +1412,12 @@ export default function App() {
         onGoogleSignIn={handleGoogleSignIn}
         onSignOut={handleSignOut}
         onSwitchPlan={handleSelectPlan}
-        onOpenAdmin={() => setAdminOpen(true)}
+        onOpenAdmin={openAdmin}
+        canOpenAdmin={canOpenAdmin}
         onSimulateRestorePayment={handleSimulateRestorePayment}
       />
 
-      <AdminDashboard
+      {canOpenAdmin && <AdminDashboard
         open={adminOpen}
         accountRecovery={
           <AccountInitializationNotice
@@ -1409,9 +1427,7 @@ export default function App() {
             onSignIn={() => { setAdminOpen(false); setAuthModalOpen(true); }}
           />
         }
-        canEditExerciseMedia={
-          user?.authSource === 'firebase' && user.role === 'admin'
-        }
+        canEditExerciseMedia={canOpenAdmin}
         postError={postError}
         members={members}
         posts={posts}
@@ -1433,13 +1449,13 @@ export default function App() {
         onDeletePost={handleDeletePost}
         onTogglePostStatus={handleTogglePostStatus}
         onCycleQaStatus={handleCycleQaStatus}
-        onOpenDocs={() => setDocsModalOpen(true)}
-      />
+        onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
+      />}
 
-      <ArchitectureModal
+      {canOpenAdmin && <ArchitectureModal
         open={docsModalOpen}
         onClose={() => setDocsModalOpen(false)}
-      />
+      />}
     </I18nContext.Provider>
   );
 }
