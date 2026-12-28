@@ -14,6 +14,7 @@ import {
   getDoc,
   getDocs,
   serverTimestamp,
+  runTransaction,
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
@@ -195,4 +196,48 @@ test('exercise SEO accepts bounded locale fields and rejects malformed or unknow
       seo: { en: text, sv: { ...text, title: 'Armhävningar' } },
     })
   );
+});
+
+test('verified account bootstrap can create its own basic record and retries preserve existing fields', async () => {
+  const user = env
+    .authenticatedContext('new-member', {
+      email_verified: true,
+      email: 'member@example.invalid',
+    })
+    .firestore();
+  const ref = doc(user, 'users', 'new-member');
+  const data = {
+    ownerId: 'new-member',
+    displayName: 'Member',
+    email: 'member@example.invalid',
+    plan: 'basic',
+    theme: 'day',
+    locale: 'en',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  await assertSucceeds(
+    runTransaction(user, async (tx) => {
+      const snapshot = await tx.get(ref);
+      if (!snapshot.exists()) tx.set(ref, data);
+    })
+  );
+  await updateDoc(ref, {
+    displayName: 'Edited name',
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(
+    runTransaction(user, async (tx) => {
+      const snapshot = await tx.get(ref);
+      if (!snapshot.exists()) tx.set(ref, data);
+    })
+  );
+  assert.equal((await getDoc(ref)).data().displayName, 'Edited name');
+  await assertFails(
+    updateDoc(ref, { plan: 'pro', updatedAt: serverTimestamp() })
+  );
+  const other = env
+    .authenticatedContext('other', { email_verified: true })
+    .firestore();
+  await assertFails(getDoc(doc(other, 'users', 'new-member')));
 });

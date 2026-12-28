@@ -104,3 +104,45 @@ test('sponsor placement persists valid slots, defaults legacy records and reject
       validateSettings({ ...settings, sponsors: [{ ...sponsor, placement }] })
     );
 });
+
+test('partner offer images persist optional HTTPS URLs/alt without changing redemption terms', () => {
+  const offer = {
+    id: 'offer',
+    partner: 'Partner',
+    title: 'Reward',
+    cost: 100,
+    terms: 'Terms',
+    expiresAt: '2027-01-31',
+    enabled: true,
+  };
+  assert.deepEqual(
+    validateSettings({ ...settings, offers: [offer] }).offers[0],
+    offer
+  );
+  const withImage = {
+    ...offer,
+    imageUrl: 'https://example.com/product.png',
+    imageAlt: 'Product image',
+  };
+  assert.deepEqual(
+    validateSettings({ ...settings, offers: [withImage] }).offers[0],
+    withImage
+  );
+  const removed = validateSettings({
+    ...settings,
+    offers: [{ ...offer, imageUrl: '', imageAlt: '' }],
+  }).offers[0];
+  assert.equal(removed.imageUrl, '');
+  assert.equal(removed.cost, 100);
+  assert.equal(removed.terms, 'Terms');
+  for (const invalid of [
+    { imageUrl: 'javascript:alert(1)' },
+    { imageUrl: 'http://example.com/a.png' },
+    { imageAlt: 5 },
+    { imageAlt: 'x'.repeat(301) },
+    { imageUrl: 'https://example.com/' + 'x'.repeat(2000) },
+  ])
+    assert.throws(() =>
+      validateSettings({ ...settings, offers: [{ ...offer, ...invalid }] })
+    );
+});

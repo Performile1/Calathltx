@@ -1,3 +1,4 @@
+import { PartnerOfferImageEditor } from './PartnerOfferImageEditor';
 import { FirebaseActivationHelp } from './FirebaseActivationHelp';
 import { SponsorBanner } from './SponsorBanners';
 import {
@@ -28,6 +29,10 @@ export function AdminCommunity() {
   const { t, locale } = useI18n();
   const [draft, setDraft] = useState<CommunitySettings>(settings);
   const [notice, setNotice] = useState('');
+  const [uploadingOffers, setUploadingOffers] = useState<
+    Record<string, boolean>
+  >({});
+  const offerUploading = Object.values(uploadingOffers).some(Boolean);
   const [metrics, setMetrics] = useState<Record<string, number> | null>(null);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [billingQueue, setBillingQueue] = useState<
@@ -89,7 +94,7 @@ export function AdminCommunity() {
         <p>These counters use shared records, never seeded demo members.</p>
         <button
           className="experience-button secondary"
-          disabled={busy}
+          disabled={busy || offerUploading}
           onClick={async () => {
             const result = await run<Record<string, number>>('metrics');
             if (result) setMetrics(result);
@@ -165,16 +170,23 @@ export function AdminCommunity() {
         className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (offerUploading) return;
           const result = await run<{
             ok: boolean;
             sponsorPlacements?: boolean;
+            offerImages?: boolean;
           }>('saveSettings', draft);
           if (result?.ok)
             setNotice(
-              draft.sponsors.some((s) => s.placement) &&
-                !result.sponsorPlacements
-                ? 'Server did not confirm sponsor placement support. Other settings may have saved, but positions are NOT confirmed. Deploy the updated community Cloud Function and reload before retrying.'
-                : 'Shared settings saved, including sponsor positions. Existing membership grants and redemption terms remain unchanged.'
+              draft.offers.some(
+                (offer) =>
+                  offer.imageUrl !== undefined || offer.imageAlt !== undefined
+              ) && !result.offerImages
+                ? 'Server did not confirm partner image support. Other settings may have saved, but offer images are NOT confirmed. Deploy the updated community Cloud Function, reload and verify before retrying.'
+                : draft.sponsors.some((s) => s.placement) &&
+                    !result.sponsorPlacements
+                  ? 'Server did not confirm sponsor placement support. Other settings may have saved, but positions are NOT confirmed. Deploy the updated community Cloud Function and reload before retrying.'
+                  : 'Shared settings saved, including sponsor positions. Existing membership grants and redemption terms remain unchanged.'
             );
         }}
       >
@@ -389,6 +401,23 @@ export function AdminCommunity() {
               className="space-y-2 border-t border-[var(--border-subtle)] pt-3"
             >
               <legend>Offer {index + 1}</legend>
+              <PartnerOfferImageEditor
+                offer={o}
+                onBusy={(active) =>
+                  setUploadingOffers((previous) => ({
+                    ...previous,
+                    [o.id]: active,
+                  }))
+                }
+                onChange={(patch) =>
+                  update(
+                    'offers',
+                    draft.offers.map((offer) =>
+                      offer.id === o.id ? { ...offer, ...patch } : offer
+                    )
+                  )
+                }
+              />
               {(
                 ['partner', 'title', 'cost', 'terms', 'expiresAt'] as const
               ).map((key) => (
@@ -478,6 +507,8 @@ export function AdminCommunity() {
                   terms: '',
                   expiresAt: '',
                   enabled: false,
+                  imageUrl: '',
+                  imageAlt: '',
                 },
               ])
             }
@@ -583,7 +614,13 @@ export function AdminCommunity() {
             Add reviewed video
           </button>
         </section>
-        <button className="experience-button" disabled={busy}>
+        {offerUploading && (
+          <p role="status">
+            Partner image upload pending. Cancel it or wait before saving shared
+            settings.
+          </p>
+        )}
+        <button className="experience-button" disabled={busy || offerUploading}>
           Save shared campaign, sponsors, offers & videos
         </button>
       </form>
@@ -596,7 +633,7 @@ export function AdminCommunity() {
         </p>
         <button
           className="experience-button secondary"
-          disabled={busy}
+          disabled={busy || offerUploading}
           onClick={async () => {
             if (
               !window.confirm(

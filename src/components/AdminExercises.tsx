@@ -22,6 +22,10 @@ export function AdminExercises({
   const copy = exerciseCmsCopy(locale);
   const { records, loading, error, retry } = useExerciseMedia();
   const { settings } = useCommunity();
+  const [hasLoaded, setHasLoaded] = useState(!loading);
+  useEffect(() => {
+    if (!loading) setHasLoaded(true);
+  }, [loading]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [selectedId, setSelectedId] = useState(EXERCISES[0].id);
@@ -80,10 +84,13 @@ export function AdminExercises({
               ? 'Aktiveringsinstruktioner för Firebase'
               : 'Firebase activation instructions'}
           </a>
+          <span className="block text-xs">
+            Retry keeps your current draft. It does not change Firebase
+            permissions.
+          </span>
           <button
             type="button"
             className="experience-button secondary"
-            disabled={dirty}
             onClick={retry}
           >
             {locale === 'sv' ? 'Försök ansluta igen' : 'Retry connection'}
@@ -201,12 +208,16 @@ export function AdminExercises({
               </span>
               <span className="block break-all text-xs">{exercise.id}</span>
               <span className="text-xs">
-                {records[exercise.id]?.archived ? 'Archived / removed' : records[exercise.id] ? copy.saved : copy.builtin}
+                {records[exercise.id]?.archived
+                  ? 'Archived / removed'
+                  : records[exercise.id]
+                    ? copy.saved
+                    : copy.builtin}
               </span>
             </button>
           ))}
         </div>
-        {(!loading || dirty) && (
+        {hasLoaded && (
           <ExerciseMediaEditor
             key={selected.id}
             exerciseId={selected.id}

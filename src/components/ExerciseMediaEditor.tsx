@@ -3,7 +3,7 @@ import { CmsImageUpload } from './CmsImageUpload';
 import { ExerciseEditorialEditor } from './ExerciseEditorialEditor';
 import { ImageCropEditor } from './ImageCropEditor';
 import { FULL_IMAGE, type ImageCrop } from '../utils/imageCrop';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MOTION_CONFIGS } from '../data/exerciseMotion';
 import {
   EMPTY_EXERCISE_MEDIA,
@@ -134,9 +134,12 @@ export function ExerciseMediaEditor({
   const [revision, setRevision] = useState(saved?.revision ?? 0);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadSession, setUploadSession] = useState(0);
+  const saveAttempt = useRef(0);
   const [uploadTarget, setUploadTarget] = useState<'both' | 'start' | 'end'>(
     'both'
   );
+  const [saveUncertain, setSaveUncertain] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [failedImages, setFailedImages] = useState<string[]>([]);
@@ -176,15 +179,31 @@ export function ExerciseMediaEditor({
     setNotice('');
     setError('');
   }
+  function discard() {
+    if (busy) setSaveUncertain(true);
+    saveAttempt.current++;
+    setBusy(false);
+    setUploadSession((n) => n + 1);
+    setUploading(false);
+    setDraft(baseline);
+    setError('');
+    setNotice('');
+    setFailedImages([]);
+  }
   function reload() {
     if (dirty && !window.confirm(copy.discard)) return;
     const next = saved ?? {
       ...EMPTY_EXERCISE_MEDIA,
       videoUrl: initialVideoUrl,
     };
+    saveAttempt.current++;
+    setBusy(false);
+    setUploadSession((n) => n + 1);
+    setUploading(false);
     setDraft(next);
     setBaseline(next);
     setRevision(saved?.revision ?? 0);
+    setSaveUncertain(false);
     setError('');
     setNotice('');
   }
@@ -193,21 +212,24 @@ export function ExerciseMediaEditor({
       className="experience-card space-y-4 min-w-0"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!canSave || busy || uploading || conflict) return;
+        if (!canSave || busy || uploading || conflict || saveUncertain) return;
         setError('');
         setNotice('');
         setBusy(true);
+        const attempt = ++saveAttempt.current;
         try {
           const clean = validateExerciseMedia(exerciseId, draft);
           const result = await onSave(clean, revision);
+          if (attempt !== saveAttempt.current) return;
           setDraft(result);
           setBaseline(result);
           setRevision(result.revision);
           setNotice(copy.done);
         } catch (e) {
-          setError(e instanceof Error ? e.message : copy.unavailable);
+          if (attempt === saveAttempt.current)
+            setError(e instanceof Error ? e.message : copy.unavailable);
         } finally {
-          setBusy(false);
+          if (attempt === saveAttempt.current) setBusy(false);
         }
       }}
     >
@@ -216,11 +238,12 @@ export function ExerciseMediaEditor({
         {exerciseId} · {saved ? copy.saved : copy.builtin}
       </p>
       {conflict && <p role="alert">{copy.conflict}</p>}
-      <fieldset disabled={busy || uploading} className="space-y-4 min-w-0">
+      <fieldset disabled={busy} className="space-y-4 min-w-0">
         <label className="block text-sm">
           Upload image to
           <select
             className="experience-input"
+            disabled={uploading}
             value={uploadTarget}
             onChange={(e) =>
               setUploadTarget(e.target.value as 'both' | 'start' | 'end')
@@ -232,6 +255,7 @@ export function ExerciseMediaEditor({
           </select>
         </label>
         <CmsImageUpload
+          key={uploadSession}
           onBusy={setUploading}
           label="Upload exercise image"
           onUploaded={(url) => {
@@ -417,34 +441,43 @@ export function ExerciseMediaEditor({
         )}
         <p className="text-sm">{copy.note}</p>
         {dirty && <p role="status">{copy.dirty}</p>}
-        <div className="flex flex-wrap gap-2">
-          <button
-            className="experience-button"
-            disabled={!canSave || uploading || conflict}
-            type="submit"
-          >
-            {busy ? copy.saving : copy.save}
-          </button>
-          <button
-            className="experience-button secondary"
-            type="button"
-            onClick={() => {
-              setDraft(baseline);
-              setError('');
-              setNotice('');
-            }}
-          >
-            {copy.reset}
-          </button>
-          <button
-            className="experience-button secondary"
-            type="button"
-            onClick={reload}
-          >
-            {copy.reload}
-          </button>
-        </div>
       </fieldset>
+      <div className="flex flex-wrap gap-2">
+        <button
+          className="experience-button"
+          disabled={!canSave || busy || uploading || conflict || saveUncertain}
+          type="submit"
+        >
+          {busy ? copy.saving : copy.save}
+        </button>
+        <button
+          className="experience-button secondary"
+          type="button"
+          onClick={discard}
+        >
+          {copy.reset}
+        </button>
+        <button
+          className="experience-button secondary"
+          type="button"
+          onClick={reload}
+        >
+          {copy.reload}
+        </button>
+      </div>
+      {saveUncertain && (
+        <p role="alert">
+          A previous save may still complete. Reconnect and reload the saved
+          version before saving again.
+        </p>
+      )}
+      {busy && (
+        <p className="text-xs">
+          A shared save is pending. Discard only resets this editor; it cannot
+          undo a write already sent. Reload the saved version before saving
+          again.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm">
           {error}
