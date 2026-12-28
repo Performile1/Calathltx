@@ -1,3 +1,4 @@
+import { ShopDraftImport } from './ShopDraftImport';
 import { useEffect, useState } from 'react';
 import { watchProducts, saveProduct } from '../services/shop';
 import type { SavedProduct } from '../utils/shop';
@@ -18,6 +19,7 @@ export function AdminShop({
   const [dirty, setDirty] = useState(false);
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
   useEffect(
     () =>
       watchProducts(
@@ -39,11 +41,11 @@ export function AdminShop({
     [sv]
   );
   useEffect(() => {
-    onDirtyChange(dirty);
+    onDirtyChange(dirty || importing);
     return () => onDirtyChange(false);
-  }, [dirty, onDirtyChange]);
+  }, [dirty, importing, onDirtyChange]);
   function choose(product?: SavedProduct) {
-    if (saving) return;
+    if (saving || importing) return;
     if (
       dirty &&
       !window.confirm(
@@ -73,7 +75,7 @@ export function AdminShop({
         <button
           className="experience-button"
           type="button"
-          disabled={saving}
+          disabled={saving || importing}
           onClick={() => choose()}
         >
           {sv ? 'Ny produkt' : 'New product'}
@@ -84,6 +86,11 @@ export function AdminShop({
           ? 'Endast det verifierade Google-ägarkontot kan administrera produkter. Publicera nya shopProducts-regler innan du sparar. Bilduppladdning använder befintliga Storage-regler.'
           : 'Only the verified Google owner can manage products. Deploy the new shopProducts rules before saving. Image uploads use existing Storage rules.'}
       </p>
+      <ShopDraftImport
+        swedish={sv}
+        locked={dirty || saving || loading}
+        onBusy={setImporting}
+      />
       {loading && (
         <p role="status">{sv ? 'Läser produkter…' : 'Loading products…'}</p>
       )}
@@ -106,7 +113,7 @@ export function AdminShop({
             .map((p) => (
               <button
                 key={p.id}
-                disabled={saving}
+                disabled={saving || importing}
                 type="button"
                 className="block rounded-xl border border-[var(--border-subtle)] p-3 w-full text-left break-words"
                 onClick={() => choose(p)}
@@ -128,26 +135,28 @@ export function AdminShop({
             </p>
           )}
         </div>
-        <ProductEditor
-          key={key}
-          saved={selected}
-          swedish={sv}
-          onDirtyChange={setDirty}
-          onSave={async (draft) => {
-            setSaving(true);
-            try {
-              const saved = await saveProduct(
-                selected?.id,
-                draft,
-                selected?.revision ?? 0
-              );
-              setSelected(saved);
-              return saved;
-            } finally {
-              setSaving(false);
-            }
-          }}
-        />
+        <fieldset disabled={importing} className="min-w-0">
+          <ProductEditor
+            key={key}
+            saved={selected}
+            swedish={sv}
+            onDirtyChange={setDirty}
+            onSave={async (draft) => {
+              setSaving(true);
+              try {
+                const saved = await saveProduct(
+                  selected?.id,
+                  draft,
+                  selected?.revision ?? 0
+                );
+                setSelected(saved);
+                return saved;
+              } finally {
+                setSaving(false);
+              }
+            }}
+          />
+        </fieldset>
       </div>
     </section>
   );

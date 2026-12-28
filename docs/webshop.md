@@ -44,3 +44,26 @@ Unit/DOM tests cover validation, stock/POD/public gates, safe links/images, draf
 ## Owner password
 
 The owner signs in with Google; there is no separate local password that grants CMS access. Change/reset the password through the Google account, not through a local preview account. Email/password sign-in alone deliberately does not grant CMS authority. Never send passwords or keys to this assistant.
+
+## Import the nine owner-supplied CALATHLTX merchandise drafts
+
+In **Admin CMS → Shop / Webbshop**, choose **Create 9 product drafts (missing records)** / **Skapa 9 produktutkast (saknade poster)** and confirm while signed in as the verified Google owner. This is the only write trigger: merging/building does not seed Firebase automatically. The coding session cannot perform the authenticated Firebase import. Existing `shopProducts` rules from the webshop release are required; there is no new schema or additional rule deployment for this importer.
+
+Includes the owner's supplied English listing copy, descriptions, SKUs, proposed EUR prices and SEO fields for:
+- Performance T-Shirt (`CAL-TS-001`, €29.90)
+- Insulated Water Bottle (`CAL-WB-001`, €24.90)
+- Premium Exercise Mat (`CAL-MT-001`, €39.90)
+- Training Towel (`CAL-TW-001`, €14.90)
+- Resistance Loop Band (`CAL-RB-001`, €12.90)
+- Drawstring Gym Bag (`CAL-GB-001`, €19.90)
+- 30-Day Workout Journal (`CAL-JR-001`, €14.90)
+- iPhone 17 case (`CAL-PC-IP17`, €24.90)
+- Samsung Galaxy S26 case (`CAL-PC-S26`, €24.90)
+
+All imported records are **draft**, inventory **0**, with **empty checkout, delivery time and purchase terms**. Fulfillment defaults to stock as an unconfirmed administrative placeholder, not a claim that a supplier or POD setup is active. Select the actual stock/POD model when confirmed. Proposed variants/dimensions/materials/capacity, protective/compatibility claims, planned URLs and CTA copy remain text in the draft description with prominent concept/unverified notices, not new executable routes or variant inventory. EUR prices are proposals; tax/VAT, margins and shipping are not confirmed. No ratings or supplier credentials are invented. No bundle offers, carts, merchant feeds, structured offers, homepage merchandising or new payment/POD integration is activated by this import.
+
+Four user-supplied concept images are matched to bottle, mat, towel and gym bag, optimized as local WebP assets in `public/shop-concepts`. Their alt text identifies them as concept illustrations. They are deployment-bundled **public static assets**, not new Firebase Storage uploads/gallery records; draft database permissions do not make these static files secret. Other five products have no placeholder/mismatched image: upload the remaining images later using the product CMS. Originals are not overwritten.
+
+Stable IDs derive from the proposed slugs. Before import, the owner-only service reads current products and skips known IDs or case-insensitive SKUs, including edited/published/archived products. Each missing stable ID is created in a revision-1 transaction that never overwrites an existing document. Repeated/partial imports are safe for those IDs; existing SKUs are checked from the initial snapshot (not a global cross-ID uniqueness constraint against concurrent arbitrary product creation). Failures explicitly say some records may have been created; refresh and retry rather than assuming all-or-nothing. There is no automatic backfill of edited records or duplicate-SKU replacement. Import is disabled while a product draft/upload/save is pending; product switching is blocked while importing.
+
+After import, open each draft, review all supplier/specification/fit/tax claims, add confirmed images, lead time, seller/return/shipping terms and checkout URL, then publish deliberately. The public storefront never lists these unreviewed drafts. There is no checkout or paid order to test until the external provider is configured. Tests cover all nine SKUs/prices, exact four image assignments, WebP availability, draft/stock/checkout gates, idempotence, edited-SKU preservation, partial failure recovery and UI confirmation/error feedback. Live Firebase import and real owner editing remain unverified until owner acceptance.

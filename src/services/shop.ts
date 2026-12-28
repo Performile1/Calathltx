@@ -1,5 +1,7 @@
+import { importShopDrafts } from '../utils/importShopDrafts';
 import {
   collection,
+  getDocs,
   doc,
   onSnapshot,
   query,
@@ -60,5 +62,33 @@ export async function saveProduct(
       updatedAt: serverTimestamp(),
     });
     return { ...product, id: ref.id };
+  });
+}
+
+/** Explicit owner action only. Never auto-seed or overwrite edited products. */
+export async function initializeShopDrafts() {
+  const user = auth.currentUser;
+  if (!user || !(await hasVerifiedAdminAccess(user)))
+    throw new Error(
+      'Only the verified Google site owner can import product drafts.'
+    );
+  const snapshot = await getDocs(collection(db, 'shopProducts'));
+  const existing = snapshot.docs.map((d) => ({
+    id: d.id,
+    sku: typeof d.data().sku === 'string' ? d.data().sku : '',
+  }));
+  return importShopDrafts(existing, async (id, draft) => {
+    const ref = doc(db, 'shopProducts', id);
+    return runTransaction(db, async (tx) => {
+      const current = await tx.get(ref);
+      if (current.exists()) return false;
+      tx.set(ref, {
+        ...draft,
+        revision: 1,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.uid,
+      });
+      return true;
+    });
   });
 }
