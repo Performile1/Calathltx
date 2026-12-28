@@ -1,3 +1,4 @@
+import { articleDisplay } from '../utils/starterArticles';
 import { ArticleMetadata } from './ArticleMetadata';
 import { articleTags } from '../utils/articleSeo';
 import { useEffect, useMemo, useState } from 'react';
@@ -30,8 +31,9 @@ export function BlogSection({ posts }: BlogSectionProps) {
   >('all');
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
 
+  const display = useMemo(() => articleDisplay(posts), [posts]);
   const visiblePosts = useMemo(() => {
-    return posts.filter((post) => {
+    return display.posts.filter((post) => {
       if (post.status !== 'published') return false;
       if (
         post.locale !== 'all' &&
@@ -43,7 +45,7 @@ export function BlogSection({ posts }: BlogSectionProps) {
         return false;
       return true;
     });
-  }, [posts, locale, selectedCategory, showEnglish]);
+  }, [display, locale, selectedCategory, showEnglish]);
 
   useEffect(() => {
     const slug = new URLSearchParams(window.location.search).get('article');
@@ -73,9 +75,22 @@ export function BlogSection({ posts }: BlogSectionProps) {
               {copy.subheading}
             </p>
           </div>
-          <p className="text-xs text-[var(--text-muted)]">{copy.meta}</p>
+          <p className="text-xs text-[var(--text-muted)]">
+            {display.useStarters
+              ? locale === 'sv'
+                ? 'Startguider'
+                : 'Starter guides'
+              : copy.meta}
+          </p>
         </div>
 
+        {display.useStarters && (
+          <p className="mb-4 text-sm" role="note">
+            {locale === 'sv'
+              ? 'Här visas inbyggda redaktionella startguider. Publicerade CMS-artiklar ersätter dessa när de är tillgängliga. Guiderna är inte professionellt granskade.'
+              : 'Showing built-in editorial starter guides, not confirmed CMS publications. Published CMS articles replace these when available. These guides are not professionally reviewed.'}
+          </p>
+        )}
         {locale !== 'en' && (
           <label className="mb-4 flex gap-2 text-sm">
             <input
@@ -83,7 +98,7 @@ export function BlogSection({ posts }: BlogSectionProps) {
               checked={showEnglish}
               onChange={(e) => setShowEnglish(e.target.checked)}
             />
-            Include English articles (nutrition, sleep & recovery)
+            Include English articles
           </label>
         )}
         <div className="mb-6 flex flex-wrap items-center gap-2">

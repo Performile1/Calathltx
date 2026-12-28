@@ -5,11 +5,13 @@ import {
   doc,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   where,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { auth, db, hasVerifiedAdminAccess } from '../firebase';
+import { importMissingStarters } from '../utils/starterArticles';
 import { BlogPost } from '../types/calcomp';
 export function watchPosts(
   admin: boolean,
@@ -38,3 +40,25 @@ export async function publishPost(
   await setDoc(ref, { ...clean, updatedAt: serverTimestamp() });
 }
 export const removePost = (id: string) => deleteDoc(doc(db, 'posts', id));
+
+export async function initializeStarterArticles() {
+  const user = auth.currentUser;
+  if (!user?.emailVerified || !(await hasVerifiedAdminAccess(user)))
+    throw new Error(
+      'Sign in with a verified Google administrator to import articles. Local owner preview cannot publish.'
+    );
+  return importMissingStarters(async (post) => {
+    validateArticleSeo(post);
+    const ref = doc(db, 'posts', post.id);
+    return runTransaction(db, async (tx) => {
+      const existing = await tx.get(ref);
+      if (existing.exists()) return false;
+      const { id: _, ...data } = post;
+      const clean = Object.fromEntries(
+        Object.entries(data).filter(([, value]) => value !== undefined)
+      );
+      tx.set(ref, { ...clean, updatedAt: serverTimestamp() });
+      return true;
+    });
+  });
+}

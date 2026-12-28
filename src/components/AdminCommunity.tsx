@@ -7,8 +7,7 @@ import {
   SPONSOR_PLACEMENT_LABELS,
   type SponsorPlacement,
 } from '../utils/sponsorPlacement';
-import { LIFESTYLE_POSTS } from '../data/lifestylePosts';
-import { publishPost } from '../services/blog';
+import { StarterArticlesImport } from './StarterArticlesImport';
 import { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -641,36 +640,7 @@ export function AdminCommunity() {
           Save shared campaign, sponsors, offers & videos
         </button>
       </form>
-      <section className="experience-card space-y-3">
-        <h2 className="text-xl font-bold">Lifestyle article starters</h2>
-        <p>
-          Publish the three English articles on nutrition, sleep and recovery to
-          the shared blog. They clearly disclose editorial authorship and review
-          status. Existing copies with these starter IDs will be replaced.
-        </p>
-        <button
-          className="experience-button secondary"
-          disabled={busy || offerUploading}
-          onClick={async () => {
-            if (
-              !window.confirm(
-                'Publish the three starter articles to all visitors? This replaces earlier versions of these starters.'
-              )
-            )
-              return;
-            try {
-              for (const post of LIFESTYLE_POSTS) await publishPost(post);
-              setNotice('Lifestyle starters published to the shared blog.');
-            } catch {
-              setNotice(
-                'Publishing failed. Deploy the blog rules and verify administrator access.'
-              );
-            }
-          }}
-        >
-          Publish lifestyle starters
-        </button>
-      </section>
+      <StarterArticlesImport />
       <section className="experience-card space-y-4">
         <h2 className="text-xl font-bold">Billing extension review</h2>
         <p>

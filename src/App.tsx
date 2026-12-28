@@ -44,7 +44,6 @@ import {
 import {
   loadAuditLog,
   loadBillingSettings,
-  loadBlogPosts,
   loadMembers,
   loadQaChecks,
   runAutoSuspensionCheck,
@@ -173,7 +172,7 @@ export default function App() {
 
   // CMS, Member Registry, Billing & Playbook state
   const [members, setMembers] = useState<MemberRecord[]>(() => loadMembers());
-  const [posts, setPosts] = useState<BlogPost[]>(() => loadBlogPosts());
+  const [posts, setPosts] = useState<BlogPost[]>([]);
   const [billingSettings, setBillingSettings] = useState<BillingSettings>(() =>
     loadBillingSettings()
   );
@@ -198,7 +197,7 @@ export default function App() {
   useEffect(() => {
     return watchPosts(
       user?.authSource === 'firebase' && user.role === 'admin',
-      setPosts,
+      (next) => {setPosts(next);setPostError('');},
       () =>
         setPostError(
           'Unable to load shared articles. Publishing is not confirmed.'
