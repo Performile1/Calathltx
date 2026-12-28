@@ -379,6 +379,48 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Webshop catalog only. Orders/payments/stock reservations are not client-written.
+    function validProductImage(image) {
+      return image is map && image.keys().hasAll(['url', 'alt']) && image.keys().hasOnly(['url', 'alt'])
+        && image.url != '' && mediaUrl(image.url, true)
+        && image.alt is string && image.alt.size() <= 300;
+    }
+    function validProductImages(images) {
+      return images is list && images.size() <= 6
+        && (images.size() <= 0 || validProductImage(images[0]))
+        && (images.size() <= 1 || validProductImage(images[1]))
+        && (images.size() <= 2 || validProductImage(images[2]))
+        && (images.size() <= 3 || validProductImage(images[3]))
+        && (images.size() <= 4 || validProductImage(images[4]))
+        && (images.size() <= 5 || validProductImage(images[5]))
+      ;
+    }
+    function validProduct(data) {
+      return data.keys().hasAll(['title','description','sku','category','priceMinor','currency','status','fulfillment','stock','leadTime','checkoutUrl','terms','images','tags','seoTitle','seoDescription','revision','updatedAt','updatedBy'])
+        && data.keys().hasOnly(['title','description','sku','category','priceMinor','currency','status','fulfillment','stock','leadTime','checkoutUrl','terms','images','tags','seoTitle','seoDescription','revision','updatedAt','updatedBy'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() <= 6000
+        && data.sku is string && data.sku.size() <= 80 && data.category is string && data.category.size() <= 80
+        && data.priceMinor is int && data.priceMinor >= 0 && data.priceMinor <= 100000000
+        && data.currency in ['SEK','USD','EUR'] && data.status in ['draft','published','archived']
+        && data.fulfillment in ['stock','pod'] && data.stock is int && data.stock >= 0 && data.stock <= 1000000
+        && data.leadTime is string && data.leadTime.size() <= 300
+        && mediaUrl(data.checkoutUrl, false) && data.terms is string && data.terms.size() <= 3000
+        && data.tags is string && data.tags.size() <= 500
+        && data.seoTitle is string && data.seoTitle.size() <= 300
+        && data.seoDescription is string && data.seoDescription.size() <= 500
+        && validProductImages(data.images)
+        && (data.status != 'published' || (data.description.size() > 0 && data.images.size() > 0 && data.priceMinor > 0 && data.terms.size() > 0 && data.leadTime.size() > 0))
+        && data.revision is int && data.revision >= 1 && data.revision <= 1000000000
+        && data.updatedAt == request.time && data.updatedBy == request.auth.uid;
+    }
+    match /shopProducts/{productId} {
+      allow get, list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin() && isValidId(productId) && validProduct(incoming()) && incoming().revision == 1;
+      allow update: if isAdmin() && isValidId(productId) && validProduct(incoming()) && incoming().revision == existing().revision + 1;
+      allow delete: if false;
+    }
+
     // ---- CMS Blog Posts (Public read for published, Admin full control) ----
     match /posts/{postId} {
       allow get: if isValidId(postId) && (resource.data.status == 'published' || isAdmin());

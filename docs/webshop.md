@@ -1,0 +1,46 @@
+# Webshop and owner-only product CMS
+
+## What is included
+
+Public shop: `/?page=shop`, linked as Shop/Webbshop in desktop/mobile website navigation. Visitors can search published products, filter stock vs print-on-demand, browse up to six images, read product/fulfillment/return terms, see manual stock and follow a product-specific external checkout link. Product deep links: `/?page=shop&product=<id>` with browser metadata from the SEO fields. Unpublished/archived/invalid records are not displayed. There are no seeded fake products or claimed purchases. If rules/data are not activated, the page says it cannot load rather than fabricating stock.
+
+Owner CMS: **Admin CMS → Shop / Webbshop**. The existing live verified Google owner restriction is unchanged. Local admin roles/preview/password accounts, generic admin claims and registry-only users cannot open CMS or write products. Ordinary customer login remains available.
+
+Products have title, SKU, category, description, price (stored in integer minor units), currency (SEK/USD/EUR), status (draft/published/archived), fulfillment (stock/POD), integer stock quantity, delivery/production time, external HTTPS checkout URL, purchase/shipping/return terms and seller details, tags, SEO title/description, and up to six image URL/alt pairs. Reorder an image earlier or remove its selection. Upload with the existing owner-only image picker, or batch-upload and select from the existing reusable gallery. Uploads save public assets first; **Save product** separately persists the selection. Do not upload private photos or put API credentials in product fields/links. Existing gallery/Storage activation is still required.
+
+Publishing requires a description, at least one image, positive price, delivery/production time and terms. A published product may be showcased without a checkout URL; the UI explicitly says checkout is not enabled. Stock products with zero stock have no buy button; POD products say made after ordering and ignore the stock count. Archive instead of destructive deletion; drafts/archive remain editable in CMS. Per-product revision transactions reject stale overwrites; failed saves retain the draft, and Discard restores the editor baseline. Load/select another product to retrieve the latest saved version after a conflict. Unsaved-product navigation/closing/browser-leave guards apply. Cancellation cannot undo a save already acknowledged/in flight; inspect shared state before repeating an uncertain save.
+
+## What is NOT included
+
+This is a product catalog/CMS with **external checkout**, not a complete order-processing engine:
+- No cart, on-site card form, payment-provider product creation, paid-order verification, checkout-return entitlement grant or payment capture.
+- No automated stock decrement/reservation, cross-provider stock sync, oversell prevention, order/customer-address database, transactional emails, shipping labels, returns processing or tax calculation.
+- No automated POD supplier API calls, supplier account setup, manufacturing/fulfillment requests or mock order success. POD is a fulfillment classification and disclosed lead time.
+- No size/color variant inventory. Configure variants in a compatible external product checkout. Price/stock here are owner-maintained; final totals, shipping, tax, choices and availability must be confirmed with that provider.
+
+Choose a payment/commerce provider that supports the actual physical/POD goods and your seller obligations, then configure a **separate product checkout URL for each item**. Do not reuse a membership subscription link for physical goods. A future integration requires the chosen payment and POD suppliers, server-side order/webhook verification, idempotent fulfillment and atomic inventory management. No provider integration is claimed enabled here. SEO is browser/client-rendered, not guaranteed social crawler/search indexing. Product text is one owner-authored language; UI is Swedish/English fallback.
+
+## Firebase activation
+
+This release adds `shopProducts/{id}` Firestore rules. Review them alongside all current live rules and publish the complete reviewed `firestore.rules` to **project calathltx, database (default)**. They enforce owner-only validated/revisioned creates/updates, published-only public reads, and deny deletion. No other user's administrative access is enabled. A Vercel build alone does not deploy Firebase.
+
+From an authenticated Firebase owner workstation, after review:
+
+```sh
+firebase deploy --project calathltx --only firestore:rules
+```
+
+This replaces the targeted live Firestore rules; preserve legitimate changes first. Existing owner-only Storage and gallery `cmsImages` rules still handle public product images. No new Cloud Function, API key, Vercel environment variable or database is required for the catalog. There is no automatic collection seeding: first successful owner save creates the product record. No live rules/data/products/uploads are deployed by the coding session.
+
+## Acceptance checks
+
+1. Owner Google sign-in → CMS → Shop. Save a draft; confirm no public listing. Upload/select images, set price, terms and lead time; publish and refresh public shop from a signed-out browser.
+2. Confirm non-owner/anonymous cannot read drafts or edit stock, even using direct client calls. Owner can still read/edit drafts and published products. Archive a product and confirm it disappears publicly.
+3. Stock 0 hides buy; positive stock plus checkout URL enables external link. POD 0 displays made-to-order and can link out. No stock is reserved/decremented by viewing/clicking. Verify the real payment flow separately with the chosen commerce provider before launch.
+4. Test failed save retention, concurrent revision rejection, image rejection, gallery reuse, terms, search/filter, mobile, and deep-link metadata. Existing signed-in account tools must still work.
+
+Unit/DOM tests cover validation, stock/POD/public gates, safe links/images, draft save rejection/restoration, upload controls and filtering. Firestore emulator authorization tests were added but require Java/emulator and are not implied by a passing unit suite. Authenticated owner CMS, live product writes/images and payment/POD fulfillment remain unverified until owner acceptance. No admin preview bypass is reintroduced for testing.
+
+## Owner password
+
+The owner signs in with Google; there is no separate local password that grants CMS access. Change/reset the password through the Google account, not through a local preview account. Email/password sign-in alone deliberately does not grant CMS authority. Never send passwords or keys to this assistant.

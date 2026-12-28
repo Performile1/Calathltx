@@ -10,6 +10,7 @@ export function CmsImageGallery({
   onSelect,
   onBusy,
   locked = false,
+  selectionDisabled = false,
 }: {
   targets: { id: string; label: string }[];
   target: string;
@@ -17,6 +18,7 @@ export function CmsImageGallery({
   onSelect: (url: string) => void;
   onBusy: (busy: boolean) => void;
   locked?: boolean;
+  selectionDisabled?: boolean;
 }) {
   const [images, setImages] = useState<GalleryImage[]>([]);
   const [cursor, setCursor] = useState<GalleryCursor>();
@@ -157,6 +159,7 @@ export function CmsImageGallery({
           {filtered.map((image) => (
             <button
               key={image.id}
+              disabled={selectionDisabled}
               type="button"
               className="min-w-0 rounded-xl border border-[var(--border-subtle)] p-2 text-left"
               onClick={() => {

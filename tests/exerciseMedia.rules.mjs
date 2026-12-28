@@ -13,6 +13,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
+  where,
   serverTimestamp,
   runTransaction,
   setDoc,
@@ -382,5 +384,75 @@ test('gallery metadata is admin-only, attributed, HTTPS validated and non-destru
   await assertSucceeds(setDoc(ref, record));
   await assertSucceeds(getDocs(collection(editor, 'cmsImages')));
   await assertFails(updateDoc(ref, { name: 'Changed' }));
+  await assertFails(deleteDoc(ref));
+});
+
+test('shop catalog publishes validated products only; members cannot edit stock or drafts', async () => {
+  const owner = adminDb();
+  const guest = env.unauthenticatedContext().firestore();
+  const member = env
+    .authenticatedContext('member', { email_verified: true })
+    .firestore();
+  const fields = {
+    title: 'Shirt',
+    description: 'Product',
+    sku: 'S1',
+    category: 'Clothing',
+    priceMinor: 24900,
+    currency: 'SEK',
+    status: 'published',
+    fulfillment: 'stock',
+    stock: 3,
+    leadTime: '3–5 days',
+    checkoutUrl: 'https://example.com/checkout',
+    terms: 'Seller, returns and shipping terms',
+    images: [{ url: 'https://example.com/shirt.png', alt: 'Shirt' }],
+    tags: 'shirt',
+    seoTitle: '',
+    seoDescription: '',
+    revision: 1,
+    updatedAt: serverTimestamp(),
+    updatedBy: 'editor',
+  };
+  const ref = doc(owner, 'shopProducts', 'shirt');
+  await assertSucceeds(setDoc(ref, fields));
+  await assertSucceeds(getDoc(doc(guest, 'shopProducts', 'shirt')));
+  await assertFails(
+    updateDoc(doc(member, 'shopProducts', 'shirt'), { stock: 99, revision: 2 })
+  );
+  await assertFails(
+    setDoc(doc(member, 'shopProducts', 'fake'), {
+      ...fields,
+      updatedBy: 'member',
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(owner, 'shopProducts', 'draft'), { ...fields, status: 'draft' })
+  );
+  await assertFails(getDoc(doc(guest, 'shopProducts', 'draft')));
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(guest, 'shopProducts'),
+        where('status', '==', 'published')
+      )
+    )
+  );
+  await assertFails(getDocs(collection(guest, 'shopProducts')));
+  for (const patch of [
+    { stock: -1 },
+    { stock: 1.5 },
+    { priceMinor: 0 },
+    { checkoutUrl: 'javascript:alert(1)' },
+    { images: [] },
+    { images: Array(7).fill(fields.images[0]) },
+    { terms: '' },
+    { leadTime: '' },
+    { extra: 'secret' },
+  ])
+    await assertFails(setDoc(ref, { ...fields, ...patch, revision: 2 }));
+  await assertSucceeds(
+    setDoc(ref, { ...fields, fulfillment: 'pod', stock: 0, revision: 2 })
+  );
   await assertFails(deleteDoc(ref));
 });
