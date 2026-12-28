@@ -1,3 +1,4 @@
+import { shopAccessFeedback } from '../utils/shopFeedback';
 import { ShopDraftImport } from './ShopDraftImport';
 import { useEffect, useState } from 'react';
 import { watchProducts, saveProduct } from '../services/shop';
@@ -20,26 +21,23 @@ export function AdminShop({
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [importing, setImporting] = useState(false);
-  useEffect(
-    () =>
-      watchProducts(
-        true,
-        (next) => {
-          setProducts(next);
-          setLoading(false);
-          setError('');
-        },
-        () => {
-          setLoading(false);
-          setError(
-            sv
-              ? 'Produktlistan kunde inte läsas. Kontrollera ägarinloggning och publicera aktuella Firestore-regler.'
-              : 'Product list could not load. Check owner sign-in and deploy current Firestore rules.'
-          );
-        }
-      ),
-    [sv]
-  );
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    setLoading(true);
+    setError('');
+    return watchProducts(
+      true,
+      (next) => {
+        setProducts(next);
+        setLoading(false);
+        setError('');
+      },
+      (error) => {
+        setLoading(false);
+        setError(shopAccessFeedback(error, sv, true));
+      }
+    );
+  }, [sv, attempt]);
   useEffect(() => {
     onDirtyChange(dirty || importing);
     return () => onDirtyChange(false);
@@ -94,7 +92,32 @@ export function AdminShop({
       {loading && (
         <p role="status">{sv ? 'Läser produkter…' : 'Loading products…'}</p>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <aside role="alert" className="experience-card space-y-2">
+          <p>{error}</p>
+          <p className="text-sm">
+            {sv
+              ? 'Granska och publicera hela senaste firestore.rules, inte Storage-regler. Kontrollera shopProducts-blocket i (default).'
+              : 'Review and publish the complete latest firestore.rules, not Storage rules. Confirm its shopProducts block in (default).'}
+          </p>
+          <a
+            className="underline"
+            href="https://github.com/Performile1/Calathltx/blob/main/firestore.rules"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            firestore.rules
+          </a>
+        </aside>
+      )}
+      <button
+        type="button"
+        className="experience-button secondary"
+        disabled={saving || importing || loading}
+        onClick={() => setAttempt((n) => n + 1)}
+      >
+        {sv ? 'Uppdatera produktlistan' : 'Refresh product list'}
+      </button>
       <label className="block">
         {sv ? 'Sök i alla produkter' : 'Search all products'}
         <input

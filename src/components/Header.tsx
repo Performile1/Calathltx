@@ -23,6 +23,7 @@ interface HeaderProps {
   onOpenAuth: () => void;
   onOpenAdmin: () => void;
   canOpenAdmin?: boolean;
+  homeLinkPrefix?: string;
   onOpenAppMode: () => void;
 }
 
@@ -34,6 +35,7 @@ export function Header({
   onOpenAuth,
   onOpenAdmin,
   canOpenAdmin = false,
+  homeLinkPrefix = '',
   onOpenAppMode,
 }: HeaderProps) {
   const { locale, setLocale, t } = useI18n();
@@ -42,11 +44,11 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { href: '#schema', label: t.nav.schedule },
-    { href: '#timer', label: t.nav.timer },
-    { href: '#ovningar', label: t.nav.exercises },
-    { href: '#blogg', label: copy.navBlog },
-    { href: '#medlemskap', label: t.nav.membership },
+    { href: `${homeLinkPrefix}#schema`, label: t.nav.schedule },
+    { href: `${homeLinkPrefix}#timer`, label: t.nav.timer },
+    { href: `${homeLinkPrefix}#ovningar`, label: t.nav.exercises },
+    { href: `${homeLinkPrefix}#blogg`, label: copy.navBlog },
+    { href: `${homeLinkPrefix}#medlemskap`, label: t.nav.membership },
     { href: '/?page=shop', label: locale === 'sv' ? 'Webbshop' : 'Shop' },
   ];
 
@@ -55,7 +57,7 @@ export function Header({
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line wordmark */}
         <a
-          href="#top"
+          href={`${homeLinkPrefix}#top`}
           className="font-display text-xl font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
         >
           calathltx.com
