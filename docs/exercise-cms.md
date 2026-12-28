@@ -275,3 +275,27 @@ Activation: a Firebase owner must review/publish updated **Firestore rules** for
 An optional HTTPS affiliate URL overrides the normal Destination for **Visit sponsor**. You can supply only an affiliate link; a separate normal destination is then optional. Leave it blank to use the original destination. Attribution query parameters/fragments are preserved; URLs with credentials or unsafe schemes are rejected by the server. Public banners retain Paid sponsorship and `rel="sponsored noopener noreferrer"` and automatically show a commission disclosure for affiliate links. Enabled/date/placement behavior remains unchanged. Preview links with invalid/unfinished URLs are not clickable.
 
 The updated **community Cloud Function** must be deployed to save affiliate URLs. The UI checks the function's `sponsorAffiliates` acknowledgement and does not claim unsupported fields were saved by an older function. Configure partner-approved tracking links with the partner yourself; this feature does not create affiliate accounts, shorten URLs, redirect through the app, track commissions, report conversions or change billing. Do not put credentials or private member details in tracking parameters. Review the destination, disclosure and partner terms before enabling.
+
+## Accessible multi-image upload queue
+
+**Exercises → Upload multiple images for the selected exercise** jumps to and focuses the selected exercise's gallery file-picker button. In the gallery:
+1. **Choose images** (keyboard button or native multiple-file input), or drag files into the dashed upload area. Up to ten JPEG/PNG/WebP files, max 5 MiB each. The picker may be reopened to add files; duplicate name/size/modified-time entries are skipped. Invalid files show feedback without discarding valid files.
+2. Review filenames, local thumbnails, sizes and Ready status. Remove unwanted entries before upload. Selection does **not** start uploading automatically.
+3. **Upload queued images** explicitly starts the sequential batch. Count/progress and per-file states distinguish ready, uploading, saved, failed and cancelled. Retry an individual failed image or failed images only; successful rows are not re-uploaded. Remaining files pause on Storage/auth denial instead of repeating the same denied operation ten times.
+4. Select acknowledged images in the shared gallery and save the exercise separately. Existing target/crop/reuse behavior remains unchanged. Refresh is available even with failed files queued, to check uncertain registrations before a retry.
+
+Choose/Remove/Clear remain usable in a local owner preview for inspecting/preparing a temporary queue, but upload buttons require a real verified Google session and server rules still authorize every write. Preparing a nonempty unsaved queue protects against accidental navigation via the existing editor dirty-state prompt; Clear queue or Discard releases it. Queues/files live only in this page, are not persisted to localStorage and are cleared on account change/unmount/discard. Object URLs are revoked when entries are removed/cleared/unmounted. Stop aborts active uploads and ignores late UI completion; a file or Firestore registration already in flight may still finish. Refresh before retrying uncertain failures/cancellations to avoid duplicates. Clearing the queue never deletes saved Storage/gallery assets.
+
+### Resolving `storage/unauthorized`
+
+This error is from **Firebase Storage**, not the Firestore exercise collection. A successful 30/30 exercise initialization does not prove Storage authorization. The existing policy permits only the verified configured owner or a token with `admin: true` to create public editorial images under their own UID; a Firestore `admins/{uid}` entry alone is not a Storage claim. The uploader now checks this claim/owner distinction before starting a request. It cannot deploy rules or grant privileges.
+
+The Firebase owner must review the checked-in `storage.rules` against the currently deployed rules and publish them to the existing `calathltx.firebasestorage.app` bucket. From a current repository checkout:
+
+```sh
+firebase deploy --project calathltx --only storage
+```
+
+This replaces the targeted live Storage rules; preserve legitimate rules for other existing data first. Do not make uploads public or use allow-all test rules. The gallery's `cmsImages` Firestore rules from PR #16 must separately be deployed for metadata registration. Refresh sign-in after the owner grants any admin custom claim. The error panel links to the existing owner activation guide and identifies the bucket/project without exposing private object paths. Zero successful uploads never reports that an image is ready to select.
+
+This change **does not alter Storage/Firestore rules or deploy Firebase**. It improves discoverability, queuing, retry/error handling and early feedback, not the live policy. Real owner upload/registration success must still be checked after Firebase activation. New labels use English fallback. Tests exercise queues, invalid/oversized batches, drag/drop, partial success, permission pauses, retries, cancellation/late completion, object-URL cleanup and local-preview upload gating using a mock upload boundary; no live assets are written.

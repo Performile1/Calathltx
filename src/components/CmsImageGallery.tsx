@@ -1,16 +1,8 @@
+import { GalleryBatchUploader } from './GalleryBatchUploader';
 import { useEffect, useRef, useState } from 'react';
 import { auth, onAuthStateChanged } from '../firebase';
-import {
-  loadGalleryPage,
-  uploadGalleryImage,
-  type GalleryCursor,
-} from '../services/imageGallery';
-import {
-  uploadGalleryBatch,
-  MAX_GALLERY_BATCH,
-  type GalleryImage,
-} from '../utils/imageGallery';
-import { validateImageFile } from '../services/mediaUpload';
+import { loadGalleryPage, type GalleryCursor } from '../services/imageGallery';
+import { type GalleryImage } from '../utils/imageGallery';
 export function CmsImageGallery({
   targets,
   target,
@@ -30,12 +22,10 @@ export function CmsImageGallery({
   const [cursor, setCursor] = useState<GalleryCursor>();
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [identity, setIdentity] = useState('');
-  const active = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const callbacks = useRef({ onBusy });
   callbacks.current = { onBusy };
@@ -48,9 +38,6 @@ export function CmsImageGallery({
   );
   useEffect(() => {
     generation.current++;
-    active.current?.abort();
-    active.current = null;
-    setBusy(false);
     callbacks.current.onBusy(false);
     setImages([]);
     setCursor(undefined);
@@ -62,8 +49,6 @@ export function CmsImageGallery({
   useEffect(
     () => () => {
       generation.current++;
-      active.current?.abort();
-      active.current = null;
       callbacks.current.onBusy(false);
     },
     []
@@ -102,15 +87,6 @@ export function CmsImageGallery({
       if (attempt === generation.current) setLoading(false);
     }
   }
-  function cancel() {
-    active.current?.abort();
-    active.current = null;
-    setBusy(false);
-    callbacks.current.onBusy(false);
-    setNotice(
-      'Batch cancelled. Completed gallery uploads are kept; a file or pending registration may still finish. Refresh before retrying.'
-    );
-  }
   const effectiveTarget = targets.some((t) => t.id === target)
     ? target
     : 'both';
@@ -120,98 +96,32 @@ export function CmsImageGallery({
   return (
     <section
       className="space-y-3 rounded-xl border border-[var(--border-subtle)] p-3 min-w-0"
+      id="exercise-image-gallery"
       aria-label="Reusable image gallery"
     >
       <h4 className="font-semibold">Reusable image gallery</h4>
       <p className="text-sm">
-        Upload up to 10 JPEG/PNG/WebP images at once (5 MiB each), then reuse
-        them across exercises and positions. Gallery uploads are saved
-        immediately as public assets; selecting one changes only your exercise
-        draft. Do not upload private photos.
+        Choose JPEG/PNG/WebP images, review your queue, then upload. Reuse saved
+        images across exercises and positions. Gallery uploads save public
+        assets; selecting one changes only your exercise draft. Do not upload
+        private photos.
       </p>
-      <label className="block text-sm">
-        Upload multiple gallery images
-        <input
-          className="experience-input"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          disabled={locked || busy || loading || !identity}
-          onChange={async (e) => {
-            const files = Array.from(e.currentTarget.files ?? []);
-            e.currentTarget.value = '';
-            if (!files.length) return;
-            setErrors([]);
-            if (files.length > MAX_GALLERY_BATCH) {
-              setErrors([
-                'Choose at most 10 images per batch. Nothing was uploaded.',
-              ]);
-              return;
-            }
-            try {
-              files.forEach(validateImageFile);
-            } catch (error) {
-              setErrors([
-                error instanceof Error
-                  ? error.message
-                  : 'Invalid file. Nothing was uploaded.',
-              ]);
-              return;
-            }
-            const controller = new AbortController();
-            active.current = controller;
-            setBusy(true);
-            onBusy(true);
-            setNotice(`Uploading ${files.length} images…`);
-            const result = await uploadGalleryBatch(
-              files,
-              async (file, signal) => {
-                const image = await uploadGalleryImage(file, signal);
-                if (active.current === controller && !signal.aborted)
-                  setImages((old) => [
-                    image,
-                    ...old.filter((p) => p.id !== image.id),
-                  ]);
-              },
-              controller.signal,
-              (index, error) => {
-                if (active.current !== controller) return;
-                setNotice(`Processed ${index + 1} / ${files.length}`);
-                if (error)
-                  setErrors((old) => [
-                    ...old,
-                    `${files[index].name}: ${error}`,
-                  ]);
-              }
-            );
-            if (active.current === controller) {
-              active.current = null;
-              setBusy(false);
-              onBusy(false);
-              setNotice(
-                `${result.saved} image(s) saved to gallery; ${result.failed} failed. Select an image below, then save the exercise separately.`
-              );
-            }
-          }}
-        />
-      </label>
-      {!identity && (
-        <p className="text-xs">
-          Real verified Firebase admin sign-in is required for shared
-          uploads/gallery reads. Local owner preview can inspect the controls
-          only.
-        </p>
-      )}
-      {busy && (
-        <button
-          type="button"
-          className="experience-button secondary"
-          onClick={cancel}
-        >
-          Cancel gallery uploads
-        </button>
-      )}
-      <fieldset disabled={locked || busy} className="space-y-3 min-w-0">
+      <GalleryBatchUploader
+        key={identity || 'signed-out'}
+        signedIn={Boolean(identity)}
+        locked={locked || loading}
+        onBusy={(next) => {
+          callbacks.current.onBusy(next);
+        }}
+        onSaved={(image) => {
+          setImages((old) => [image, ...old.filter((p) => p.id !== image.id)]);
+          setNotice(
+            'Images saved to gallery. Choose a target and select an image below; save the exercise separately.'
+          );
+        }}
+      />
+      <fieldset disabled={locked} className="space-y-3 min-w-0">
+        <h5 className="font-bold">3. Select an image for your exercise</h5>
         <button
           type="button"
           className="experience-button secondary"
