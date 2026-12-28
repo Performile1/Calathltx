@@ -1,3 +1,4 @@
+import { shopAccessFeedback } from '../utils/shopFeedback';
 import { useState } from 'react';
 import { initializeShopDrafts } from '../services/shop';
 import { SHOP_PRODUCT_DRAFTS } from '../data/shopProductDrafts';
@@ -84,11 +85,13 @@ export function ShopDraftImport({
                 ? `${result.created} produktutkast skapade. ${result.preserved} befintliga poster bevarade. Inga produkter publicerades.`
                 : `${result.created} product drafts created. ${result.preserved} existing records preserved. No products were published.`
             );
-          } catch {
+          } catch (error) {
             setNotice(
-              sv
-                ? 'Importen kunde inte slutföras. Några utkast kan ha skapats. Kontrollera ägarinloggning och shopProducts-regler, uppdatera listan och försök igen. Befintliga poster bevaras.'
-                : 'Import could not complete. Some drafts may have been created. Check verified owner access and shopProducts rules, refresh and retry. Existing records are preserved.'
+              shopAccessFeedback(error, sv, true) +
+                ' ' +
+                (sv
+                  ? 'Importen kunde inte slutföras. Några utkast kan ha skapats. Kontrollera ägarinloggning och shopProducts-regler, uppdatera listan och försök igen. Befintliga poster bevaras.'
+                  : 'Import could not complete. Some drafts may have been created. Check verified owner access and shopProducts rules, refresh and retry. Existing records are preserved.')
             );
           } finally {
             setBusy(false);

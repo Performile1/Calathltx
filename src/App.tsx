@@ -1,3 +1,4 @@
+import ShopPage from './components/ShopPage';
 import { useCmsOwner } from './hooks/useCmsOwner';
 import { MemberNotifications } from './components/MemberNotifications';
 import { explicitPrices } from './utils/pricing';
@@ -132,6 +133,7 @@ function addDaysIso(days: number): string {
 function getInitialViewMode(): 'site' | 'app' {
   if (typeof window === 'undefined') return 'site';
   const params = new URLSearchParams(window.location.search);
+  if (params.get('page') === 'shop') return 'site';
   const modeParam = params.get('mode');
   if (modeParam === 'app') return 'app';
   if (modeParam === 'site') return 'site';
@@ -143,6 +145,7 @@ function getInitialViewMode(): 'site' | 'app' {
 }
 
 export default function App() {
+  const isShop = new URLSearchParams(window.location.search).get('page') === 'shop';
   const cmsOwnerUid = useCmsOwner();
   const community = useCommunity();
   const { records: exerciseRecords } = useExerciseMedia();
@@ -1178,17 +1181,18 @@ export default function App() {
       ) : (
         <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
           <Header
+            homeLinkPrefix={isShop ? '/' : ''}
             theme={theme}
             user={user}
             onToggleTheme={handleToggleTheme}
-            onPrimaryAction={() => user ? scrollToId('timer') : setAuthModalOpen(true)}
+            onPrimaryAction={() => isShop ? window.location.assign('/#timer') : user ? scrollToId('timer') : setAuthModalOpen(true)}
             onOpenAuth={() => setAuthModalOpen(true)}
             onOpenAdmin={openAdmin}
         canOpenAdmin={canOpenAdmin}
-            onOpenAppMode={() => switchViewMode('app')}
+            onOpenAppMode={() => isShop ? window.location.assign('/?mode=app') : switchViewMode('app')}
           />
 
-          <MemberOnly signedIn={Boolean(user)}>
+          <MemberOnly signedIn={Boolean(user) && !isShop}>
             <DailyReminderBanner
               reminder={reminder}
               onStartWorkout={() => scrollToId('workout-calendar')}
@@ -1239,6 +1243,7 @@ export default function App() {
           />
 
           <main>
+            {isShop ? <ShopPage /> : <>
             <LandingHero
               goal={profile.goal}
               onSelectGoal={(goal) => handleSaveProfile({ ...profile, goal })}
@@ -1248,7 +1253,7 @@ export default function App() {
               onBuildSchedule={() => scrollToId('schema')}
               onComparePlans={() => scrollToId('medlemskap')}
               onOpenAuth={() => setAuthModalOpen(true)}
-              onOpenAppMode={() => switchViewMode('app')}
+              onOpenAppMode={() => isShop ? window.location.assign('/?mode=app') : switchViewMode('app')}
             />
 
             <SponsorBanners placement="after-hero" />
@@ -1350,6 +1355,7 @@ export default function App() {
               onOpenAuth={() => setAuthModalOpen(true)}
               onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
             />
+            </>}
           </main>
 
           <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 py-10">
@@ -1363,19 +1369,19 @@ export default function App() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--text-secondary)]">
-                <a href="#schema" className="hover:text-[var(--text-primary)]">
+                <a href={`${isShop ? '/' : ''}#schema`} className="hover:text-[var(--text-primary)]">
                   {t.nav.schedule}
                 </a>
-                <a href="#timer" className="hover:text-[var(--text-primary)]">
+                <a href={`${isShop ? '/' : ''}#timer`} className="hover:text-[var(--text-primary)]">
                   {t.nav.timer}
                 </a>
                 <a
-                  href="#ovningar"
+                  href={`${isShop ? '/' : ''}#ovningar`}
                   className="hover:text-[var(--text-primary)]"
                 >
                   {t.nav.exercises}
                 </a>
-                <a href="#blogg" className="hover:text-[var(--text-primary)]">
+                <a href={`${isShop ? '/' : ''}#blogg`} className="hover:text-[var(--text-primary)]">
                   {adminCopy.navBlog}
                 </a>
                 <a href="/?page=shop" className="hover:text-[var(--text-primary)]">{locale === 'sv' ? 'Webbshop' : 'Shop'}</a>

@@ -1,9 +1,10 @@
+import { shopAccessFeedback } from '../utils/shopFeedback';
 import { PageMetadata } from './PageMetadata';
 import { articleTags } from '../utils/articleSeo';
 import { useEffect, useMemo, useState } from 'react';
 import { watchProducts } from '../services/shop';
 import type { SavedProduct } from '../utils/shop';
-import { loadLocale, saveLocale, loadTheme } from '../services/localStore';
+import { useI18n } from '../i18n';
 import { ProductCard } from './ProductCard';
 export function ShopCatalog({
   products,
@@ -85,14 +86,12 @@ export function ShopCatalog({
   );
 }
 export default function ShopPage() {
-  const [locale, setLocale] = useState(loadLocale);
+  const { locale } = useI18n();
   const [products, setProducts] = useState<SavedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const sv = locale === 'sv';
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', loadTheme() === 'night');
-  }, []);
   useEffect(() => {
     const before = document.title;
     document.title = sv ? 'Webbshop | calathltx' : 'Shop | calathltx';
@@ -100,27 +99,23 @@ export default function ShopPage() {
       document.title = before;
     };
   }, [sv]);
-  useEffect(
-    () =>
-      watchProducts(
-        false,
-        (next) => {
-          setProducts(next);
-          setLoading(false);
-          setError('');
-        },
-        () => {
-          setProducts([]);
-          setLoading(false);
-          setError(
-            sv
-              ? 'Butiken kunde inte laddas. Försök igen senare.'
-              : 'The shop could not load. Please try again later.'
-          );
-        }
-      ),
-    [sv]
-  );
+  useEffect(() => {
+    setLoading(true);
+    setError('');
+    return watchProducts(
+      false,
+      (next) => {
+        setProducts(next);
+        setLoading(false);
+        setError('');
+      },
+      (error) => {
+        setProducts([]);
+        setLoading(false);
+        setError(shopAccessFeedback(error, sv));
+      }
+    );
+  }, [sv, attempt]);
   const productId = new URLSearchParams(window.location.search).get('product');
   const selected = products.find(
     (p) => p.id === productId && p.status === 'published'
@@ -143,33 +138,12 @@ export default function ShopPage() {
     [selected]
   );
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <header className="border-b border-[var(--border-subtle)]">
-        <div className="mx-auto max-w-6xl px-4 py-5 flex flex-wrap items-center justify-between gap-3">
-          <a href="/" className="font-bold text-xl">
-            calathltx
-          </a>
-          <nav className="flex items-center gap-4">
-            <a href="/">{sv ? 'Till träningen' : 'Back to training'}</a>
-            <select
-              aria-label={sv ? 'Språk' : 'Language'}
-              className="experience-input"
-              value={locale}
-              onChange={(e) => {
-                const next = e.target.value as typeof locale;
-                setLocale(next);
-                saveLocale(next);
-              }}
-            >
-              {['en', 'sv', 'fr', 'de'].map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-          </nav>
-        </div>
-      </header>
+    <>
       <PageMetadata data={metadata} />
-      <main className="mx-auto max-w-6xl px-4 py-10 space-y-6">
+      <section
+        aria-label={sv ? 'Webbshop' : 'Shop'}
+        className="mx-auto max-w-6xl px-4 py-10 space-y-6"
+      >
         {productId && !loading && (
           <div className="space-y-3">
             <a href="/?page=shop" className="underline">
@@ -194,13 +168,22 @@ export default function ShopPage() {
             ? 'Upptäck våra produkter och print-on-demand-sortiment. Köpet slutförs hos den externa kassa som anges för produkten.'
             : 'Explore our products and print-on-demand range. Purchases are completed at the external checkout specified for each product.'}
         </p>
+        {error && (
+          <button
+            type="button"
+            className="experience-button secondary"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            {sv ? 'Försök ladda butiken igen' : 'Retry loading shop'}
+          </button>
+        )}
         <ShopCatalog
           products={products}
           loading={loading}
           error={error}
           swedish={sv}
         />
-      </main>
-    </div>
+      </section>
+    </>
   );
 }

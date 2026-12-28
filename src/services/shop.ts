@@ -69,8 +69,11 @@ export async function saveProduct(
 export async function initializeShopDrafts() {
   const user = auth.currentUser;
   if (!user || !(await hasVerifiedAdminAccess(user)))
-    throw new Error(
-      'Only the verified Google site owner can import product drafts.'
+    throw Object.assign(
+      new Error(
+        'Only the verified Google site owner can import product drafts.'
+      ),
+      { code: 'unauthenticated' }
     );
   const snapshot = await getDocs(collection(db, 'shopProducts'));
   const existing = snapshot.docs.map((d) => ({
