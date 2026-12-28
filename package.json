@@ -11,7 +11,9 @@
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts && node --test functions/domain.test.js",
     "test:exercise-rules": "node --test tests/exerciseMedia.rules.mjs",
-    "test:storage-rules": "node --test tests/cmsStorage.rules.mjs"
+    "test:storage-rules": "node --test tests/cmsStorage.rules.mjs",
+    "firebase:check": "node scripts/firebase-target.mjs",
+    "firebase:deploy": "node scripts/firebase-target.mjs --deploy"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

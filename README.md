@@ -31,18 +31,21 @@ VITE_CREEM_PRO_YEARLY_URL="https://www.creem.io/payment/..."
 
 > **Security:** Never rely solely on `?checkout=success` to grant Pro access in production. Verify `checkout.completed`, `subscription.active`, and `subscription.canceled` inside a server-side endpoint or Firebase Cloud Function using HMAC-SHA256 signature verification (`CREEM_WEBHOOK_SECRET`), then update `users/{uid}.plan` via Firebase Admin SDK. A ready-to-adapt snippet lives in `src/config/creem.ts`.
 
-### Firebase (MVP Backend – optional during local preview)
+### Firebase — new Calathltx connection
 
-When these variables are omitted, the app runs seamlessly with `localStorage`. To connect Firebase later:
+The app now targets project **`calathltx`**, database **`(default)`** and bucket **`calathltx.firebasestorage.app`**. The former project/key is not a fallback. Before merging/deploying this release, set **`VITE_FIREBASE_API_KEY`** yourself from this exact web app's Firebase configuration (Production/Preview as appropriate), then rebuild. All other known client identifiers are checked in; optional matching overrides are documented in `.env.example`.
 
-```env
-VITE_FIREBASE_API_KEY="..."
-VITE_FIREBASE_AUTH_DOMAIN="..."
-VITE_FIREBASE_PROJECT_ID="..."
-VITE_FIREBASE_STORAGE_BUCKET="..."
-VITE_FIREBASE_MESSAGING_SENDER_ID="..."
-VITE_FIREBASE_APP_ID="..."
+Without the API-key variable, or with mismatched old identity overrides, the site displays a setup-required screen and does not import the application/Firebase SDK. This is not a deployment failure and does not activate Firebase. Never put OAuth client secrets, service-account keys or server credentials into `VITE_*` variables.
+
+**[Full owner setup, deployment, initialization and acceptance checklist](docs/firebase-calathltx-setup.md)**
+
+```sh
+npm run firebase:check  # checks target files only, no deployment
+# AFTER reviewing/testing rules, from an authenticated owner workstation:
+# npm run firebase:deploy -- --confirm-reviewed-rules
 ```
+
+This connection change does not deploy Firebase or migrate old users/documents/images. Vercel variables alone do not deploy Firestore/Storage rules or the community function.
 
 Reference Firestore Security Rules, Storage Rules, and data schema (`users/{uid}` including `locale` and `theme`, `profile/main`, `workouts/{workoutId}`, and `progressPhotos/{photoId}`) are available inside the app under **Rules & webhook** and in `src/data/architectureDocs.ts`.
 

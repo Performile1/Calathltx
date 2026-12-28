@@ -244,7 +244,7 @@ export default function App() {
 
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (!fbUser) {
-        if (firebaseUidRef.current) {
+        if (firebaseUidRef.current || loadUser()?.authSource === 'firebase') {
           firebaseUidRef.current = null;
           saveUser(null);
           setUser(null);

@@ -1,5 +1,7 @@
 # Exercise media CMS
 
+> **Current backend target:** Firebase `calathltx`, Firestore `(default)`. Follow [the new connection and owner activation checklist](firebase-calathltx-setup.md) before deploying. Earlier named-database deployment advice is superseded by this confirmed new-project target. No old data is migrated.
+
 ## Scope
 
 Open the app’s **Admin CMS → Övningar / Exercises**. All 30 catalog exercises are listed immediately, including Pro movements, with their existing names/category and stable IDs. Search by name or ID and filter by category. This does not add or remove workout definitions or change membership access.
@@ -15,7 +17,7 @@ Each exercise has independent start image, end image and video URL fields, a dra
 
 ## Shared persistence and activation
 
-Media is stored in `exerciseMedia/{exerciseId}` in the existing **named Firestore database**, not localStorage or `settings/community`. Each record contains `startImageUrl`, `endImageUrl`, `videoUrl`, optional `startCrop`/`endCrop` rectangles (`x`, `y`, `width`, `height` in image percentages), integer `revision`, server `updatedAt`, and the editor’s UID (`updatedBy`, not email). These documents and image/video URLs are public. Do not store secrets, private training footage or personal notes here. Writes require the existing verified Firebase administrator authorization and strictly validated fields/IDs. Deletion is disabled; restore defaults with empty fields instead.
+Media is stored in `exerciseMedia/{exerciseId}` in the **`calathltx` project’s `(default)` Firestore database**, not localStorage or `settings/community`. Each record contains `startImageUrl`, `endImageUrl`, `videoUrl`, optional `startCrop`/`endCrop` rectangles (`x`, `y`, `width`, `height` in image percentages), integer `revision`, server `updatedAt`, and the editor’s UID (`updatedBy`, not email). These documents and image/video URLs are public. Do not store secrets, private training footage or personal notes here. Writes require the existing verified Firebase administrator authorization and strictly validated fields/IDs. Deletion is disabled; restore defaults with empty fields instead.
 
 **The Vercel build does not deploy Firestore rules or create production documents.** A Firebase project owner must review `firestore.rules`, then deploy it using their existing authenticated Firebase CLI:
 
@@ -23,7 +25,7 @@ Media is stored in `exerciseMedia/{exerciseId}` in the existing **named Firestor
 firebase deploy --project <existing-Firebase-project-id> --only firestore:rules
 ```
 
-Use the Firebase project already configured in `firebase-applet-config.json`. `firebase.json` targets the corresponding named database; do not switch to an unrelated/default database. Exercise cropping requires no new Cloud Function and no service-account secret in the browser or Vercel environment.
+Use the Firebase project already configured in `firebase-applet-config.json`. `firebase.json` targets the confirmed `(default)` database in `calathltx`; do not deploy to the old project/database. Exercise cropping requires no new Cloud Function and no service-account secret in the browser or Vercel environment.
 
 After merging/deploying the frontend and rules:
 
@@ -69,7 +71,7 @@ In **Admin CMS → Growth & partners → Paid sponsor banners**, choose **Positi
 
 Only saved, enabled sponsors within their dates appear, once at their selected slot, with paid sponsorship labelling. Slots apply to website mode, not app mode, and never interrupt the exercise timer. The form includes an explicitly labelled unsaved preview. Publish the updated `community` Cloud Function to persist and validate placements; the old function discards unknown fields. The updated frontend warns rather than confirming positions if the backend does not acknowledge placement support. Sponsor settings still use the existing Firebase admin authorization.
 
-For this combined release, a Firebase project owner must deploy **both** the updated crop rules and community function, using the same configured Firebase project/named database:
+For this combined release, a Firebase project owner must deploy **both** the updated crop rules and community function, using the configured `calathltx` project and `(default)` database:
 
 ```sh
 cd functions
@@ -93,7 +95,7 @@ For each EN/SV/FR/DE locale, edit start caption, end caption and accessible imag
 
 Both exercise sources and article covers now accept JPEG, PNG and WebP uploads up to **5 MiB**, using Firebase Storage. Files are public editorial assets under `cms-images/{uid}/{random-id}`. No SVG uploads, private photos or arbitrary file types. Uploading returns a URL only after Storage acknowledges it; save the exercise/article separately to publish the selection. Unused uploads are not automatically deleted. Existing private-photo features do not use this prefix.
 
-The Storage rule permits creation only by the existing verified owner or a verified Firebase user with a server-issued `admin: true` claim. The named Firestore `admins/{uid}` registry also enables CMS writes, but registry-only admins need a Storage admin claim from the Firebase owner to upload. No browser/local-demo flow can grant it. Storage rules are a separate authorization boundary from Firestore rules.
+The Storage rule permits creation only by the existing verified owner or a verified Firebase user with a server-issued `admin: true` claim. The Firestore `admins/{uid}` registry in `(default)` also enables CMS writes, but registry-only admins need a Storage admin claim from the Firebase owner to upload. No browser/local-demo flow can grant it. Storage rules are a separate authorization boundary from Firestore rules.
 
 Article fields now include URL slug, SEO title, meta description, canonical URL, social image URL, image alt text, image caption and comma-separated tags. Uploaded covers can replace the stock cover choices. Tags/captions render safely as text; metadata is applied while the article reader is open, with an `?article=<slug>` deep link. This Vite client-rendered implementation does **not** guarantee search-engine indexing or social-crawler previews; dedicated server-rendered article routes would be a separate change. Existing article fields remain compatible.
 
@@ -112,13 +114,13 @@ cd ..
 firebase deploy --project <existing-Firebase-project-id> --only functions:community,firestore:rules,storage
 ```
 
-`firebase.json` retains the existing **named Firestore database**. Do not initialize a new/default database as a workaround. Deploying on Vercel does not perform this Firebase step.
+`firebase.json` now targets the confirmed **`(default)` Firestore database in `calathltx`**. Do not initialize or switch to a different database as a workaround. Deploying on Vercel does not perform this Firebase step.
 
 5. Sign in with the existing verified owner, server-managed Firestore admin registry entry or admin custom claim. The UI now recognizes verified claims and registry admins, not only the bootstrap owner email. For registry-only admins, arrange the Storage claim separately if uploads are needed.
 6. In **Admin CMS → Exercises**, create missing exercise records and test one image upload/save/reload. In **Growth & partners**, explicitly save shared settings to initialize `settings/community`. This initializes services but does not automatically grant campaigns or modify payment-provider billing. Review any campaign before granting it.
 7. Verify from two accounts: an admin can edit/upload; an ordinary verified member cannot; members can load shared settings and use a server-timed challenge/session. Test image rejection, archive/restore, injury exclusion and caption languages. Existing emulator tests require Java and Firebase CLI and have not been run in this sandbox.
 
-References: [Google sign-in](https://firebase.google.com/docs/auth/web/google-signin), [rules deployment](https://firebase.google.com/docs/rules/manage-deploy), [CLI partial deployment/named databases](https://firebase.google.com/docs/cli).
+References: [Google sign-in](https://firebase.google.com/docs/auth/web/google-signin), [rules deployment](https://firebase.google.com/docs/rules/manage-deploy), [CLI partial deployment](https://firebase.google.com/docs/cli).
 
 No live Firebase rules, functions, Storage objects or production documents were changed by this coding session. Firebase activation and authenticated end-to-end uploads/saving remain owner actions, not verified outcomes.
 

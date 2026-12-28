@@ -11,8 +11,8 @@ export function FirebaseActivationHelp() {
       <ol className="list-decimal space-y-2 pl-5 text-sm">
         <li>
           A Firebase project owner must deploy the repository’s Firestore rules
-          to the configured named database, Storage rules to the configured
-          bucket, and the community Cloud Function. A Vercel deployment does not
+          to the configured calathltx (default) database, Storage rules to the
+          configured bucket, and the community Cloud Function. A Vercel deployment does not
           do this.
         </li>
         <li>
@@ -35,7 +35,7 @@ export function FirebaseActivationHelp() {
       </ol>
       <a
         className="block underline"
-        href="https://github.com/Performile1/Calathltx/blob/main/docs/exercise-cms.md"
+        href="https://github.com/Performile1/Calathltx/blob/main/docs/firebase-calathltx-setup.md"
         target="_blank"
         rel="noopener noreferrer"
       >
