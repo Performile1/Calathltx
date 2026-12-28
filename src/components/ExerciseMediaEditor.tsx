@@ -1,3 +1,4 @@
+import { ExerciseImageSplitter } from './ExerciseImageSplitter';
 import { applyGalleryImage } from '../utils/imageGallery';
 import { CmsImageGallery } from './CmsImageGallery';
 import { ExercisePositionsEditor } from './ExercisePositionsEditor';
@@ -398,6 +399,17 @@ export function ExerciseMediaEditor({
             ? 'Samma källbild för start och slut – beskär separat'
             : 'Use the same source for start and end – crop separately'}
         </button>
+        <ExerciseImageSplitter
+          key={`splitter:${uploadSession}`}
+          draft={draft}
+          swedish={locale === 'sv'}
+          locked={uploading}
+          onChange={(next) => {
+            setDraft(next);
+            setNotice('');
+            setError('');
+          }}
+        />
         {(['start', 'end'] as const).map((endpoint) => {
           const url =
             endpoint === 'start' ? draft.startImageUrl : draft.endImageUrl;
@@ -405,6 +417,7 @@ export function ExerciseMediaEditor({
             <ImageCropEditor
               key={`${endpoint}:${url}`}
               src={url}
+              positionCount={(draft.positions?.length ?? 0) + 2}
               crop={endpoint === 'start' ? draft.startCrop : draft.endCrop}
               onChange={(crop) =>
                 updateCrop(endpoint === 'start' ? 'startCrop' : 'endCrop', crop)

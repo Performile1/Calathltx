@@ -218,6 +218,7 @@ export function ExercisePositionsEditor({
               <ImageCropEditor
                 key={position.imageUrl}
                 src={position.imageUrl}
+                positionCount={positions.length + 2}
                 crop={position.crop}
                 label={`${copy.crop} ${index + 1}`}
                 swedish={locale === 'sv'}

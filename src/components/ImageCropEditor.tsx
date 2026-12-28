@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react';
-import { FULL_IMAGE, selectionCrop, type ImageCrop } from '../utils/imageCrop';
+import {
+  FULL_IMAGE,
+  selectionCrop,
+  positionSlice,
+  positionSliceLabel,
+  type ImageCrop,
+} from '../utils/imageCrop';
 import { isMediaUrl } from '../utils/exerciseMedia';
 
 export function ImageCropEditor({
@@ -8,12 +14,14 @@ export function ImageCropEditor({
   onChange,
   label,
   swedish,
+  positionCount = 2,
 }: {
   src: string;
   crop?: ImageCrop;
   onChange: (crop: ImageCrop) => void;
   label: string;
   swedish: boolean;
+  positionCount?: number;
 }) {
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -118,14 +126,10 @@ export function ImageCropEditor({
       <div className="flex flex-wrap gap-2">
         {[
           [swedish ? 'Hela bilden' : 'Full image', FULL_IMAGE],
-          [
-            swedish ? 'Vänster halva' : 'Left half',
-            { x: 0, y: 0, width: 50, height: 100 },
-          ],
-          [
-            swedish ? 'Höger halva' : 'Right half',
-            { x: 50, y: 0, width: 50, height: 100 },
-          ],
+          ...Array.from({ length: positionCount }, (_, index) => [
+            positionSliceLabel(positionCount, index, swedish),
+            positionSlice(positionCount, index),
+          ]),
         ].map(([text, value]) => (
           <button
             type="button"

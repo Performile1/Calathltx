@@ -54,3 +54,35 @@ export function selectionCrop(
     ),
   };
 }
+
+/** Zero-based horizontal slice of a poster with equally spaced positions. */
+export function positionSlice(count: number, index: number): ImageCrop {
+  if (
+    !Number.isInteger(count) ||
+    count < 2 ||
+    count > 10 ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= count
+  )
+    throw new Error('Choose 2–10 positions and a valid position index');
+  const left = (index * 100) / count;
+  const right = ((index + 1) * 100) / count;
+  return validateCrop({ x: left, y: 0, width: right - left, height: 100 });
+}
+export function positionSliceLabel(
+  count: number,
+  index: number,
+  swedish: boolean
+): string {
+  if (count === 2)
+    return swedish
+      ? ['Vänster halva', 'Höger halva'][index]
+      : ['Left half', 'Right half'][index];
+  const part = `${swedish ? 'Del' : 'Part'} ${index + 1}/${count}`;
+  if (index === 0) return `${part} — ${swedish ? 'vänster' : 'left'}`;
+  if (index === count - 1) return `${part} — ${swedish ? 'höger' : 'right'}`;
+  if (count % 2 && index === Math.floor(count / 2))
+    return `${part} — ${swedish ? 'mitten' : 'center'}`;
+  return part;
+}
