@@ -280,3 +280,51 @@ test('notification audience isolates other members and clients cannot write camp
   );
   await assertFails(getDoc(doc(one, 'coupons', 'PRIVATECODE')));
 });
+
+test('position sequences preserve legacy records and validate every bounded nested image/crop/caption', async () => {
+  const ref = doc(adminDb(), 'exerciseMedia', 'burpees_controlled');
+  const position = (index) => ({
+    id: `step-${index}`,
+    imageUrl: 'https://example.com/step.png',
+    crop: { x: 0, y: 0, width: 50, height: 100 },
+    captions: Object.fromEntries(
+      ['en', 'sv', 'fr', 'de'].map((l) => [
+        l,
+        { label: `Step ${index}`, alt: 'Burpee step' },
+      ])
+    ),
+  });
+  await assertSucceeds(
+    setDoc(ref, {
+      ...fields(),
+      positions: Array.from({ length: 8 }, (_, i) => position(i)),
+    })
+  );
+  for (const positions of [
+    Array.from({ length: 9 }, (_, i) => position(i)),
+    {},
+    [null],
+    [{ ...position(0), imageUrl: '' }],
+    [{ ...position(0), imageUrl: 'javascript:alert(1)' }],
+    [{ ...position(0), id: '../bad' }],
+    [{ ...position(0), crop: { x: 80, y: 0, width: 50, height: 100 } }],
+    [{ ...position(0), captions: { en: { label: 'x'.repeat(301), alt: '' } } }],
+    [{ ...position(0), captions: { xx: { label: 'X', alt: 'X' } } }],
+    [{ ...position(0), extra: true }],
+  ]) {
+    await assertFails(setDoc(ref, { ...fields('editor', 2), positions }));
+  }
+  await assertFails(
+    setDoc(
+      doc(
+        env
+          .authenticatedContext('member', { email_verified: true })
+          .firestore(),
+        'exerciseMedia',
+        'burpees_controlled'
+      ),
+      { ...fields('member', 2), positions: [position(0)] }
+    )
+  );
+  await assertSucceeds(setDoc(ref, { ...fields('editor', 2), positions: [] }));
+});

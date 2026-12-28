@@ -89,6 +89,93 @@ export function ExerciseIllustration({
     fr: ['Début', 'Fin'],
     de: ['Start', 'Ende'],
   }[locale];
+  if (media?.positions?.length) {
+    const middle = media.positions;
+    const panels = [
+      {
+        id: 'start',
+        label: captions?.start || copy.start,
+        alt: captions?.alt || alt,
+        url: media.startImageUrl,
+        crop: media.startCrop,
+        endpoint: 0 as const,
+      },
+      ...middle.map((position, index) => ({
+        id: `position:${position.id}`,
+        label: position.captions?.[locale]?.label || `Position ${index + 1}`,
+        alt: position.captions?.[locale]?.alt || alt,
+        url: position.imageUrl,
+        crop: position.crop,
+        endpoint: undefined,
+      })),
+      {
+        id: 'end',
+        label: captions?.end || copy.end,
+        alt: captions?.alt || alt,
+        url: media.endImageUrl,
+        crop: media.endCrop,
+        endpoint: 1 as const,
+      },
+    ];
+    const sequenceText = {
+      en: 'Follow the positions in order, then return with control.',
+      sv: 'Följ positionerna i ordning och återgå kontrollerat.',
+      fr: 'Suivez les positions dans l’ordre, puis revenez avec contrôle.',
+      de: 'Den Positionen der Reihe nach folgen und kontrolliert zurückkehren.',
+    }[locale];
+    return (
+      <figure className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F7F8F4] text-[#223044]">
+        <ol
+          aria-label={sequenceText}
+          className={`grid grid-cols-2 ${compact ? '' : 'lg:grid-cols-3'}`}
+        >
+          {panels.map((panel, index) => (
+            <li
+              key={`${panel.id}:${panel.url}`}
+              className="min-w-0 border-b border-r border-[#D6DFDA]"
+            >
+              <div
+                className={`flex items-start gap-1.5 px-2 pt-2 font-semibold break-words ${compact ? 'text-[9px]' : 'text-xs'}`}
+              >
+                <span className="shrink-0 rounded-full bg-[#223044] px-1.5 text-white">
+                  {index + 1}
+                </span>
+                <span>{panel.label}</span>
+              </div>
+              <div
+                role="img"
+                aria-label={`${panel.alt} — ${panel.label}`}
+                className="relative aspect-[320/220]"
+              >
+                {panel.endpoint !== undefined ? (
+                  <ExercisePoseImage
+                    exerciseId={exerciseId}
+                    endpoint={panel.endpoint}
+                    url={panel.url}
+                    crop={panel.crop}
+                    onImageError={onImageError}
+                  />
+                ) : (
+                  <IntermediatePoseImage
+                    url={panel.url}
+                    crop={panel.crop}
+                    locale={locale}
+                    onImageError={onImageError}
+                  />
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+        {!compact && (
+          <figcaption className="space-y-1 border-t border-[#D8D0C1] px-3 py-2 text-xs leading-relaxed">
+            <p className="font-semibold">{sequenceText}</p>
+            <p className="text-[10px] text-[#5C605F]">{copy.note}</p>
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
   return (
     <figure className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#F7F8F4] text-[#223044]">
       <div className="grid grid-cols-2 divide-x divide-[#D6DFDA]">
@@ -204,6 +291,47 @@ function ExercisePoseImage({
       exerciseId={exerciseId}
       playing={false}
       staticPose={endpoint}
+    />
+  );
+}
+
+// An unavailable intermediate image must not masquerade as a built-in endpoint.
+function IntermediatePoseImage({
+  url,
+  crop,
+  locale,
+  onImageError,
+}: {
+  url: string;
+  crop?: ImageCrop;
+  locale: Locale;
+  onImageError?: (url: string) => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!url || !isMediaUrl(url, true) || failed)
+    return (
+      <p
+        className="flex h-full items-center justify-center p-3 text-center text-xs"
+        role="status"
+      >
+        {
+          {
+            en: 'Position image unavailable',
+            sv: 'Positionsbild saknas',
+            fr: 'Image de position indisponible',
+            de: 'Positionsbild nicht verfügbar',
+          }[locale]
+        }
+      </p>
+    );
+  return (
+    <CroppedImage
+      src={url}
+      crop={crop}
+      onError={() => {
+        setFailed(true);
+        onImageError?.(url);
+      }}
     />
   );
 }
