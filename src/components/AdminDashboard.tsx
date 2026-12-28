@@ -1,3 +1,4 @@
+import { StarterArticlesImport } from './StarterArticlesImport';
 import { AdminMarketing } from './AdminMarketing';
 import { ArticleSeoFields } from './ArticleSeoFields';
 import { CmsImageUpload } from './CmsImageUpload';
@@ -1048,6 +1049,7 @@ export function AdminDashboard({
           )}
           {tab === 'blog' && (
             <div className="space-y-5">
+              <StarterArticlesImport />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
