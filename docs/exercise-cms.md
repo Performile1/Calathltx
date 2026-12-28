@@ -257,3 +257,21 @@ The library, timer, demonstrations and CMS draft preview reuse the same numbered
 Tests cover backward compatibility, bounded/safe input, round-trip order/crops/translations, full/compact rendering, rejected-save retention, save/discard/reset and reorder/remove. Emulator tests include all eight entries in all four languages, unsafe nested fields and member write rejection; execution requires Java and a local emulator and is not confirmed by the regular unit suite.
 
 For preview-only visual checks, the existing account modal's **owner preview** action (`handleOwnerPreview` in `AuthModal`) opens the seeded local admin UI. It is not Firebase authentication and cannot publish/upload. Inspect draft edits only; do not treat this as live persistence verification.
+
+## Reusable image gallery and sponsor affiliate links
+
+### Exercises → Reusable image gallery
+
+Upload **1–10 JPEG/PNG/WebP images per batch**, at most 5 MiB each. All files are checked before a batch starts. Files upload sequentially using the existing public `cms-images/{uid}/…` Storage permissions. Each acknowledged image is registered separately in the new admin-only `cmsImages` Firestore collection (`name`, HTTPS `url`, server `createdAt`, `createdBy`). Only verified Firebase administrators can read/create gallery metadata; no update/delete endpoint is introduced. Storage images remain public editorial assets, not private progress photos.
+
+Use **Refresh shared image gallery**, search loaded names, and **Load more images** (40 per page). The gallery is shared across exercises and administrator sessions, not localStorage. **Apply selected image to** selects Start, End, both, or an existing intermediate position. A selection resets that position's crop to the full source; crop it independently and Save & publish the exercise. Captions, other positions, SEO, injury tags and video stay intact. Gallery registration is immediate; exercise publication is a separate draft save. Reusing an image never deletes or changes another exercise's selection.
+
+Partial failures retain previously saved images and show per-file errors. Cancel/discard stops the batch and ignores late UI results. A Storage upload or metadata write already underway may still finish; refresh before retrying to avoid duplicates. A failed registration can leave an unused public Storage asset; this PR does not remove those assets automatically. Existing single-image uploads and repository posters are **not automatically indexed**; their existing upload/source controls remain available. No new private photos or secrets should be uploaded. New gallery and affiliate controls use English fallback copy.
+
+Activation: a Firebase owner must review/publish updated **Firestore rules** for `cmsImages`; existing Storage rules must already be deployed. No Cloud Function is needed for gallery operations. Vercel deploys alone do not activate the new rules. Actual authenticated multi-upload, metadata persistence across accounts and paginated selection remain owner acceptance tests after activation. Rules emulator tests are included but not run without Java.
+
+### Growth & partners → Paid sponsor banners → Affiliate link
+
+An optional HTTPS affiliate URL overrides the normal Destination for **Visit sponsor**. You can supply only an affiliate link; a separate normal destination is then optional. Leave it blank to use the original destination. Attribution query parameters/fragments are preserved; URLs with credentials or unsafe schemes are rejected by the server. Public banners retain Paid sponsorship and `rel="sponsored noopener noreferrer"` and automatically show a commission disclosure for affiliate links. Enabled/date/placement behavior remains unchanged. Preview links with invalid/unfinished URLs are not clickable.
+
+The updated **community Cloud Function** must be deployed to save affiliate URLs. The UI checks the function's `sponsorAffiliates` acknowledgement and does not claim unsupported fields were saved by an older function. Configure partner-approved tracking links with the partner yourself; this feature does not create affiliate accounts, shorten URLs, redirect through the app, track commissions, report conversions or change billing. Do not put credentials or private member details in tracking parameters. Review the destination, disclosure and partner terms before enabling.

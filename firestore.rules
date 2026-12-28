@@ -263,6 +263,19 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Shared gallery metadata is admin-only; actual editorial images remain public
+    // in Storage under its existing upload rules. No deletion of reused assets.
+    match /cmsImages/{imageId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidId(imageId)
+        && incoming().keys().hasAll(['name', 'url', 'createdBy', 'createdAt'])
+        && incoming().keys().hasOnly(['name', 'url', 'createdBy', 'createdAt'])
+        && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 180
+        && incoming().url != '' && mediaUrl(incoming().url, false)
+        && incoming().createdBy == request.auth.uid && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
     // ---- Shared exercise media (public viewing, verified administrators only) ----
     function knownExercise(id) {
       return id in ['pushup_standard', 'pushup_incline', 'pushup_pike', 'chair_dips', 'diamond_pushup', 'archer_pushup', 'squat_bodyweight', 'reverse_lunge', 'bulgarian_split_squat', 'glute_bridge', 'single_leg_glute_bridge', 'wall_sit', 'pistol_squat', 'inverted_row', 'prone_ytw', 'superman_hold', 'hollow_body_hold', 'side_plank', 'bird_dog', 'dead_bug', 'tuck_l_sit', 'jumping_jacks', 'step_jacks', 'mountain_climbers', 'burpees_controlled', 'bear_crawl', 'cossack_squat', 'wall_handstand', 'cat_cow', 'thoracic_rotation'];

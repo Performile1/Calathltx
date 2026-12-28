@@ -328,3 +328,37 @@ test('position sequences preserve legacy records and validate every bounded nest
   );
   await assertSucceeds(setDoc(ref, { ...fields('editor', 2), positions: [] }));
 });
+
+test('gallery metadata is admin-only, attributed, HTTPS validated and non-destructive', async () => {
+  const editor = adminDb();
+  const member = env
+    .authenticatedContext('member', { email_verified: true })
+    .firestore();
+  const guest = env.unauthenticatedContext().firestore();
+  const record = {
+    name: 'Burpee plank.jpg',
+    url: 'https://example.com/plank.jpg',
+    createdBy: 'editor',
+    createdAt: serverTimestamp(),
+  };
+  const ref = doc(editor, 'cmsImages', 'gallery-image');
+  for (const db of [guest, member]) {
+    await assertFails(setDoc(doc(db, 'cmsImages', 'gallery-image'), record));
+    await assertFails(getDoc(doc(db, 'cmsImages', 'gallery-image')));
+    await assertFails(getDocs(collection(db, 'cmsImages')));
+  }
+  for (const patch of [
+    { url: 'javascript:alert(1)' },
+    { url: '' },
+    { name: '' },
+    { name: 'x'.repeat(181) },
+    { createdBy: 'other' },
+    { createdAt: 'today' },
+    { extra: true },
+  ])
+    await assertFails(setDoc(ref, { ...record, ...patch }));
+  await assertSucceeds(setDoc(ref, record));
+  await assertSucceeds(getDocs(collection(editor, 'cmsImages')));
+  await assertFails(updateDoc(ref, { name: 'Changed' }));
+  await assertFails(deleteDoc(ref));
+});

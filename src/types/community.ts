@@ -1,6 +1,7 @@
 import type { SponsorPlacement } from '../utils/sponsorPlacement';
 
 export interface Sponsor {
+  affiliateUrl?: string;
   placement?: SponsorPlacement;
   id: string;
   name: string;

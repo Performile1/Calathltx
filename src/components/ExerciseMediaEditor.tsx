@@ -1,3 +1,5 @@
+import { applyGalleryImage } from '../utils/imageGallery';
+import { CmsImageGallery } from './CmsImageGallery';
 import { ExercisePositionsEditor } from './ExercisePositionsEditor';
 import { ExerciseSeoEditor } from './ExerciseSeoEditor';
 import { CmsImageUpload } from './CmsImageUpload';
@@ -136,7 +138,9 @@ export function ExerciseMediaEditor({
   const [busy, setBusy] = useState(false);
   const [endpointUploading, setUploading] = useState(false);
   const [positionUploading, setPositionUploading] = useState(false);
-  const uploading = endpointUploading || positionUploading;
+  const [galleryUploading, setGalleryUploading] = useState(false);
+  const [galleryTarget, setGalleryTarget] = useState('both');
+  const uploading = endpointUploading || positionUploading || galleryUploading;
   const [uploadSession, setUploadSession] = useState(0);
   const saveAttempt = useRef(0);
   const [uploadTarget, setUploadTarget] = useState<'both' | 'start' | 'end'>(
@@ -189,6 +193,7 @@ export function ExerciseMediaEditor({
     setUploadSession((n) => n + 1);
     setUploading(false);
     setPositionUploading(false);
+    setGalleryUploading(false);
     setDraft(baseline);
     setError('');
     setNotice('');
@@ -205,6 +210,7 @@ export function ExerciseMediaEditor({
     setUploadSession((n) => n + 1);
     setUploading(false);
     setPositionUploading(false);
+    setGalleryUploading(false);
     setDraft(next);
     setBaseline(next);
     setRevision(saved?.revision ?? 0);
@@ -259,7 +265,7 @@ export function ExerciseMediaEditor({
             <option value="end">End image only</option>
           </select>
         </label>
-        <fieldset disabled={positionUploading}>
+        <fieldset disabled={positionUploading || galleryUploading}>
           <CmsImageUpload
             key={uploadSession}
             onBusy={setUploading}
@@ -278,6 +284,27 @@ export function ExerciseMediaEditor({
             }}
           />
         </fieldset>
+        <CmsImageGallery
+          key={`gallery:${uploadSession}`}
+          locked={endpointUploading || positionUploading}
+          onBusy={setGalleryUploading}
+          target={galleryTarget}
+          onTarget={setGalleryTarget}
+          targets={[
+            { id: 'both', label: 'Start & end — crop separately' },
+            { id: 'start', label: 'Start image' },
+            { id: 'end', label: 'End image' },
+            ...(draft.positions ?? []).map((p, index) => ({
+              id: `position:${p.id}`,
+              label: `Position ${index + 1}`,
+            })),
+          ]}
+          onSelect={(url) => {
+            setDraft((d) => applyGalleryImage(d, galleryTarget, url));
+            setNotice('');
+            setError('');
+          }}
+        />
         <ExerciseEditorialEditor
           draft={draft}
           onChange={(next) => {
@@ -396,7 +423,7 @@ export function ExerciseMediaEditor({
           positions={draft.positions}
           startImageUrl={draft.startImageUrl}
           locale={locale}
-          locked={endpointUploading}
+          locked={endpointUploading || galleryUploading}
           onBusy={setPositionUploading}
           onChange={(positions) => {
             setDraft((d) => ({ ...d, positions }));
