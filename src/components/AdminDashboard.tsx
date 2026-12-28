@@ -63,6 +63,7 @@ import { PricingConfig } from '../services/socialRewardsStore';
 
 interface AdminDashboardProps {
   open: boolean;
+  accountRecovery?: React.ReactNode;
   canEditExerciseMedia: boolean;
   postError: string;
   members: MemberRecord[];
@@ -129,6 +130,7 @@ function createEmptyPostDraft() {
 
 export function AdminDashboard({
   open,
+  accountRecovery,
   canEditExerciseMedia,
   postError,
   members,
@@ -399,6 +401,7 @@ export function AdminDashboard({
       {/* Main Scrollable Admin Body */}
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          {accountRecovery}
           {/* OVERVIEW & ANALYTICS */}
           {tab === 'overview' && (
             <div className="space-y-6">

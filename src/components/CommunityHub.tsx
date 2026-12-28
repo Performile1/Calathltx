@@ -1,3 +1,4 @@
+import { PartnerOfferImage } from './PartnerOfferImage';
 import { SponsorBanners } from './SponsorBanners';
 import { winner } from '../../functions/domain.js';
 import { useEffect, useState } from 'react';
@@ -140,6 +141,7 @@ export function CommunityHub({ onSignIn }: { onSignIn: () => void }) {
             .filter((o) => o.enabled && o.expiresAt >= today)
             .map((o) => (
               <article key={o.id} className="experience-card space-y-3">
+                <PartnerOfferImage key={o.imageUrl} url={o.imageUrl} alt={o.imageAlt || o.title} />
                 <p className="text-xs">Partner reward · {o.partner}</p>
                 <h3 className="font-bold">{o.title}</h3>
                 <p>

@@ -12,6 +12,7 @@ import {
   getDoc,
   getDocFromServer,
   getFirestore,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -138,55 +139,58 @@ export async function syncUserAccountDoc(
   theme: ThemeMode,
   locale: Locale
 ): Promise<SyncedUserAccount> {
-  const path = `users/${fbUser.uid}`;
   const ref = doc(db, 'users', fbUser.uid);
   try {
-    const snap = await getDoc(ref);
-    if (snap.exists()) {
-      const data = snap.data() as Partial<SyncedUserAccount>;
+    return await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(ref);
+      if (snap.exists()) {
+        const data = snap.data() as Partial<SyncedUserAccount>;
+        return {
+          ownerId: fbUser.uid,
+          displayName:
+            data.displayName || fbUser.displayName || fbUser.email || 'Member',
+          email: data.email || fbUser.email || '',
+          plan: data.plan === 'pro' ? 'pro' : 'basic',
+          theme: data.theme === 'night' ? 'night' : 'day',
+          locale:
+            data.locale === 'sv' ||
+            data.locale === 'fr' ||
+            data.locale === 'de' ||
+            data.locale === 'en'
+              ? data.locale
+              : locale,
+        };
+      }
+
+      const displayName = (
+        fbUser.displayName ||
+        fbUser.email?.split('@')[0] ||
+        'Member'
+      ).slice(0, 120);
+      const email = (fbUser.email || 'member@example.com').slice(0, 200);
+      transaction.set(ref, {
+        ownerId: fbUser.uid,
+        displayName,
+        email,
+        plan: 'basic',
+        theme,
+        locale,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
       return {
         ownerId: fbUser.uid,
-        displayName:
-          data.displayName || fbUser.displayName || fbUser.email || 'Member',
-        email: data.email || fbUser.email || '',
-        plan: data.plan === 'pro' ? 'pro' : 'basic',
-        theme: data.theme === 'night' ? 'night' : 'day',
-        locale:
-          data.locale === 'sv' ||
-          data.locale === 'fr' ||
-          data.locale === 'de' ||
-          data.locale === 'en'
-            ? data.locale
-            : locale,
+        displayName,
+        email,
+        plan: 'basic',
+        theme,
+        locale,
       };
-    }
-
-    const displayName = (
-      fbUser.displayName ||
-      fbUser.email?.split('@')[0] ||
-      'Member'
-    ).slice(0, 120);
-    const email = (fbUser.email || 'member@example.com').slice(0, 200);
-    await setDoc(ref, {
-      ownerId: fbUser.uid,
-      displayName,
-      email,
-      plan: 'basic',
-      theme,
-      locale,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
     });
-    return {
-      ownerId: fbUser.uid,
-      displayName,
-      email,
-      plan: 'basic',
-      theme,
-      locale,
-    };
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    // Let the UI classify the Firebase code; do not stringify tokens, profile
+    // fields or the complete auth record into an account-bootstrap error.
+    throw error;
   }
 }
 

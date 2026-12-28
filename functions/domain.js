@@ -35,6 +35,11 @@ export function addMonths(iso, months) {
   d.setUTCDate(Math.min(day, last));
   return d.toISOString();
 }
+function optionalImageAlt(value) {
+  if (typeof value !== 'string' || value.length > 300)
+    throw new Error('Image alt text must be at most 300 characters');
+  return value.trim();
+}
 export function validateSettings(input) {
   const c = input.campaign;
   const array = (a) => {
@@ -85,6 +90,12 @@ export function validateSettings(input) {
     offers: unique(
       array(input.offers).map((o) => ({
         id: text(o.id, 80),
+        ...(o.imageUrl === undefined
+          ? {}
+          : { imageUrl: o.imageUrl === '' ? '' : httpsUrl(o.imageUrl) }),
+        ...(o.imageAlt === undefined
+          ? {}
+          : { imageAlt: optionalImageAlt(o.imageAlt) }),
         partner: text(o.partner, 100),
         title: text(o.title),
         cost: integer(o.cost, 1, 100000),

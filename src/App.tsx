@@ -1,3 +1,6 @@
+import { AccountInitializationNotice } from './components/AccountInitializationNotice';
+import { withDeadline, initializationError } from './utils/asyncRecovery';
+import type { FirebaseUser } from './firebase';
 import { MemberOnly } from './components/MemberOnly';
 import { WorkoutCalendar } from './components/WorkoutCalendar';
 import { hasVerifiedAdminAccess } from './firebase';
@@ -184,6 +187,11 @@ export default function App() {
     loadPricingConfig()
   );
   const firebaseUidRef = useRef<string | null>(null);
+  const [accountIssue, setAccountIssue] = useState<
+    ReturnType<typeof initializationError> | null
+  >(null);
+  const [accountInitializing, setAccountInitializing] = useState(false);
+  const accountAttempt = useRef(0);
 
   useEffect(() => {
     return watchPosts(
@@ -232,6 +240,57 @@ export default function App() {
     }
   }, []);
 
+  async function initializeAccount(fbUser: FirebaseUser, refresh = false) {
+    const attempt = ++accountAttempt.current;
+    setAccountInitializing(true);
+    setAccountIssue(null);
+    try {
+      const [account, admin] = await withDeadline((async () => {
+        if (refresh) await fbUser.getIdToken(true);
+        return Promise.all([
+          syncUserAccountDoc(fbUser, theme, locale),
+          hasVerifiedAdminAccess(fbUser),
+        ]);
+      })(), 15000, 'Firebase account initialization timed out.');
+      if (
+        attempt !== accountAttempt.current ||
+        auth.currentUser?.uid !== fbUser.uid
+      ) return;
+      const role = admin ? 'admin' : 'member';
+      const appUser: AppUser = {
+        uid: fbUser.uid,
+        email: account.email,
+        displayName: account.displayName,
+        role,
+        status: 'active',
+        plan: role === 'admin' ? 'pro' : account.plan,
+        authSource: 'firebase',
+        theme: account.theme,
+        locale: account.locale,
+        updatedAt: new Date().toISOString(),
+      };
+      setUser(appUser);
+      setPlan(appUser.plan);
+      saveUser(appUser);
+      appendAudit({
+        actor: appUser.email,
+        type: 'auth',
+        message: `${appUser.displayName} signed in with Google (Firebase, ${role}).`,
+      });
+    } catch (error) {
+      if (
+        attempt === accountAttempt.current &&
+        auth.currentUser?.uid === fbUser.uid
+      ) setAccountIssue(initializationError(error));
+    } finally {
+      if (attempt === accountAttempt.current) setAccountInitializing(false);
+    }
+  }
+  function retryAccount() {
+    if (auth.currentUser) void initializeAccount(auth.currentUser, true);
+    else setAuthModalOpen(true);
+  }
+
   // Firebase startup connectivity check, public pricing fetch, and Auth state gate
   useEffect(() => {
     void testConnection();
@@ -244,6 +303,9 @@ export default function App() {
 
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (!fbUser) {
+        accountAttempt.current++;
+        setAccountInitializing(false);
+        setAccountIssue(null);
         if (firebaseUidRef.current || loadUser()?.authSource === 'firebase') {
           firebaseUidRef.current = null;
           saveUser(null);
@@ -255,36 +317,13 @@ export default function App() {
       }
 
       firebaseUidRef.current = fbUser.uid;
-      void Promise.all([syncUserAccountDoc(fbUser, theme, locale), hasVerifiedAdminAccess(fbUser)])
-        .then(([account, admin]) => {
-          const role = admin ? 'admin' : 'member';
-          const appUser: AppUser = {
-            uid: fbUser.uid,
-            email: account.email,
-            displayName: account.displayName,
-            role,
-            status: 'active',
-            plan: role === 'admin' ? 'pro' : account.plan,
-            authSource: 'firebase',
-            theme: account.theme,
-            locale: account.locale,
-            updatedAt: new Date().toISOString(),
-          };
-          setUser(appUser);
-          setPlan(appUser.plan);
-          saveUser(appUser);
-          appendAudit({
-            actor: appUser.email,
-            type: 'auth',
-            message: `${appUser.displayName} signed in with Google (Firebase, ${role}).`,
-          });
-        })
-        .catch((err) => {
-          setPostError('Firebase sign-in succeeded but account initialization failed. Ask the site owner to deploy the configured Firestore rules; do not use a local demo as an admin workaround.');
-        });
+      void initializeAccount(fbUser);
     });
 
-    return () => unsubscribe();
+    return () => {
+      accountAttempt.current++;
+      unsubscribe();
+    };
     // Intentionally run once on boot for auth readiness gate
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -669,6 +708,9 @@ export default function App() {
   }
 
   function handleSignOut() {
+    accountAttempt.current++;
+    setAccountInitializing(false);
+    setAccountIssue(null);
     if (firebaseUidRef.current) {
       firebaseUidRef.current = null;
       void signOutFirebase();
@@ -1092,6 +1134,14 @@ export default function App() {
 
   return (
     <I18nContext.Provider value={i18nValue}>
+      {!adminOpen && (
+        <AccountInitializationNotice
+          issue={accountIssue}
+          busy={accountInitializing}
+          onRetry={retryAccount}
+          onSignIn={() => setAuthModalOpen(true)}
+        />
+      )}
       {viewMode === 'app' ? (
         <>
           <MobileAppShell
@@ -1369,6 +1419,14 @@ export default function App() {
 
       <AdminDashboard
         open={adminOpen}
+        accountRecovery={
+          <AccountInitializationNotice
+            issue={accountIssue}
+            busy={accountInitializing}
+            onRetry={retryAccount}
+            onSignIn={() => { setAdminOpen(false); setAuthModalOpen(true); }}
+          />
+        }
         canEditExerciseMedia={
           user?.authSource === 'firebase' && user.role === 'admin'
         }

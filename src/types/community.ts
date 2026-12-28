@@ -11,6 +11,8 @@ export interface Sponsor {
   enabled: boolean;
 }
 export interface PartnerOffer {
+  imageUrl?: string;
+  imageAlt?: string;
   id: string;
   partner: string;
   title: string;
