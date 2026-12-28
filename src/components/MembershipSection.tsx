@@ -222,14 +222,18 @@ export function MembershipSection({
   const acceptedCount = rewards.referrals.filter(
     (r) => r.status === 'accepted'
   ).length;
-  const basicRefDiscountUsd = computeReferralDiscountUsd(
-    rewards.referrals,
-    pricing.referralDiscountBasicUsd
-  );
-  const proRefDiscountUsd = computeReferralDiscountUsd(
-    rewards.referrals,
-    pricing.referralDiscountProUsd
-  );
+  const basicRefDiscountUsd = user
+    ? computeReferralDiscountUsd(
+        rewards.referrals,
+        pricing.referralDiscountBasicUsd
+      )
+    : 0;
+  const proRefDiscountUsd = user
+    ? computeReferralDiscountUsd(
+        rewards.referrals,
+        pricing.referralDiscountProUsd
+      )
+    : 0;
   const activeRefDiscountUsd =
     plan === 'pro' ? proRefDiscountUsd : basicRefDiscountUsd;
   const activePerInviteUsd =
@@ -390,30 +394,36 @@ export function MembershipSection({
           </div>
         </div>
 
-        <p className="experience-card mb-5 text-sm">
-          The referral and gift simulations below are legacy device-local
-          previews. They do not charge a card, change a live subscription, or
-          issue a real voucher. Real launch grants and partner rewards are in
-          Community.
+        {user && (
+          <p className="experience-card mb-5 text-sm">
+            The referral and gift simulations below are legacy device-local
+            previews. They do not charge a card, change a live subscription, or
+            issue a real voucher. Real launch grants and partner rewards are in
+            Community.
+          </p>
+        )}
+        <p className="mb-4 text-xs text-[var(--text-secondary)]">
+          {
+            {
+              en: 'Displayed rates are estimates. Review the final amount, trial eligibility and billing date in secure checkout.',
+              sv: 'Priserna är uppskattningar. Kontrollera slutbelopp, eventuell provperiod och debiteringsdatum i den säkra kassan.',
+              fr: 'Tarifs indicatifs. Vérifiez le montant final, l’essai éventuel et la date de facturation lors du paiement sécurisé.',
+              de: 'Preise sind Schätzungen. Endbetrag, mögliche Testphase und Rechnungsdatum im sicheren Checkout prüfen.',
+            }[locale]
+          }
         </p>
-        <p className="mb-4 text-xs text-[var(--text-secondary)]">{{
-          en: 'Displayed rates are estimates. Review the final amount, trial eligibility and billing date in secure checkout.',
-          sv: 'Priserna är uppskattningar. Kontrollera slutbelopp, eventuell provperiod och debiteringsdatum i den säkra kassan.',
-          fr: 'Tarifs indicatifs. Vérifiez le montant final, l’essai éventuel et la date de facturation lors du paiement sécurisé.',
-          de: 'Preise sind Schätzungen. Endbetrag, mögliche Testphase und Rechnungsdatum im sicheren Checkout prüfen.',
-        }[locale]}</p>
         {/* Basic vs Pro cards */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
             <p className="text-xs font-semibold text-[var(--text-muted)]">
               {t.membership.basicTitle}{' '}
-              {plan === 'basic' ? `· ${t.membership.activeTag}` : ''}
+              {user && plan === 'basic' ? `· ${t.membership.activeTag}` : ''}
             </p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
               <h3 className="font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {basicPriceDisplay}
               </h3>
-              {(interval === 'monthly' && basicRefDiscountUsd > 0) && (
+              {interval === 'monthly' && basicRefDiscountUsd > 0 && (
                 <span className="text-xs text-[var(--text-muted)] line-through tabular-nums">
                   {formatCurrency(basicNoCardMonthly, currency, locale)}{' '}
                   {pc.regularPriceLabel}
@@ -428,8 +438,7 @@ export function MembershipSection({
             </div>
             <p
               className={`mt-1.5 text-xs font-semibold ${
-                interval === 'monthly' &&
-                basicRefDiscountUsd === 0
+                interval === 'monthly' && basicRefDiscountUsd === 0
                   ? 'text-[var(--accent-warning)]'
                   : 'text-[var(--accent-success)]'
               }`}
@@ -484,7 +493,7 @@ export function MembershipSection({
           <div className="flex flex-col rounded-xl border border-[var(--accent-primary)] bg-[var(--bg-surface)] p-6 sm:p-8">
             <p className="text-xs font-semibold text-[var(--accent-primary)]">
               {t.membership.proTitle} ·{' '}
-              {plan === 'pro'
+              {user && plan === 'pro'
                 ? t.membership.activeTag
                 : t.membership.recommendedTag}
             </p>
@@ -492,7 +501,7 @@ export function MembershipSection({
               <h3 className="font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {proPriceDisplay}
               </h3>
-              {(interval === 'monthly' && proRefDiscountUsd > 0) && (
+              {interval === 'monthly' && proRefDiscountUsd > 0 && (
                 <span className="text-xs text-[var(--text-muted)] line-through tabular-nums">
                   {formatCurrency(proNoCardMonthly, currency, locale)}{' '}
                   {pc.regularPriceLabel}
@@ -507,8 +516,7 @@ export function MembershipSection({
             </div>
             <p
               className={`mt-1.5 text-xs font-semibold ${
-                interval === 'monthly' &&
-                proRefDiscountUsd === 0
+                interval === 'monthly' && proRefDiscountUsd === 0
                   ? 'text-[var(--accent-warning)]'
                   : 'text-[var(--accent-success)]'
               }`}
@@ -551,234 +559,244 @@ export function MembershipSection({
           </div>
         </div>
 
-        {checkoutOpen && <CheckoutReview locale={locale} interval={interval} pricing={pricing}
-          onClose={() => setCheckoutOpen(false)}
-          onContinue={() => { setCheckoutOpen(false); handleUpgradeClick(); }} />}
+        {checkoutOpen && (
+          <CheckoutReview
+            locale={locale}
+            interval={interval}
+            pricing={pricing}
+            onClose={() => setCheckoutOpen(false)}
+            onContinue={() => {
+              setCheckoutOpen(false);
+              handleUpgradeClick();
+            }}
+          />
+        )}
 
         {/* Referral Discount + 6-Month Gift Subscriptions */}
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Referral panel */}
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--text-primary)]">
-                  <UserPlus
-                    className="h-5 w-5 text-[var(--accent-primary)]"
-                    aria-hidden="true"
-                  />
-                  <span>{dynamicRefTitle}</span>
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {dynamicRefDesc}
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <span className="block text-[11px] text-[var(--text-muted)]">
-                  {pc.nextMonthDiscount} ({plan === 'pro' ? 'Pro' : 'Basic'})
-                </span>
-                <span className="font-mono-num text-xl font-bold text-[var(--accent-success)]">
-                  −${activeRefDiscountUsd}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                readOnly
-                value={referralLink}
-                className="h-10 min-w-[200px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 font-mono-num text-xs text-[var(--text-secondary)]"
-              />
-              <button
-                type="button"
-                onClick={handleCopyRef}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
-              >
-                {copiedRef ? (
-                  <>
-                    <Check
-                      className="h-3.5 w-3.5 text-[var(--accent-success)]"
+        {user && (
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Referral panel */}
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--text-primary)]">
+                    <UserPlus
+                      className="h-5 w-5 text-[var(--accent-primary)]"
                       aria-hidden="true"
                     />
-                    <span>{pc.copied}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{pc.copyLinkBtn}</span>
-                  </>
-                )}
-              </button>
-            </div>
-
-            <form onSubmit={handleInviteSubmit} className="mt-3 flex gap-2">
-              <input
-                type="email"
-                required
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder={pc.referralPlaceholder}
-                className="h-10 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
-              />
-              <button
-                type="submit"
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
-              >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{pc.sendInviteBtn}</span>
-              </button>
-            </form>
-
-            {rewards.referrals.length > 0 && (
-              <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
-                {rewards.referrals.map((ref) => (
-                  <li
-                    key={ref.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
-                  >
-                    <span className="font-medium text-[var(--text-primary)]">
-                      {ref.email}
-                    </span>
-                    {ref.status === 'accepted' ? (
-                      <span className="font-semibold text-[var(--accent-success)]">
-                        +${activePerInviteUsd} ({acceptedCount})
-                      </span>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <span className="text-[var(--text-muted)]">
-                          {pc.invitedTag}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onAcceptReferralDemo(ref.id)}
-                          className="font-semibold text-[var(--accent-primary)] hover:underline cursor-pointer"
-                        >
-                          {pc.simulateAccept}
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-2 text-[11px] text-[var(--text-muted)]">
-              Basic: −${pricing.referralDiscountBasicUsd}/invite · Pro: −$
-              {pricing.referralDiscountProUsd}/invite
-            </p>
-          </div>
-
-          {/* 6-month Gift Subscription panel */}
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--text-primary)]">
-                  <Gift
-                    className="h-5 w-5 text-[var(--accent-primary)]"
-                    aria-hidden="true"
-                  />
-                  <span>{pc.giftTitle}</span>
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {pc.giftDesc}
-                </p>
+                    <span>{dynamicRefTitle}</span>
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {dynamicRefDesc}
+                  </p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <span className="block text-[11px] text-[var(--text-muted)]">
+                    {pc.nextMonthDiscount} ({plan === 'pro' ? 'Pro' : 'Basic'})
+                  </span>
+                  <span className="font-mono-num text-xl font-bold text-[var(--accent-success)]">
+                    −${activeRefDiscountUsd}
+                  </span>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateRewards({
-                    ...rewards,
-                    paidMonths: rewards.paidMonths + 1,
-                  })
-                }
-                className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                {pc.giftSimulateMonth}
-              </button>
-            </div>
 
-            <div className="mt-4">
-              <div className="mb-1.5 flex justify-between text-xs font-mono-num">
-                <span className="text-[var(--text-secondary)]">
-                  {pc.giftProgress(rewards.paidMonths, PAID_MONTHS_PER_GIFT)}
-                </span>
-                <span className="font-semibold text-[var(--accent-success)]">
-                  {pc.giftAvailable(giftCredits.available)}
-                </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                <div
-                  className="h-full rounded-full bg-[var(--accent-success)] transition-[width] duration-300"
-                  style={{ width: `${progressPct}%` }}
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={referralLink}
+                  className="h-10 min-w-[200px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 font-mono-num text-xs text-[var(--text-secondary)]"
                 />
+                <button
+                  type="button"
+                  onClick={handleCopyRef}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                >
+                  {copiedRef ? (
+                    <>
+                      <Check
+                        className="h-3.5 w-3.5 text-[var(--accent-success)]"
+                        aria-hidden="true"
+                      />
+                      <span>{pc.copied}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{pc.copyLinkBtn}</span>
+                    </>
+                  )}
+                </button>
               </div>
-            </div>
 
-            {giftCredits.available > 0 ? (
-              <form onSubmit={handleGiftSubmit} className="mt-4 flex gap-2">
+              <form onSubmit={handleInviteSubmit} className="mt-3 flex gap-2">
                 <input
                   type="email"
                   required
-                  value={giftEmail}
-                  onChange={(e) => setGiftEmail(e.target.value)}
-                  placeholder={pc.giftEmailPlaceholder}
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder={pc.referralPlaceholder}
                   className="h-10 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--accent-success)] px-4 text-xs font-semibold text-white cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
                 >
-                  <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{pc.giftCreateBtn}</span>
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{pc.sendInviteBtn}</span>
                 </button>
               </form>
-            ) : (
-              <p className="mt-4 text-xs text-[var(--text-muted)]">
-                {pc.giftLocked}
-              </p>
-            )}
 
-            {rewards.giftSubscriptions.length > 0 && (
-              <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
-                {rewards.giftSubscriptions.map((gift) => (
-                  <li
-                    key={gift.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
-                  >
-                    <div>
-                      <p className="font-mono-num font-bold text-[var(--text-primary)]">
-                        {gift.code}
-                      </p>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {gift.recipientEmail} · {gift.createdAt}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyGift(gift.code, gift.id)}
-                      className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer"
+              {rewards.referrals.length > 0 && (
+                <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                  {rewards.referrals.map((ref) => (
+                    <li
+                      key={ref.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
                     >
-                      {copiedGiftId === gift.id ? (
-                        <>
-                          <Check
-                            className="h-3 w-3 text-[var(--accent-success)]"
-                            aria-hidden="true"
-                          />
-                          <span>{pc.copied}</span>
-                        </>
+                      <span className="font-medium text-[var(--text-primary)]">
+                        {ref.email}
+                      </span>
+                      {ref.status === 'accepted' ? (
+                        <span className="font-semibold text-[var(--accent-success)]">
+                          +${activePerInviteUsd} ({acceptedCount})
+                        </span>
                       ) : (
-                        <>
-                          <Copy className="h-3 w-3" aria-hidden="true" />
-                          <span>{pc.copyLinkBtn}</span>
-                        </>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[var(--text-muted)]">
+                            {pc.invitedTag}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onAcceptReferralDemo(ref.id)}
+                            className="font-semibold text-[var(--accent-primary)] hover:underline cursor-pointer"
+                          >
+                            {pc.simulateAccept}
+                          </button>
+                        </div>
                       )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-2 text-[11px] text-[var(--text-muted)]">
+                Basic: −${pricing.referralDiscountBasicUsd}/invite · Pro: −$
+                {pricing.referralDiscountProUsd}/invite
+              </p>
+            </div>
 
+            {/* 6-month Gift Subscription panel */}
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--text-primary)]">
+                    <Gift
+                      className="h-5 w-5 text-[var(--accent-primary)]"
+                      aria-hidden="true"
+                    />
+                    <span>{pc.giftTitle}</span>
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {pc.giftDesc}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateRewards({
+                      ...rewards,
+                      paidMonths: rewards.paidMonths + 1,
+                    })
+                  }
+                  className="shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  {pc.giftSimulateMonth}
+                </button>
+              </div>
+
+              <div className="mt-4">
+                <div className="mb-1.5 flex justify-between text-xs font-mono-num">
+                  <span className="text-[var(--text-secondary)]">
+                    {pc.giftProgress(rewards.paidMonths, PAID_MONTHS_PER_GIFT)}
+                  </span>
+                  <span className="font-semibold text-[var(--accent-success)]">
+                    {pc.giftAvailable(giftCredits.available)}
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent-success)] transition-[width] duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {giftCredits.available > 0 ? (
+                <form onSubmit={handleGiftSubmit} className="mt-4 flex gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={giftEmail}
+                    onChange={(e) => setGiftEmail(e.target.value)}
+                    placeholder={pc.giftEmailPlaceholder}
+                    className="h-10 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 text-xs text-[var(--text-primary)]"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[var(--accent-success)] px-4 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    <Gift className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{pc.giftCreateBtn}</span>
+                  </button>
+                </form>
+              ) : (
+                <p className="mt-4 text-xs text-[var(--text-muted)]">
+                  {pc.giftLocked}
+                </p>
+              )}
+
+              {rewards.giftSubscriptions.length > 0 && (
+                <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                  {rewards.giftSubscriptions.map((gift) => (
+                    <li
+                      key={gift.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-mono-num font-bold text-[var(--text-primary)]">
+                          {gift.code}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {gift.recipientEmail} · {gift.createdAt}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyGift(gift.code, gift.id)}
+                        className="inline-flex h-8 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer"
+                      >
+                        {copiedGiftId === gift.id ? (
+                          <>
+                            <Check
+                              className="h-3 w-3 text-[var(--accent-success)]"
+                              aria-hidden="true"
+                            />
+                            <span>{pc.copied}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            <span>{pc.copyLinkBtn}</span>
+                          </>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
         {/* Comparison Table */}
         <div className="mt-8 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
           <table className="w-full min-w-[540px] text-left text-sm">

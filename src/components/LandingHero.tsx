@@ -48,10 +48,14 @@ export function LandingHero({
             <span>{t.hero.stripAdapted}</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="tabular-nums text-[var(--text-secondary)]">
-              {formatNumber(completedCount, 0)} {t.hero.loggedWorkouts}
-            </span>
-            <span aria-hidden="true">·</span>
+            {user && (
+              <>
+                <span className="tabular-nums text-[var(--text-secondary)]">
+                  {formatNumber(completedCount, 0)} {t.hero.loggedWorkouts}
+                </span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
             <button
               type="button"
               onClick={onOpenAuth}
@@ -61,9 +65,7 @@ export function LandingHero({
               <span>
                 {user
                   ? `${user.displayName} (${plan === 'pro' ? 'Pro' : 'Basic'})`
-                  : `${t.hero.accountLabel} · ${
-                      plan === 'pro' ? t.hero.proMode : t.hero.basicMode
-                    }`}
+                  : t.hero.accountLabel}
               </span>
             </button>
           </div>
@@ -79,7 +81,11 @@ export function LandingHero({
               {t.hero.subtitle}
             </p>
 
-            <HeroGoalPicker locale={locale} goal={goal} onSelect={onSelectGoal} />
+            <HeroGoalPicker
+              locale={locale}
+              goal={goal}
+              onSelect={onSelectGoal}
+            />
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button
