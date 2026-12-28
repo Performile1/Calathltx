@@ -1,9 +1,9 @@
+import { AdminShop } from './AdminShop';
 import { StarterArticlesImport } from './StarterArticlesImport';
 import { AdminMarketing } from './AdminMarketing';
 import { ArticleSeoFields } from './ArticleSeoFields';
 import { CmsImageUpload } from './CmsImageUpload';
 import { AdminExercises } from './AdminExercises';
-import { exerciseCmsCopy } from './ExerciseMediaEditor';
 import { AdminCommunity } from './AdminCommunity';
 import { useMemo, useState } from 'react';
 import {
@@ -17,6 +17,7 @@ import {
   Play,
   Plus,
   Search,
+  ShoppingBag,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -94,7 +95,7 @@ interface AdminDashboardProps {
 }
 
 type AdminTab =
-  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community' | 'exercises' | 'marketing';
+  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community' | 'exercises' | 'marketing' | 'shop';
 
 const BLOG_CATEGORIES: BlogCategory[] = [
   'training',
@@ -162,6 +163,7 @@ export function AdminDashboard({
   const blogCopy = ADMIN_COPY[locale].blog;
 
   const [exerciseDirty, setExerciseDirty] = useState(false);
+  const [shopDirty, setShopDirty] = useState(false);
   const [tab, setTab] = useState<AdminTab>('community');
   const [memberSearch, setMemberSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -318,6 +320,7 @@ export function AdminDashboard({
       label: locale === 'sv' ? 'Övningar' : 'Exercises',
       icon: Play,
     },
+    { id:'shop', label:locale === 'sv' ? 'Webbshop' : 'Shop', icon:ShoppingBag },
     { id: 'marketing', label: 'Notifications & coupons', icon: FileText },
     { id: 'community', label: 'Growth & partners', icon: Activity },
     { id: 'overview', label: copy.tabs.overview, icon: BarChart3 },
@@ -361,7 +364,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => {
-              if (!exerciseDirty || window.confirm(exerciseCmsCopy(locale).discard))
+              if (!(exerciseDirty || shopDirty) || window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                 onClose();
             }}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
@@ -382,9 +385,10 @@ export function AdminDashboard({
                 onClick={() => {
                   if (
                     item.id === tab ||
-                    (exerciseDirty && !window.confirm(exerciseCmsCopy(locale).discard))
+                    ((exerciseDirty || shopDirty) && !window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                   ) return;
                   setExerciseDirty(false);
+                  setShopDirty(false);
                   setTab(item.id);
                 }}
                 className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
@@ -1042,6 +1046,7 @@ export function AdminDashboard({
           )}
           {tab === 'community' && <AdminCommunity />}
           {tab === 'marketing' && <AdminMarketing />}
+          {tab === 'shop' && <AdminShop onDirtyChange={setShopDirty} />}
           {postError && (
             <p role="alert" className="experience-card">
               {postError}

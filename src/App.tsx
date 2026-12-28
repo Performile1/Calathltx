@@ -1378,6 +1378,7 @@ export default function App() {
                 <a href="#blogg" className="hover:text-[var(--text-primary)]">
                   {adminCopy.navBlog}
                 </a>
+                <a href="/?page=shop" className="hover:text-[var(--text-primary)]">{locale === 'sv' ? 'Webbshop' : 'Shop'}</a>
                 {canOpenAdmin && <>
                 <button
                   type="button"

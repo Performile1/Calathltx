@@ -47,6 +47,7 @@ export function Header({
     { href: '#ovningar', label: t.nav.exercises },
     { href: '#blogg', label: copy.navBlog },
     { href: '#medlemskap', label: t.nav.membership },
+    { href: '/?page=shop', label: locale === 'sv' ? 'Webbshop' : 'Shop' },
   ];
 
   return (

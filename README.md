@@ -86,3 +86,7 @@ must be extended with the payment provider; campaign grants never silently chang
 ## Exercise media CMS
 
 All 30 exercises are available under **Admin CMS → Övningar / Exercises** for start/end image and video URL corrections. Shared saves require the Firestore rules to be deployed by a Firebase project owner; the Vercel build alone does not activate them. See [setup, editing and tests](docs/exercise-cms.md).
+
+## Webshop
+
+Public catalog at `/?page=shop`; manage products in **Admin CMS → Shop / Webbshop** as the verified Google owner. Stock/POD classification, product images, pricing and external product checkout links are supported. New Firestore product rules require owner publication; orders, automated inventory and POD supplier fulfillment are not integrated. See [webshop activation and limits](docs/webshop.md).
