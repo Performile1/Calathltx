@@ -1,3 +1,4 @@
+import { explicitPrices, validPrices } from './utils/pricing';
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
@@ -221,7 +222,8 @@ export async function fetchPricingFromFirestore(): Promise<PricingConfig | null>
       typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 999
         ? Math.round(v)
         : fb;
-    return {
+    return explicitPrices({
+      ...Object.fromEntries(['basicMonthlyWithoutCard','basicYearlyWithoutCard','proMonthlyWithoutCard','proYearlyWithoutCard'].filter((key) => typeof d[key as keyof PricingConfig] === 'number').map((key) => [key, num(d[key as keyof PricingConfig], 0)])),
       basicYearlyMonthly: num(
         d.basicYearlyMonthly,
         DEFAULT_PRICING_CONFIG.basicYearlyMonthly
@@ -250,7 +252,7 @@ export async function fetchPricingFromFirestore(): Promise<PricingConfig | null>
         d.referralDiscountProUsd,
         DEFAULT_PRICING_CONFIG.referralDiscountProUsd
       ),
-    };
+    });
   } catch (error) {
     console.warn('Could not load Firestore pricing, using local fallback:', error);
     return null;
@@ -261,10 +263,14 @@ export async function savePricingToFirestore(
   pricing: PricingConfig
 ): Promise<void> {
   const uid = auth.currentUser?.uid;
-  if (!uid) return;
+  if (!uid) {
+    throw new Error('Sign in with a verified Firebase administrator to save shared pricing.');
+  }
+  validPrices(pricing);
   const path = 'settings/pricing';
   try {
     await setDoc(doc(db, 'settings', 'pricing'), {
+      ...explicitPrices(pricing),
       basicYearlyMonthly: Math.min(999, Math.max(0, Math.round(pricing.basicYearlyMonthly))),
       basicMonthlyWithCard: Math.min(999, Math.max(0, Math.round(pricing.basicMonthlyWithCard))),
       proYearlyMonthly: Math.min(999, Math.max(0, Math.round(pricing.proYearlyMonthly))),

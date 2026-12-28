@@ -1,3 +1,4 @@
+import { AdminMarketing } from './AdminMarketing';
 import { ArticleSeoFields } from './ArticleSeoFields';
 import { CmsImageUpload } from './CmsImageUpload';
 import { AdminExercises } from './AdminExercises';
@@ -74,8 +75,8 @@ interface AdminDashboardProps {
   auditLog: AuditLogEntry[];
   onClose: () => void;
   onUpdateBillingSettings: (settings: BillingSettings) => void;
-  onUpdatePricing: (next: PricingConfig) => void;
-  onResetPricing: () => void;
+  onUpdatePricing: (next: PricingConfig) => Promise<void>;
+  onResetPricing: () => Promise<void>;
   onRunBillingCheck: () => number;
   onToggleSuspendMember: (memberId: string, reason?: string) => void;
   onMarkMemberPaid: (memberId: string) => void;
@@ -92,7 +93,7 @@ interface AdminDashboardProps {
 }
 
 type AdminTab =
-  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community' | 'exercises';
+  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community' | 'exercises' | 'marketing';
 
 const BLOG_CATEGORIES: BlogCategory[] = [
   'training',
@@ -316,6 +317,7 @@ export function AdminDashboard({
       label: locale === 'sv' ? 'Övningar' : 'Exercises',
       icon: Play,
     },
+    { id: 'marketing', label: 'Notifications & coupons', icon: FileText },
     { id: 'community', label: 'Growth & partners', icon: Activity },
     { id: 'overview', label: copy.tabs.overview, icon: BarChart3 },
     { id: 'members', label: copy.tabs.members, icon: Users },
@@ -1038,6 +1040,7 @@ export function AdminDashboard({
             />
           )}
           {tab === 'community' && <AdminCommunity />}
+          {tab === 'marketing' && <AdminMarketing />}
           {postError && (
             <p role="alert" className="experience-card">
               {postError}
