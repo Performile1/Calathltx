@@ -241,3 +241,42 @@ test('verified account bootstrap can create its own basic record and retries pre
     .firestore();
   await assertFails(getDoc(doc(other, 'users', 'new-member')));
 });
+
+test('notification audience isolates other members and clients cannot write campaigns or read coupons', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'notificationCampaigns', 'targeted'), {
+      audienceUid: 'one',
+      title: 'Gift',
+    });
+    await setDoc(doc(db, 'notificationCampaigns', 'broadcast'), {
+      audienceUid: 'all',
+      title: 'Announcement',
+    });
+    await setDoc(doc(db, 'coupons', 'PRIVATECODE'), { enabled: true });
+  });
+  const one = env
+    .authenticatedContext('one', { email_verified: true })
+    .firestore();
+  const other = env
+    .authenticatedContext('other', { email_verified: true })
+    .firestore();
+  await assertSucceeds(getDoc(doc(one, 'notificationCampaigns', 'targeted')));
+  await assertFails(getDoc(doc(other, 'notificationCampaigns', 'targeted')));
+  await assertSucceeds(
+    getDoc(doc(other, 'notificationCampaigns', 'broadcast'))
+  );
+  await assertFails(
+    getDoc(
+      doc(
+        env.unauthenticatedContext().firestore(),
+        'notificationCampaigns',
+        'broadcast'
+      )
+    )
+  );
+  await assertFails(
+    setDoc(doc(one, 'notificationCampaigns', 'made-up'), { audienceUid: 'all' })
+  );
+  await assertFails(getDoc(doc(one, 'coupons', 'PRIVATECODE')));
+});

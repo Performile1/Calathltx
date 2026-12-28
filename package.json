@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts && node --test functions/domain.test.js",
+    "test": "tsx --test tests/*.test.ts && node --test functions/*.test.js",
     "test:exercise-rules": "node --test tests/exerciseMedia.rules.mjs",
     "test:storage-rules": "node --test tests/cmsStorage.rules.mjs",
     "firebase:check": "node scripts/firebase-target.mjs",

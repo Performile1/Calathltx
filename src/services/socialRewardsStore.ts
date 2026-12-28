@@ -1,3 +1,4 @@
+import { explicitPrices } from '../utils/pricing';
 export interface ReferralEntry {
   id: string;
   email: string;
@@ -33,6 +34,10 @@ export interface FriendCompetitor {
 }
 
 export interface PricingConfig {
+  basicMonthlyWithoutCard?: number;
+  basicYearlyWithoutCard?: number;
+  proMonthlyWithoutCard?: number;
+  proYearlyWithoutCard?: number;
   basicYearlyMonthly: number;
   basicMonthlyWithCard: number;
   proYearlyMonthly: number;
@@ -217,7 +222,8 @@ export function loadPricingConfig(): PricingConfig {
     typeof val === 'number' && Number.isFinite(val) && val >= 0
       ? Math.round(val)
       : fallback;
-  return {
+  return explicitPrices({
+    ...Object.fromEntries(['basicMonthlyWithoutCard','basicYearlyWithoutCard','proMonthlyWithoutCard','proYearlyWithoutCard'].filter((key) => typeof saved[key as keyof PricingConfig] === 'number').map((key) => [key, safeNum(saved[key as keyof PricingConfig], 0)])),
     basicYearlyMonthly: safeNum(
       saved.basicYearlyMonthly,
       DEFAULT_PRICING_CONFIG.basicYearlyMonthly
@@ -246,7 +252,7 @@ export function loadPricingConfig(): PricingConfig {
       saved.referralDiscountProUsd,
       DEFAULT_PRICING_CONFIG.referralDiscountProUsd
     ),
-  };
+  });
 }
 
 export function savePricingConfig(config: PricingConfig): void {

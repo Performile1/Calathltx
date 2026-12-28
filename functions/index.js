@@ -1,3 +1,4 @@
+import { validateNotice, validateCoupon, couponPreview } from './marketing.js';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldPath } from 'firebase-admin/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -51,7 +52,8 @@ export const community = onCall(
     const accountRef = db.doc(`communityAccounts/${uid}`);
     const now = Date.now(),
       today = new Date(now).toISOString().slice(0, 10);
-    const admin = request.auth.token.admin === true ||
+    const admin =
+      request.auth.token.admin === true ||
       request.auth.token.email === 'wigrund81@gmail.com' ||
       (await db.doc(`admins/${uid}`).get()).exists;
     const requireAdmin = () => {
@@ -59,6 +61,73 @@ export const community = onCall(
         throw new HttpsError('permission-denied', 'Administrator required.');
     };
     try {
+      if (action === 'authStatus') {
+        const account = await db.doc(`users/${uid}`).get();
+        return {
+          verified: true,
+          administrator: admin,
+          accountExists: account.exists,
+          uid,
+        };
+      }
+      if (action === 'listMarketing') {
+        requireAdmin();
+        const [notices, coupons] = await Promise.all([
+          db
+            .collection('notificationCampaigns')
+            .orderBy('updatedAt', 'desc')
+            .limit(100)
+            .get(),
+          db
+            .collection('coupons')
+            .orderBy('updatedAt', 'desc')
+            .limit(100)
+            .get(),
+        ]);
+        return {
+          notices: notices.docs.map((d) => ({ ...d.data(), id: d.id })),
+          coupons: coupons.docs.map((d) => ({ ...d.data(), id: d.id })),
+        };
+      }
+      if (action === 'saveNotice' || action === 'saveCoupon') {
+        requireAdmin();
+        const notice = action === 'saveNotice';
+        const data = notice ? validateNotice(payload) : validateCoupon(payload);
+        const ref = notice
+          ? payload.id
+            ? db.doc(`notificationCampaigns/${validId(payload.id)}`)
+            : db.collection('notificationCampaigns').doc()
+          : db.doc(`coupons/${data.code}`);
+        await ref.set({ ...data, updatedAt: now, updatedBy: uid });
+        return {
+          ok: true,
+          id: ref.id,
+          delivery: notice ? 'in-app-only' : 'provider-confirmation-required',
+        };
+      }
+      if (action === 'checkCoupon') {
+        const code = text(payload.code, 40).toUpperCase();
+        if (
+          !/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) ||
+          !['basic', 'pro'].includes(payload.plan) ||
+          !['monthly', 'yearly'].includes(payload.interval)
+        )
+          fail('Invalid coupon request.');
+        const rate = db.doc(`couponChecks/${uid}`);
+        await db.runTransaction(async (tx) => {
+          const previous = await tx.get(rate);
+          if (previous.exists && now - previous.data().at < 3000)
+            fail('Wait a few seconds before checking another code.');
+          tx.set(rate, { at: now });
+        });
+        const snapshot = await db.doc(`coupons/${code}`).get();
+        return couponPreview(
+          snapshot.data(),
+          payload.plan,
+          payload.interval,
+          today
+        );
+      }
       if (action === 'saveSettings') {
         requireAdmin();
         const settings = validateSettings(payload);

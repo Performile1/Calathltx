@@ -1,3 +1,4 @@
+import { priceFor } from '../utils/pricing';
 import { CheckoutReview } from './CheckoutReview';
 import { useCommunity } from '../context/CommunityContext';
 import { useState } from 'react';
@@ -217,7 +218,6 @@ export function MembershipSection({
 
   const currency = 'USD' as const;
   // A legacy local toggle is not proof that a payment card exists.
-  const surcharge = pricing.noCardSurchargeMonthly;
 
   const acceptedCount = rewards.referrals.filter(
     (r) => r.status === 'accepted'
@@ -237,23 +237,10 @@ export function MembershipSection({
       ? pricing.referralDiscountProUsd
       : pricing.referralDiscountBasicUsd;
 
-  const basicBaseMonthly =
-    (interval === 'yearly'
-      ? pricing.basicYearlyMonthly
-      : pricing.basicMonthlyWithCard) + surcharge;
-  const proBaseMonthly =
-    (interval === 'yearly'
-      ? pricing.proYearlyMonthly
-      : pricing.proMonthlyWithCard) + surcharge;
-
-  const basicNoCardMonthly =
-    (interval === 'yearly'
-      ? pricing.basicYearlyMonthly
-      : pricing.basicMonthlyWithCard) + pricing.noCardSurchargeMonthly;
-  const proNoCardMonthly =
-    (interval === 'yearly'
-      ? pricing.proYearlyMonthly
-      : pricing.proMonthlyWithCard) + pricing.noCardSurchargeMonthly;
+  const basicBaseMonthly = priceFor(pricing, 'basic', interval, false);
+  const proBaseMonthly = priceFor(pricing, 'pro', interval, false);
+  const basicNoCardMonthly = basicBaseMonthly;
+  const proNoCardMonthly = proBaseMonthly;
 
   const basicYearlySavings = Math.max(
     0,

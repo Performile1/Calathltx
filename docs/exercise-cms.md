@@ -201,3 +201,37 @@ In **Growth & partners → Partner shop offers**, each offer now has **Upload pa
 Deploy the updated **community Cloud Function** to persist and validate `imageUrl`/`imageAlt`. The save response confirms `offerImages` support; the client warns rather than claiming image persistence when an older function discarded the fields. Existing offers without images remain compatible, and redemption terms/cost snapshots are unchanged. Removing a selection does not delete its Storage object. No automatic image assignment, fulfillment, reward granting or billing changes are included.
 
 Checks added for pending upload cancellation/late completion, discard during a pending save, deadline/error classification, safe offer preview and server-side image-field validation. Firebase authenticated account bootstrap, deployed rule behavior and live saves/uploads still require owner activation and two-account acceptance; these were not verified from this coding sandbox.
+
+## Notifications & coupons CMS
+
+A new **Admin CMS → Notifications & coupons** tab creates/edits/disables in-app campaigns with title/body, audience (`all` or an exact Firebase UID), start/expiry dates, internal destination, type and inactivity threshold. Changes require a verified Firebase administrator and the updated `community` function. Refresh the shared list to inspect saved records; previews are explicitly unsaved. Lists are bounded to the latest 100 records.
+
+The member inbox is shown only to verified real Firebase users, not local/demo accounts. It reads campaigns addressed to `all` or that exact UID; Firestore rules deny other members' targeted records. It is in-app only, evaluated when opened—**no email, push sender, background scheduler, delivery receipt, or persistent read/unsubscribe system is implemented**. Session dismissals reset on reload. Before implementing outbound delivery, add opt-in/topic preferences, quiet hours, durable deduplication, unsubscribe and an actual delivery provider.
+
+Types:
+- No workout logged: only if this device has no valid completed workout dates.
+- Inactivity: only when local completed history is at least the configured 1–30 days old. Local history is not authoritative cross-device tracking.
+- Challenge update: only with a real currently active joined challenge created by someone else; this does not invent a friend challenge or send invitations.
+- Milestone: only after a 3/5/7/14/30-day best streak.
+- Partner gift: exact member UID and real fulfillment terms required. A message does not issue inventory, wallet points or a voucher; the owner must arrange the actual gift.
+- Announcement/new content/offer expiring/recovery are editorial date-window campaigns, not automatic detection of new content, expiry or illness.
+
+More ideas: technique-video announcements, fulfilled reward updates, rest-day encouragement and verified trial/renewal reminders (the latter require payment-provider events first). Do not send fictitious social activity or pressure users to train through illness.
+
+### Coupon catalog
+
+Create a draft app code, percent/fixed-USD amount, plan/interval eligibility, dates and terms. Create the actual corresponding coupon in the payment provider, then enter its provider code before enabling the CMS code. Disable a record to withdraw it; changing its code creates/updates a different lookup record, so disable the previous code deliberately. Coupon documents are not readable by members; a verified-member callable lookup checks active dates and scope and is rate-limited per UID. Codes are not authentication credentials and must never grant admin/Pro access themselves.
+
+Checkout has **Check code (not applied yet)**. It returns the eligible provider code and terms for use at secure provider checkout. **It does not apply a discount, modify the amount, reserve/redeem a coupon, enforce usage limits, create a provider coupon or change billing.** The provider must enforce actual eligibility/redemption limits and confirm final price. No invented coupon URL parameter is added to the configured checkout link. If the provider checkout does not accept codes, the owner needs a supported provider API/eligible checkout-link integration; this PR does not claim one.
+
+### Explicit pricing matrix
+
+Pricing CMS now has eight editable rates: Basic/Pro × monthly/yearly × with/without card, plus two referral discounts. Yearly values are monthly equivalents, with annual totals shown. Legacy documents derive four no-card rates from the previous surcharge; once explicit values are saved they take precedence. Landing/checkout estimates use these rates, but saving them does not update payment-provider products/subscriptions. The legacy surcharge remains for reading old data only.
+
+Pricing save/reset now waits for Firestore acknowledgement before reporting shared success or replacing local pricing. Local demo admins cannot publish shared pricing. Authentication/rules errors are not treated as successful saves.
+
+### Authentication status and deployment
+
+The CMS includes **Check my Firebase session**, a callable diagnostic requiring a verified Firebase token. It reports whether the server recognizes the current user as administrator and whether the account document exists. It does not verify Storage uploads, notification delivery or payment-provider integration. This coding session did not sign in as the owner and cannot certify that the owner's live session now works.
+
+Deploy the updated `community` function and Firestore rules with the existing owner workflow (`npm run firebase:deploy -- --confirm-reviewed-rules`, after review). Tests cover audience/trigger filtering, safe gift requirements, coupon validation/expiry/scope with `applied:false`, and pricing migration/gates. Emulator authorization tests were extended but remain unrun without Java/emulator. Live authenticated campaign saves, inbox isolation, pricing saves and provider coupon redemption must be checked after owner deployment. New CMS/inbox labels currently use English fallback copy.

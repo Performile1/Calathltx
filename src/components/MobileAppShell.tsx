@@ -1,3 +1,4 @@
+import { MemberNotifications } from './MemberNotifications';
 import { MemberOnly } from './MemberOnly';
 import { WorkoutCalendar } from './WorkoutCalendar';
 import { CommunityHub } from './CommunityHub';
@@ -353,6 +354,7 @@ export function MobileAppShell({
 
       {/* Main Focused App Workspace */}
       <main className="mx-auto w-full max-w-5xl flex-1 pb-24 md:pb-12">
+        {user && <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />}
         {activeTab === 'community' && (
           <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
             <CommunityHub onSignIn={onOpenAuth} />

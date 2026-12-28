@@ -1,3 +1,5 @@
+import { CheckoutCoupon } from './CheckoutCoupon';
+import { priceFor } from '../utils/pricing';
 import { useEffect, useState } from 'react';
 import type { Locale } from '../types/calcomp';
 import type { BillingInterval } from '../config/creem';
@@ -88,12 +90,12 @@ export function CheckoutReview({
     return () => previous?.focus();
   }, []);
   const copy = COPY[locale];
-  const base =
-    interval === 'yearly'
-      ? pricing.proYearlyMonthly
-      : pricing.proMonthlyWithCard;
-  const estimate =
-    base + (intendsToAddCard ? 0 : pricing.noCardSurchargeMonthly);
+  const estimate = priceFor(pricing, 'pro', interval, intendsToAddCard);
+  const saving = Math.max(
+    0,
+    priceFor(pricing, 'pro', interval, false) -
+      priceFor(pricing, 'pro', interval, true)
+  );
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4"
@@ -129,9 +131,7 @@ export function CheckoutReview({
             checked={intendsToAddCard}
             onChange={(e) => setIntendsToAddCard(e.target.checked)}
           />
-          <span className="text-sm font-semibold">
-            {copy.option(pricing.noCardSurchargeMonthly)}
-          </span>
+          <span className="text-sm font-semibold">{copy.option(saving)}</span>
         </label>
         <p role="status" className="text-sm">
           {intendsToAddCard ? copy.selected : copy.unselected}
@@ -148,6 +148,7 @@ export function CheckoutReview({
             </p>
           )}
         </div>
+        <CheckoutCoupon interval={interval} />
         <p className="text-sm">{copy.note}</p>
         <p className="text-xs text-[var(--text-secondary)]">{copy.provider}</p>
         <div className="flex flex-col gap-2 sm:flex-row">

@@ -90,6 +90,7 @@ service cloud.firestore {
           'updatedBy'
         ])
         && data.keys().hasOnly([
+          'basicMonthlyWithoutCard', 'basicYearlyWithoutCard', 'proMonthlyWithoutCard', 'proYearlyWithoutCard',
           'basicYearlyMonthly',
           'basicMonthlyWithCard',
           'proYearlyMonthly',
@@ -107,6 +108,10 @@ service cloud.firestore {
         && data.noCardSurchargeMonthly is number && data.noCardSurchargeMonthly >= 0 && data.noCardSurchargeMonthly <= 999
         && data.referralDiscountBasicUsd is number && data.referralDiscountBasicUsd >= 0 && data.referralDiscountBasicUsd <= 999
         && data.referralDiscountProUsd is number && data.referralDiscountProUsd >= 0 && data.referralDiscountProUsd <= 999
+        && (!('basicMonthlyWithoutCard' in data) || (data.basicMonthlyWithoutCard is number && data.basicMonthlyWithoutCard >= 0 && data.basicMonthlyWithoutCard <= 999))
+        && (!('basicYearlyWithoutCard' in data) || (data.basicYearlyWithoutCard is number && data.basicYearlyWithoutCard >= 0 && data.basicYearlyWithoutCard <= 999))
+        && (!('proMonthlyWithoutCard' in data) || (data.proMonthlyWithoutCard is number && data.proMonthlyWithoutCard >= 0 && data.proMonthlyWithoutCard <= 999))
+        && (!('proYearlyWithoutCard' in data) || (data.proYearlyWithoutCard is number && data.proYearlyWithoutCard >= 0 && data.proYearlyWithoutCard <= 999))
         && data.updatedAt is timestamp
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
     }
@@ -238,6 +243,15 @@ service cloud.firestore {
     match /fulfillmentQueue/{id} { allow read: if isAdmin(); allow write: if false; }
     match /billingAdjustments/{id} { allow read: if isAdmin(); allow write: if false; }
     match /communityAudit/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    // In-app campaigns contain no credentials. Member-specific messages require
+    // audienceUid filtering; clients cannot create, alter or enumerate coupons.
+    match /notificationCampaigns/{id} {
+      allow read: if isAdmin() || (isVerified() && resource.data.audienceUid in ['all', request.auth.uid]);
+      allow write: if false;
+    }
+    match /coupons/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /couponChecks/{id} { allow read, write: if false; }
 
     // ---- Publicly Readable Global Pricing (Admin write only) ----
     match /settings/pricing {

@@ -1,3 +1,5 @@
+import { MemberNotifications } from './components/MemberNotifications';
+import { explicitPrices } from './utils/pricing';
 import { AccountInitializationNotice } from './components/AccountInitializationNotice';
 import { withDeadline, initializationError } from './utils/asyncRecovery';
 import type { FirebaseUser } from './firebase';
@@ -876,41 +878,21 @@ export default function App() {
     saveBillingSettings(next);
   }
 
-  function handleUpdatePricing(next: PricingConfig) {
+  async function handleUpdatePricing(next: PricingConfig) {
+    if (!auth.currentUser || !await hasVerifiedAdminAccess(auth.currentUser)) {
+      throw new Error('Sign in as a verified Firebase administrator to publish pricing.');
+    }
+    await savePricingToFirestore(next);
     setPricing(next);
     savePricingConfig(next);
-    if (
-      auth.currentUser &&
-      isAdminEmail(auth.currentUser.email, auth.currentUser.emailVerified)
-    ) {
-      void savePricingToFirestore(next).catch((err) => {
-        console.error('Failed to persist pricing to Firestore:', err);
-      });
-    }
     appendAudit({
       actor: user?.email || 'admin',
       type: 'plan',
-      message: `Updated pricing: Basic $${next.basicMonthlyWithCard}/mo ($${next.basicYearlyMonthly}/mo yearly, −$${next.referralDiscountBasicUsd}/ref), Pro $${next.proMonthlyWithCard}/mo ($${next.proYearlyMonthly}/mo yearly, −$${next.referralDiscountProUsd}/ref), +$${next.noCardSurchargeMonthly}/mo without card.`,
+      message: 'Saved explicit shared membership pricing. Payment-provider billing is unchanged.',
     });
   }
-
-  function handleResetPricing() {
-    const defaults = { ...DEFAULT_PRICING_CONFIG };
-    setPricing(defaults);
-    savePricingConfig(defaults);
-    if (
-      auth.currentUser &&
-      isAdminEmail(auth.currentUser.email, auth.currentUser.emailVerified)
-    ) {
-      void savePricingToFirestore(defaults).catch((err) => {
-        console.error('Failed to reset pricing in Firestore:', err);
-      });
-    }
-    appendAudit({
-      actor: user?.email || 'admin',
-      type: 'plan',
-      message: 'Reset membership pricing to default USD rates.',
-    });
+  async function handleResetPricing() {
+    await handleUpdatePricing(explicitPrices(DEFAULT_PRICING_CONFIG));
   }
 
   function handleRunBillingCheck(): number {
@@ -1257,6 +1239,7 @@ export default function App() {
 
             <SponsorBanners placement="after-hero" />
             {user && <>
+            <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
             <TodayWorkout
               day={schedule[(new Date().getDay() + 6) % 7]}
               onStart={() => {
