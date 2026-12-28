@@ -51,6 +51,23 @@ export function AdminExercises({
     <section className="space-y-5">
       <h2 className="text-2xl font-bold">{copy.title}</h2>
       <p>{copy.intro}</p>
+      <button
+        type="button"
+        className="experience-button min-h-12"
+        onClick={() => {
+          const gallery = document.getElementById('exercise-image-gallery');
+          gallery?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          gallery
+            ?.querySelector<HTMLButtonElement>('button')
+            ?.focus({ preventScroll: true });
+        }}
+      >
+        Upload multiple images for the selected exercise
+      </button>
+      <p className="text-sm">
+        Select an exercise below, then use its image gallery to upload and reuse
+        pictures.
+      </p>
       <FirebaseActivationHelp />
       <p>
         {Object.keys(records).length} / {EXERCISES.length}{' '}
