@@ -491,3 +491,13 @@ test('signup survey config is public and server-written; private answers are own
     );
   }
 });
+
+test('private member snapshots are owner/admin-readable and never client-writable; audit is admin-only',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'memberPrivate','alice'),{state:{health:'private'}});await setDoc(doc(ctx.firestore(),'memberAudit','event'),{actor:'owner'});});
+ const own=env.authenticatedContext('alice',{email_verified:true}).firestore(),other=env.authenticatedContext('bob',{email_verified:true}).firestore(),guest=env.unauthenticatedContext().firestore();
+ await assertSucceeds(getDoc(doc(own,'memberPrivate','alice')));await assertSucceeds(getDoc(doc(adminDb(),'memberPrivate','alice')));
+ for(const db of [other,guest])await assertFails(getDoc(doc(db,'memberPrivate','alice')));
+ for(const db of [own,other,guest,adminDb()])await assertFails(setDoc(doc(db,'memberPrivate','alice'),{state:{}}));
+ for(const db of [own,other,guest]){await assertFails(getDocs(collection(db,'memberPrivate')));await assertFails(getDoc(doc(db,'memberAudit','event')));}
+ await assertSucceeds(getDoc(doc(adminDb(),'memberAudit','event')));
+});

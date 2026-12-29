@@ -1,3 +1,4 @@
+import {privateSessionUid,readPrivate,writePrivate} from './privateSession';
 import { detectBrowserLocale } from '../i18n';
 import {
   ALL_INJURIES,
@@ -131,6 +132,7 @@ function makeSeedMeasurements(): BodyMeasurement[] {
 }
 
 function readJson<T>(key: string, fallback: T): T {
+  if(privateSessionUid())return readPrivate(key,fallback);
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(key);
@@ -142,6 +144,7 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 function writeJson<T>(key: string, value: T): boolean {
+  if(privateSessionUid()){writePrivate(key,value);return true;}
   if (typeof window === 'undefined') return false;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
@@ -190,7 +193,7 @@ export function loadUser(): AppUser | null {
         : 'active',
     suspendedReason: raw.suspendedReason,
     plan: raw.plan === 'pro' ? 'pro' : 'basic',
-    authSource: 'local',
+    authSource: privateSessionUid()===raw.uid?'firebase':'local',
     creemCustomerId: raw.creemCustomerId,
     creemSubscriptionId: raw.creemSubscriptionId,
     theme: raw.theme === 'night' ? 'night' : 'day',
@@ -203,6 +206,7 @@ export function loadUser(): AppUser | null {
 }
 
 export function saveUser(user: AppUser | null): void {
+  if(privateSessionUid()){writePrivate(KEYS.user,user);return;}
   if (typeof window === 'undefined') return;
   if (!user) {
     window.localStorage.removeItem(KEYS.user);

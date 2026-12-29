@@ -1,3 +1,5 @@
+import {PrivacyPage} from './components/PrivacyPage';
+import {privateSessionUid,privateSessionHasUnsaved} from './services/privateSession';
 import { SignupSurveyCampaign } from './components/SignupSurvey';
 import { MemberDashboard } from './components/MemberDashboard';
 import ShopPage from './components/ShopPage';
@@ -135,7 +137,7 @@ function addDaysIso(days: number): string {
 function getInitialViewMode(): 'site' | 'app' {
   if (typeof window === 'undefined') return 'site';
   const params = new URLSearchParams(window.location.search);
-  if (['shop','dashboard'].includes(params.get('page') ?? '')) return 'site';
+  if (['shop','dashboard','privacy'].includes(params.get('page') ?? '')) return 'site';
   const modeParam = params.get('mode');
   if (modeParam === 'app') return 'app';
   if (modeParam === 'site') return 'site';
@@ -149,6 +151,7 @@ function getInitialViewMode(): 'site' | 'app' {
 export default function App() {
   const page = new URLSearchParams(window.location.search).get('page');
   const isShop = page === 'shop';
+  const isPrivacy = page === 'privacy';
   const isDashboard = page === 'dashboard';
   const [publicGoal,setPublicGoal] = useState<UserProfile['goal']>('strength');
   const cmsOwnerUid = useCmsOwner();
@@ -157,11 +160,11 @@ export default function App() {
   const activeCatalog = useMemo(() => applyCatalogPolicy(EXERCISES, exerciseRecords), [exerciseRecords]);
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [locale, setLocaleState] = useState<Locale>(() => loadLocale());
-  const [user, setUser] = useState<AppUser | null>(() => loadUser());
+  const [user, setUser] = useState<AppUser | null>(() => privateSessionUid()?loadUser():null);
   const canOpenAdmin = cmsOwnerUid !== null
     && auth.currentUser?.uid === cmsOwnerUid
     && user?.uid === cmsOwnerUid && user.authSource === 'firebase';
-  const [plan, setPlan] = useState<UserPlan>(() => loadUser()?.plan ?? 'basic');
+  const [plan, setPlan] = useState<UserPlan>(() => privateSessionUid()?loadUser()?.plan ?? 'basic':'basic');
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [workouts, setWorkouts] = useState<WorkoutLog[]>(() => loadWorkouts());
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>(() =>
@@ -529,7 +532,7 @@ export default function App() {
 
   function handleSaveProfile(next: UserProfile) {
     setProfile(next);
-    saveProfile(next);
+    if(privateSessionUid())saveProfile(next);
     if (user) {
       persistMembers((prev) =>
         prev.map((m) =>
@@ -562,7 +565,7 @@ export default function App() {
     };
     const next = [newLog, ...workouts];
     setWorkouts(next);
-    saveWorkouts(next);
+    if(privateSessionUid())saveWorkouts(next);
 
     // Sync live progress back to logged-in member's record for admin charts
     if (user) {
@@ -590,7 +593,7 @@ export default function App() {
     const removed = workouts.find((w) => w.id === id);
     const next = workouts.filter((w) => w.id !== id);
     setWorkouts(next);
-    saveWorkouts(next);
+    if(privateSessionUid())saveWorkouts(next);
     if (user && removed?.completed) {
       persistMembers((previous) => previous.map((member) =>
         member.email.toLowerCase() === user.email.toLowerCase()
@@ -611,7 +614,7 @@ export default function App() {
     };
     const next = [...measurements, nextEntry];
     setMeasurements(next);
-    saveMeasurements(next);
+    if(privateSessionUid())saveMeasurements(next);
     handleSaveProfile({ ...profile, weightKg: entry.weightKg });
 
     if (user) {
@@ -648,81 +651,10 @@ export default function App() {
     savePhotos(next);
   }
 
-  function handleLoginMember(member: MemberRecord) {
-    if (member.role === 'admin') return; // Owner must authenticate with Google.
-    const logged = createLocalUser(
-      member.email,
-      member.displayName,
-      member.plan,
-      theme,
-      locale,
-      'member',
-      member.status,
-      member.suspendedReason,
-      member.id
-    );
-    setUser(logged);
-    setPlan(member.plan);
-    appendAudit({
-      actor: member.email,
-      type: 'auth',
-      message: `${member.displayName} signed in (${member.role}).`,
-    });
-  }
-
-  function handleRegisterMember(
-    email: string,
-    name: string,
-    passwordHash: string
-  ): MemberRecord {
-    const today = new Date().toISOString().slice(0, 10);
-    const createdMember: MemberRecord = {
-      id: `mem_${Date.now()}`,
-      email,
-      displayName: name,
-      role: 'member',
-      plan: 'basic',
-      status: 'active',
-      billingStatus: 'free',
-      passwordHash,
-      monthlyValueEur: 0,
-      joinedDate: today,
-      lastActiveDate: today,
-      nextBillingDate: '',
-      totalWorkouts: 0,
-      currentStreakDays: 0,
-      readinessScore: 70,
-      injuries: profile.injuries,
-      locale,
-      progress: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6'].map((week, idx) => ({
-        week,
-        workouts: idx === 5 ? 0 : 0,
-        weightKg: profile.weightKg,
-        pushups: profile.baseline.pushups,
-        squats: profile.baseline.squats,
-        plankSec: profile.baseline.plankSec,
-      })),
-    };
-    persistMembers((prev) => [createdMember, ...prev]);
-    const logged = createLocalUser(
-      createdMember.email,
-      createdMember.displayName,
-      'basic',
-      theme,
-      locale,
-      'member',
-      'active',
-      undefined,
-      createdMember.id
-    );
-    setUser(logged);
-    setPlan('basic');
-    appendAudit({
-      actor: createdMember.email,
-      type: 'auth',
-      message: `New member registered: ${createdMember.displayName} (${createdMember.email}).`,
-    });
-    return createdMember;
+  // Kept as compatibility callbacks for isolated demos; never authenticate a real member locally.
+  function handleLoginMember(_member:MemberRecord) {setAuthModalOpen(true);}
+  function handleRegisterMember(_email:string,_name:string,_passwordHash:string):MemberRecord {
+    throw new Error('Local account creation is disabled. Use Firebase registration.');
   }
 
   async function handleGoogleSignIn() {
@@ -730,6 +662,7 @@ export default function App() {
   }
 
   function handleSignOut() {
+    if(privateSessionHasUnsaved()&&!window.confirm('Det finns osparade privata ändringar. Logga ut ändå? / Unsaved private changes will be lost. Sign out anyway?'))return;
     accountAttempt.current++;
     setAccountInitializing(false);
     setAccountIssue(null);
@@ -1247,7 +1180,7 @@ export default function App() {
           />
 
           <main>
-            {isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={() => setAuthModalOpen(true)}>
+            {isPrivacy?<PrivacyPage/>:isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={() => setAuthModalOpen(true)}>
             {user && <>
             <SignupSurveyCampaign />
             <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
@@ -1409,6 +1342,7 @@ export default function App() {
                 <a href={`${isShop || isDashboard ? '/' : ''}#blogg`} className="hover:text-[var(--text-primary)]">
                   {adminCopy.navBlog}
                 </a>
+                <a href="/?page=privacy" className="hover:text-[var(--text-primary)]">{locale==='sv'?'Integritet':'Privacy'}</a>
                 <a href="/?page=dashboard" className="hover:text-[var(--text-primary)]">Dashboard</a>
                 <a href="/?page=shop" className="hover:text-[var(--text-primary)]">{locale === 'sv' ? 'Webbshop' : 'Shop'}</a>
                 {canOpenAdmin && <>

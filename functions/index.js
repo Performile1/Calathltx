@@ -1,3 +1,7 @@
+import { onDocumentWrittenWithAuthContext } from 'firebase-functions/v2/firestore';
+import { cmsAuditEvent } from './cmsAudit.js';
+import { memberAction } from './memberActions.js';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import {
   DEFAULT_SURVEY,
   validateSurvey,
@@ -58,16 +62,59 @@ export const community = onCall(
         'Sign in with a verified account.'
       );
     const uid = request.auth.uid;
+    // Revocation/disabled-account check, not only an unexpired client token.
+    const identity = await getAdminAuth().getUser(uid);
+    if (
+      identity.disabled ||
+      !identity.emailVerified ||
+      Date.parse(identity.tokensValidAfterTime || '') / 1000 >
+        (request.auth.token.auth_time || 0)
+    )
+      throw new HttpsError('unauthenticated', 'Sign in again.');
     const { action, payload = {} } = request.data || {};
     const accountRef = db.doc(`communityAccounts/${uid}`);
     const now = Date.now(),
       today = new Date(now).toISOString().slice(0, 10);
-    const admin = isOwnerToken(request.auth.token);
+    const admin =
+      isOwnerToken(request.auth.token) &&
+      identity.email === 'wigrund81@gmail.com' &&
+      identity.emailVerified;
     const requireAdmin = () => {
       if (!admin)
         throw new HttpsError('permission-denied', 'Administrator required.');
     };
     try {
+      if (
+        admin &&
+        action &&
+        ![
+          'authStatus',
+          'memberInbox',
+          'readMemberData',
+          'saveMemberData',
+          'listRealMembers',
+          'createRealMember',
+          'setRealMember',
+          'listMemberAudit',
+        ].includes(action)
+      )
+        await db.collection('memberAudit').add({
+          actor: uid,
+          target: uid,
+          action: `callable-attempt:${String(action).slice(0, 80)}`,
+          at: now,
+        });
+      const memberResult = await memberAction({
+        action,
+        payload,
+        uid,
+        admin,
+        db,
+        userAuth: getAdminAuth(),
+        now,
+        fail,
+      });
+      if (memberResult !== undefined) return memberResult;
       if (action === 'saveSignupSurvey') {
         requireAdmin();
         const config = validateSurvey(payload);
@@ -599,3 +646,19 @@ async function grantCampaign(uid, now) {
     return grant;
   });
 }
+
+// Direct CMS Firestore edits need an audit trail too; no payload/health data is copied.
+export const auditCmsWrites = onDocumentWrittenWithAuthContext(
+  {
+    document: '{collectionId}/{documentId}',
+    database: databaseId,
+    region: 'us-central1',
+    retry: true,
+  },
+  async (event) => {
+    const entry = cmsAuditEvent(event);
+    if (!entry) return;
+    // Event ID is stable across retries: don't duplicate audit entries.
+    await db.collection('memberAudit').doc(event.id).set(entry);
+  }
+);

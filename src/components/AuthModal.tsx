@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { AlertTriangle, LogOut, ShieldCheck, X } from 'lucide-react';
 import { ADMIN_COPY } from '../data/adminI18n';
 import { useI18n } from '../i18n';
-import { hashPassword } from '../services/cmsStore';
+import {
+  passwordSignIn,
+  registerMember,
+  resetMemberPassword,
+  setOwnPassword,
+  authMessage,
+} from '../services/memberAuth';
 import { AppUser, MemberRecord, UserPlan } from '../types/calcomp';
 
 interface AuthModalProps {
@@ -48,6 +54,8 @@ export function AuthModal({
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const googleBtnLabel =
     locale === 'sv'
@@ -60,12 +68,12 @@ export function AuthModal({
 
   const orDividerLabel =
     locale === 'sv'
-      ? 'eller lokalt konto'
+      ? 'eller e-post och lösenord'
       : locale === 'fr'
-        ? 'ou compte local'
+        ? 'ou email et mot de passe'
         : locale === 'de'
-          ? 'oder lokales Konto'
-          : 'or local account';
+          ? 'oder E-Mail und Passwort'
+          : 'or email and password';
 
   async function handleGoogleClick() {
     setBusy(true);
@@ -74,11 +82,7 @@ export function AuthModal({
       await onGoogleSignIn();
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Google sign-in could not be completed.'
-      );
+      setError(authMessage(err));
     } finally {
       setBusy(false);
     }
@@ -101,42 +105,22 @@ export function AuthModal({
     setBusy(true);
     setError('');
     try {
-      const hashed = await hashPassword(password);
       if (mode === 'register') {
-        const exists = members.some(
-          (m) => m.email.toLowerCase() === normalizedEmail
-        );
-        if (exists) {
-          setError(copy.emailExists);
-          return;
-        }
-        onRegisterMember(
+        await registerMember(
           normalizedEmail,
-          name.trim() || normalizedEmail.split('@')[0],
-          hashed
+          password,
+          name.trim() || normalizedEmail.split('@')[0]
         );
-        setPassword('');
+        setNotice(
+          'Verifieringsmejl skickat. Bekräfta adressen innan du loggar in. / Verification email sent; verify before signing in.'
+        );
+      } else {
+        await passwordSignIn(normalizedEmail, password);
         onClose();
-        return;
       }
-
-      // Local preview accounts are members only; owner login must use Google.
-      const match = members.find(
-        (m) => m.email.toLowerCase() === normalizedEmail
-      );
-      if (!match || match.role === 'admin') {
-        setError(copy.wrongCredentials);
-        return;
-      }
-      // If a member has a password hash saved, require it to match;
-      // seeded demo members without a hash accept any 6+ char password locally.
-      if (match.passwordHash && match.passwordHash !== hashed) {
-        setError(copy.wrongCredentials);
-        return;
-      }
-      onLoginMember(match);
       setPassword('');
-      onClose();
+    } catch (error) {
+      setError(authMessage(error));
     } finally {
       setBusy(false);
     }
@@ -163,10 +147,18 @@ export function AuthModal({
               id="auth-modal-title"
               className="font-display text-xl font-bold text-[var(--text-primary)]"
             >
-              {user ? t.auth.titleSignedIn : t.auth.titleSignedOut}
+              {user
+                ? locale === 'sv'
+                  ? 'Ditt konto'
+                  : 'Your account'
+                : locale === 'sv'
+                  ? 'Logga in eller skapa konto'
+                  : 'Sign in or create account'}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-              {copy.ownerNote}
+              {locale === 'sv'
+                ? 'Riktigt medlemskonto via Google eller verifierad e-post. Admin kräver Google.'
+                : 'Real member account via Google or verified email. Administrator access requires Google.'}
             </p>
           </div>
           <button
@@ -179,6 +171,12 @@ export function AuthModal({
           </button>
         </div>
 
+        {notice && (
+          <p role="status" className="mt-3 text-sm">
+            {notice}
+          </p>
+        )}
+        {user && error && <p role="alert">{error}</p>}
         {user ? (
           <div className="mt-5 space-y-4">
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 text-sm">
@@ -247,6 +245,45 @@ export function AuthModal({
               </div>
             )}
 
+            {user.authSource === 'firebase' && (
+              <div className="space-y-2">
+                <label className="block">
+                  {locale === 'sv'
+                    ? 'Skapa eller ändra ditt lösenord'
+                    : 'Create or change your password'}
+                  <input
+                    className="experience-input"
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={busy || newPassword.length < 12}
+                  className="experience-button secondary"
+                  onClick={async () => {
+                    setBusy(true);
+                    setError('');
+                    try {
+                      await setOwnPassword(newPassword);
+                      setNewPassword('');
+                      setNotice(
+                        'Lösenordet uppdaterat. Adminåtkomst kräver fortfarande Google. / Password updated; admin access still requires Google.'
+                      );
+                    } catch (e) {
+                      setError(authMessage(e));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Spara nytt lösenord / Save new password
+                </button>
+              </div>
+            )}
             {canOpenAdmin && (
               <button
                 type="button"
@@ -427,6 +464,29 @@ export function AuthModal({
                 className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
               >
                 {mode === 'login' ? copy.tabSignIn : copy.tabRegister}
+              </button>
+              <button
+                type="button"
+                className="text-sm underline"
+                disabled={busy || !email.includes('@')}
+                onClick={async () => {
+                  setBusy(true);
+                  setError('');
+                  try {
+                    await resetMemberPassword(email.trim());
+                    setNotice(
+                      'Om adressen kan återställas skickas ett mejl. / If eligible, a password-reset email has been sent.'
+                    );
+                  } catch {
+                    setNotice(
+                      'Om adressen kan återställas skickas ett mejl. Kontrollera även anslutningen. / If eligible, check your email and connection.'
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Glömt lösenord? / Forgot password?
               </button>
             </form>
           </div>

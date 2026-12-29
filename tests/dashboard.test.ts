@@ -1,3 +1,9 @@
+import {
+  openPrivateSession,
+  closePrivateSession,
+} from '../src/services/privateSession';
+import { PRIVATE_DEFAULT } from '../functions/memberData.js';
+import { stateValues } from '../src/services/memberPrivate';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -18,7 +24,7 @@ registerHooks({
   },
 });
 const { default: ApplicationRoot } = await import('../src/ApplicationRoot.tsx');
-async function renderPage(url: string, member: boolean) {
+async function renderPage(url: string, member: boolean, realSession = false) {
   const window = new Window({ url });
   for (const key of [
     'window',
@@ -48,9 +54,28 @@ async function renderPage(url: string, member: boolean) {
         locale: 'en',
       })
     );
+  if (realSession)
+    openPrivateSession(
+      'real-member',
+      {
+        ...stateValues(structuredClone(PRIVATE_DEFAULT) as any),
+        calcomp_user_v2: {
+          uid: 'real-member',
+          email: 'member@example.invalid',
+          displayName: 'Private Member',
+          authSource: 'firebase',
+          role: 'member',
+          plan: 'pro',
+          theme: 'day',
+          locale: 'en',
+        },
+      },
+      () => {}
+    );
   try {
     return renderToStaticMarkup(createElement(ApplicationRoot));
   } finally {
+    closePrivateSession();
     await window.happyDOM.close();
   }
 }
@@ -86,7 +111,16 @@ test('Dashboard requires sign-in; member dashboard contains live plan, timer, ca
     guest,
     /id="timer"|id="schema"|id="workout-calendar"|Create a real friend challenge/
   );
-  const member = await renderPage('https://example.com/?page=dashboard', true);
+  const localOnly = await renderPage(
+    'https://example.com/?page=dashboard',
+    true
+  );
+  assert.match(localOnly, /Sign in to use your workout tools/);
+  const member = await renderPage(
+    'https://example.com/?page=dashboard',
+    true,
+    true
+  );
   for (const text of [
     'Dashboard sections',
     'Built-in 15-minute timer',

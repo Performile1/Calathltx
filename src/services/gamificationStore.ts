@@ -1,3 +1,4 @@
+import {privateSessionUid,readPrivate,writePrivate} from './privateSession';
 import {
   completedWorkoutDays,
   dayNumber,
@@ -72,6 +73,7 @@ export function getCurrentHHMM(): string {
 }
 
 export function loadNotificationSettings(): NotificationSettings {
+  if(privateSessionUid())return readPrivate(NOTIF_KEY,DEFAULT_NOTIFICATION_SETTINGS);
   if (typeof window === 'undefined') return DEFAULT_NOTIFICATION_SETTINGS;
   try {
     const raw = window.localStorage.getItem(NOTIF_KEY);
@@ -95,6 +97,7 @@ export function loadNotificationSettings(): NotificationSettings {
 }
 
 export function saveNotificationSettings(settings: NotificationSettings): void {
+  if(privateSessionUid()){writePrivate(NOTIF_KEY,settings);return;}
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(NOTIF_KEY, JSON.stringify(settings));
@@ -104,6 +107,7 @@ export function saveNotificationSettings(settings: NotificationSettings): void {
 }
 
 export function loadDismissedDate(): string | null {
+  if(privateSessionUid())return readPrivate(DISMISS_KEY,null);
   if (typeof window === 'undefined') return null;
   try {
     return window.localStorage.getItem(DISMISS_KEY);
@@ -113,6 +117,7 @@ export function loadDismissedDate(): string | null {
 }
 
 export function saveDismissedDate(dateIso: string): void {
+  if(privateSessionUid()){writePrivate(DISMISS_KEY,dateIso);return;}
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(DISMISS_KEY, dateIso);
