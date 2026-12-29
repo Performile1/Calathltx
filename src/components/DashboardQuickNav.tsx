@@ -5,6 +5,7 @@ export const DASHBOARD_SECTIONS = [
   ['progression', 'Progress & measurements', 'Framsteg och mått'],
   ['body-measurements', 'Log weight', 'Logga vikt'],
   ['progress-photos', 'Progress photos', 'Progressbilder'],
+  ['friend-messages','Messages','Meddelanden'],
   ['vanner', 'Friends', 'Vänner'],
   ['workout-calendar', 'Calendar', 'Kalender'],
   ['schema', 'My plan / edit profile', 'Min plan / redigera profil'],

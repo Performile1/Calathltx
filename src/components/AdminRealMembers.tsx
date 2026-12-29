@@ -1,3 +1,4 @@
+import {AdminFriendReview} from './AdminFriendReview';
 import { useState } from 'react';
 import { communityAction } from '../services/community';
 import { resetMemberPassword } from '../services/memberAuth';
@@ -264,6 +265,7 @@ export function AdminRealMembers() {
               </figure>
             ))}
           </div>
+          <AdminFriendReview key={selected.uid} memberUid={selected.uid}/>
           <p>
             Rikta notiser i fliken Notifications & coupons genom att ange detta
             UID som mottagare.

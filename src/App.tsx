@@ -1,3 +1,4 @@
+import {AcceptFriendInvitation} from './components/FriendInvitations';
 import {PrivacyPage} from './components/PrivacyPage';
 import {privateSessionUid,privateSessionHasUnsaved} from './services/privateSession';
 import { SignupSurveyCampaign } from './components/SignupSurvey';
@@ -466,10 +467,11 @@ export default function App() {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     const cutoff = sevenDaysAgo.toISOString().slice(0, 10);
-    return workouts.filter((w) => w.date >= cutoff).length;
+    return workouts.filter((w) => w.completed && w.date >= cutoff).length;
   }, [workouts]);
 
   const userStreakDays = useMemo(() => {
+    if(user?.authSource==='firebase')return computeStreaks(workouts).currentStreak;
     if (user) {
       const match = members.find(
         (m) => m.email.toLowerCase() === user.email.toLowerCase()
@@ -477,7 +479,7 @@ export default function App() {
       if (match) return match.currentStreakDays;
     }
     return workouts.length;
-  }, [members, user, workouts.length]);
+  }, [members, user, workouts]);
 
   const gamification = useMemo(
     () => computeGamification(workouts, measurements.length, friends.length),
@@ -790,13 +792,14 @@ export default function App() {
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanName || !cleanEmail) return;
-    const weekly = Math.floor(1 + Math.random() * 4);
+    if(user?.authSource==='firebase')return; // Real friends use accepted server relationships, never simulated stats.
+    const weekly = 0;
     const nextFriend: FriendCompetitor = {
       id: `fr_${Date.now()}`,
       name: cleanName,
       email: cleanEmail,
       weeklyWorkouts: weekly,
-      streakDays: Math.floor(1 + Math.random() * 8),
+      streakDays: 0,
       totalMinutes: weekly * 15,
     };
     setFriends((prev) => {
@@ -1181,6 +1184,7 @@ export default function App() {
 
           <main>
             {isPrivacy?<PrivacyPage/>:isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={() => setAuthModalOpen(true)}>
+            {user&&new URLSearchParams(window.location.search).get('friendInvite')&&<AcceptFriendInvitation id={new URLSearchParams(window.location.search).get('friendInvite')!}/>}
             {user && (
               <GamificationSection
                 summary={gamification}

@@ -102,3 +102,7 @@ A ready-to-install keyless **Firebase community** GitHub Actions template tests 
 ## Private member accounts rollout
 
 Real member login now requires Firebase verification and the new private-member backend before entering the workspace. The exact verified Google owner can administer real Auth accounts and inspect private data. Ordinary accounts access only their own saved state/photos; session caches never import shared device history. Server derives nonfinancial XP and selects in-app campaigns from saved activity. See [owner rollout and acceptance](docs/private-members.md) **before merging the frontend**: publish reviewed Firestore/Storage rules, updated community and the new auditCmsWrites trigger, configure Auth/password providers/runtime IAM/CORS and test two real accounts. Existing community-only GitHub deploy does not deploy rules or the new audit trigger. No shared starter password is set.
+
+## Friend messages
+
+Real verified members can request/accept friends by shared UID, then send private in-app text messages with blocking/reporting and audited owner review. Requires updated community function; review the server-only Firestore paths. Local sample leaderboard contacts do not message real users. Empty campaign notices are hidden; genuine load failures remain visible. See [activation, privacy and limits](docs/friend-messages.md).

@@ -142,7 +142,7 @@ export function DemoProgress({
           )
         }
       />
-      <FriendsCompetitionSection
+      <FriendsCompetitionSection demo
         user={sampleMember(plan, locale)}
         userWeeklyWorkouts={
           workouts.filter(

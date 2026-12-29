@@ -18,6 +18,9 @@ export function MemberNotifications(_props: {
       onAuthStateChanged(auth, (u) => {
         setItems([]);
         setDismissed([]);
+        setError('');
+        setLoading(true);
+        setTruncated(false);
         setUid(u?.emailVerified ? u.uid : null);
       }),
     []
@@ -40,10 +43,12 @@ export function MemberNotifications(_props: {
           setError('');
         }
       } catch {
-        if (active)
+        if (active && turn === request) {
+          setItems([]);
           setError(
             'Inkorgen kunde inte läsas. Kontrollera anslutningen och att community-funktionen är publicerad. / Inbox unavailable; check connection and backend activation.'
           );
+        }
       } finally {
         if (active && turn === request) setLoading(false);
       }
@@ -62,17 +67,35 @@ export function MemberNotifications(_props: {
   if (!uid) return null;
   const visible = items.filter((n) => !dismissed.includes(n.id!));
   return (
+    <CampaignNoticeList
+      items={visible}
+      error={error}
+      loading={loading}
+      truncated={truncated}
+      onDismiss={(id) => setDismissed((v) => [...v, id])}
+    />
+  );
+}
+export function CampaignNoticeList({
+  items,
+  error = '',
+  loading = false,
+  truncated = false,
+  onDismiss,
+}: {
+  items: NoticeCampaign[];
+  error?: string;
+  loading?: boolean;
+  truncated?: boolean;
+  onDismiss: (id: string) => void;
+}) {
+  if (!items.length && !error) return null;
+  return (
     <section
       className="experience-card mx-4 my-4 space-y-3"
       aria-label="Member notification inbox"
     >
       <h2 className="text-lg font-bold">Notifications / Notiser</h2>
-      <p className="text-xs">
-        Notiser i appen väljs av servern utifrån sparad aktivitet och
-        publicerade kampanjer. Ingen e-post eller bakgrundspush. / In-app only;
-        server uses saved activity and published campaigns. No email or
-        background push.
-      </p>
       {loading && <p role="status">Läser notiser… / Loading notifications…</p>}
       {error && <p role="alert">{error}</p>}
       {truncated && (
@@ -82,14 +105,7 @@ export function MemberNotifications(_props: {
           campaigns.
         </p>
       )}
-      {!loading && !error && !visible.length && (
-        <p>
-          No messages right now. / Inga matchande notiser just nu. En kampanj
-          måste vara publicerad och matcha datum, mottagare och villkor. Dolda
-          meddelanden visas igen nästa session.
-        </p>
-      )}
-      {visible.map((n) => (
+      {items.map((n) => (
         <article className="rounded-xl border p-3" key={n.id}>
           <h3 className="font-bold">{n.title}</h3>
           <p className="whitespace-pre-wrap text-sm">{n.body}</p>
@@ -102,7 +118,7 @@ export function MemberNotifications(_props: {
           <button
             type="button"
             className="underline"
-            onClick={() => setDismissed((v) => [...v, n.id!])}
+            onClick={() => onDismiss(n.id!)}
           >
             Dölj / Dismiss
           </button>

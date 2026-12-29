@@ -35,6 +35,8 @@ export function PrivacyPage() {
         artiklar och övningsbilder är offentliga. Ladda aldrig upp privata
         progressbilder som offentliga CMS-bilder.
       </p>
+      <h2 className="font-bold">Väninbjudningar / Friend invitations</h2><p>En medlem kan ange en väns e-post och personlig hälsning. Inbjudan sparas med avsändarens namn och gäller i sju dagar; bara rätt verifierade mottagarkonto kan acceptera. Om ägaren aktiverat mejlintegrationen behandlar mejlleverantören adress och meddelande. Inget marknadsföringssamtycke eller köp skapas. Kontakta ägaren för radering eller oönskade inbjudningar.</p>
+      <h2 className="font-bold">Vänmeddelanden / Friend messages</h2><p>Privata textmeddelanden kräver en accepterad vänförfrågan. Deltagarna kan läsa historiken, och den verifierade webbplatsägaren kan läsa den genom loggad administration. Ingen totalsträckskryptering, e-post eller push utlovas. Blockering stoppar nya meddelanden men tar inte bort redan skickad historik. Rapportering delar valt meddelande och din orsak med ägaren. Skriv inte känsliga hälsouppgifter; kontakta ägaren om lagringstid och radering.</p>
       <h2 className="font-bold">Kontroll och rättigheter</h2>
       <p>
         Du kan redigera din egen data och ta bort träningsloggar och

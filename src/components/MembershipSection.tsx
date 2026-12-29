@@ -391,7 +391,7 @@ export function MembershipSection({
           </div>
         </div>
 
-        {user && (
+        {user && user.authSource!=='firebase' && (
           <p className="experience-card mb-5 text-sm">
             The referral and gift simulations below are legacy device-local
             previews. They do not charge a card, change a live subscription, or
@@ -570,7 +570,7 @@ export function MembershipSection({
         )}
 
         {/* Referral Discount + 6-Month Gift Subscriptions */}
-        {user && (
+        {user && user.authSource!=='firebase' && (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Referral panel */}
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
