@@ -158,7 +158,7 @@ export function OnboardingBuilder({
   return (
     <section
       id="schema"
-      className="scroll-mt-20 border-b border-[var(--border-subtle)] py-14 sm:py-18"
+      className="scroll-mt-48 border-b border-[var(--border-subtle)] py-14 sm:py-18"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
+import { DashboardQuickNav } from './DashboardQuickNav';
 import { MemberOnly } from './MemberOnly';
 export function MemberDashboard({
   signedIn,
@@ -21,36 +22,8 @@ export function MemberDashboard({
             ? 'Din plan, träning, kalender, framsteg och medlemsfunktioner på ett ställe.'
             : 'Your plan, workouts, calendar, progress and membership tools in one place.'}
         </p>
-        {signedIn && (
-          <nav
-            aria-label={sv ? 'Dashboardsektioner' : 'Dashboard sections'}
-            className="flex flex-wrap gap-2"
-          >
-            {[
-              ['schema', sv ? 'Min plan' : 'My plan'],
-              ['timer', 'Timer'],
-              ['ovningar', sv ? 'Övningar' : 'Exercises'],
-              [
-                'workout-calendar',
-                sv ? 'Kalender och framsteg' : 'Calendar and progress',
-              ],
-              [
-                'community',
-                sv ? 'Community och belöningar' : 'Community and rewards',
-              ],
-              ['medlemskap', sv ? 'Medlemskap' : 'Membership'],
-            ].map(([id, label]) => (
-              <a
-                className="experience-button secondary"
-                href={`#${id}`}
-                key={id}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-        )}
       </div>
+      {signedIn && <DashboardQuickNav />}
       <MemberOnly signedIn={signedIn} onSignIn={onSignIn}>
         {children}
       </MemberOnly>

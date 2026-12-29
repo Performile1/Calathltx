@@ -177,3 +177,45 @@ test('privacy is linked in actual website and installed-app footer without requi
     assert.doesNotMatch(html, /Privat medlemskonto|Private member account/);
   }
 });
+
+test('real signed-in Dashboard starts with achievements/reminders, then progression and friends; all quick menu targets exist exactly once', async () => {
+  const { DASHBOARD_SECTIONS } =
+    await import('../src/components/DashboardQuickNav');
+  const html = await renderPage(
+    'https://example.com/?page=dashboard',
+    false,
+    true
+  );
+  const sections = [
+    'gamification',
+    'workout-reminders',
+    'progression',
+    'vanner',
+    'schema',
+    'timer',
+    'ovningar',
+    'workout-calendar',
+    'medlemskap',
+  ];
+  let previous = -1;
+  for (const id of sections) {
+    const at = html.indexOf(`id="${id}"`);
+    assert.ok(at > previous, `${id} must follow earlier Dashboard content`);
+    previous = at;
+  }
+  for (const [id] of DASHBOARD_SECTIONS) {
+    assert.equal(
+      (html.match(new RegExp(`id="${id}"`, 'g')) || []).length,
+      1,
+      `${id} exists once`
+    );
+    assert.ok(html.includes(`href="#${id}"`));
+  }
+  assert.match(html, /Jump to section/);
+  assert.match(html, /Edit profile|edit profile/);
+  const guest = await renderPage('https://example.com/?page=dashboard', false);
+  assert.doesNotMatch(
+    guest,
+    /Jump to section|href="#gamification"|id="gamification"/
+  );
+});

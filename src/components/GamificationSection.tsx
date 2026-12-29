@@ -54,6 +54,7 @@ export function GamificationSection({
   return (
     <section
       id="gamification"
+      style={{scrollMarginTop:'12rem'}}
       className={
         compact
           ? 'px-4 pt-6 pb-2 sm:px-6'
@@ -237,7 +238,7 @@ export function GamificationSection({
 
         {/* Optional Embedded Reminder Controls */}
         {showNotifControls && reminder && (
-          <div className="mt-6">
+          <div id="workout-reminders" className="mt-6 scroll-mt-48">
             <NotificationSettingsCard reminder={reminder} />
           </div>
         )}
