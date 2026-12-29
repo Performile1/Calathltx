@@ -108,6 +108,90 @@ export const DEFAULT_SURVEY = {
       minChars: 0,
     },
     {
+      id: 'price_value',
+      type: 'single',
+      required: true,
+      label: {
+        en: 'How did the price compare with what you received?',
+        sv: 'Hur upplevde du priset i förhållande till vad du fick?',
+      },
+      condition: { questionId: 'tried', optionId: 'yes' },
+      minChars: 0,
+      options: [
+        {
+          id: 'cheap',
+          label: { en: 'Cheap / good value', sv: 'Billigt / prisvärt' },
+        },
+        { id: 'fair', label: { en: 'Reasonable', sv: 'Rimligt' } },
+        { id: 'expensive', label: { en: 'Expensive', sv: 'Dyrt' } },
+        {
+          id: 'very_expensive',
+          label: { en: 'Very expensive', sv: 'Mycket dyrt' },
+        },
+        { id: 'free', label: { en: 'It was free', sv: 'Det var gratis' } },
+        { id: 'unsure', label: { en: 'Not sure', sv: 'Osäker' } },
+      ],
+    },
+    {
+      id: 'included',
+      type: 'multi',
+      required: true,
+      minChars: 0,
+      label: {
+        en: 'What was included in the services you tried? Select all that apply.',
+        sv: 'Vad ingick i tjänsterna du provade? Välj alla som stämmer.',
+      },
+      condition: { questionId: 'tried', optionId: 'yes' },
+      options: [
+        {
+          id: 'progression',
+          label: {
+            en: 'Progression / increasing difficulty',
+            sv: 'Progression / ökande svårighetsgrad',
+          },
+        },
+        {
+          id: 'exercises',
+          label: { en: 'Exercise library', sv: 'Övningsbibliotek' },
+        },
+        {
+          id: 'plan',
+          label: {
+            en: 'Workout plan / weekly schedule',
+            sv: 'Träningsplan / veckoschema',
+          },
+        },
+        {
+          id: 'technique',
+          label: {
+            en: 'Technique videos / form cues',
+            sv: 'Teknikvideor / instruktioner',
+          },
+        },
+        { id: 'timer', label: { en: 'Workout timer', sv: 'Träningstimer' } },
+        {
+          id: 'tracking',
+          label: {
+            en: 'Progress tracking / statistics',
+            sv: 'Uppföljning / statistik',
+          },
+        },
+        {
+          id: 'coaching',
+          label: { en: 'Coaching / community', sv: 'Coachning / gemenskap' },
+        },
+        {
+          id: 'nutrition',
+          label: {
+            en: 'Nutrition / meal planning',
+            sv: 'Kostråd / måltidsplanering',
+          },
+        },
+        { id: 'other', label: { en: 'Other', sv: 'Annat' } },
+        { id: 'unsure', label: { en: 'Not sure', sv: 'Osäker' } },
+      ],
+    },
+    {
       id: 'barrier',
       type: 'multi',
       required: true,
@@ -313,4 +397,34 @@ export function visibleSurveyQuestions(config, answers) {
     effective[question.id] = answers[question.id];
   }
   return visible;
+}
+
+/** Stable timestamp+document-ID cursor keeps answers beyond the latest 100 accessible. */
+export async function listSurveyResponses(db, documentIdField, cursor) {
+  let query = db
+    .collection('signupSurveyResponses')
+    .orderBy('submittedAt', 'desc')
+    .orderBy(documentIdField, 'desc');
+  if (cursor !== undefined && cursor !== null) {
+    if (
+      typeof cursor !== 'object' ||
+      Array.isArray(cursor) ||
+      !Number.isSafeInteger(cursor.submittedAt) ||
+      cursor.submittedAt < 0 ||
+      typeof cursor.uid !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,128}$/.test(cursor.uid)
+    )
+      throw new Error('Invalid response cursor');
+    query = query.startAfter(cursor.submittedAt, cursor.uid);
+  }
+  const page = await query.limit(101).get();
+  const docs = page.docs.slice(0, 100),
+    last = docs.at(-1);
+  return {
+    responses: docs.map((d) => ({ ...d.data(), uid: d.id })),
+    nextCursor:
+      page.docs.length > 100 && last
+        ? { submittedAt: last.data().submittedAt, uid: last.id }
+        : null,
+  };
 }

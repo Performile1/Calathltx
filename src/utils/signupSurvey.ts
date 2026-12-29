@@ -1,3 +1,4 @@
+import { DEFAULT_SURVEY as surveyDefaults } from '../../functions/signupSurvey.js';
 export {
   DEFAULT_SURVEY,
   activeSurvey,
@@ -69,4 +70,33 @@ export function surveyValidationMessage(
       ? 'Ett par svar behöver en kort detalj innan enkäten kan skickas.'
       : 'A couple of answers still need a quick detail before submitting.')
   );
+}
+
+/** Add new standard questions without changing existing questions, settings or answer snapshots. */
+export function addServiceDetailQuestions(config: SignupSurvey): SignupSurvey {
+  const missing = (surveyDefaults.questions as SurveyQuestion[]).filter(
+    (q) =>
+      ['price_value', 'included'].includes(q.id) &&
+      !config.questions.some((old) => old.id === q.id)
+  );
+  if (!missing.length) return config;
+  if (config.questions.length + missing.length > 8)
+    throw new Error(
+      'Remove a question to make room (maximum 8). / Ta bort en fråga för att skapa plats (max 8).'
+    );
+  if (
+    !config.questions.some(
+      (q) =>
+        q.id === 'tried' &&
+        q.type !== 'text' &&
+        q.options.some((o) => o.id === 'yes')
+    )
+  )
+    throw new Error(
+      'The standard questions need the earlier tried/yes choice. Add custom questions instead. / Standardfrågorna kräver tried/yes; lägg annars till egna frågor.'
+    );
+  return {
+    ...config,
+    questions: [...config.questions, ...structuredClone(missing)],
+  };
 }

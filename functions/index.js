@@ -5,6 +5,7 @@ import {
   validateSurveyAnswers,
   surveyGrantMonths,
   canSurveyCheckIn,
+  listSurveyResponses,
 } from './signupSurvey.js';
 import { isOwnerToken } from './ownerPolicy.js';
 import { validateNotice, validateCoupon, couponPreview } from './marketing.js';
@@ -84,14 +85,11 @@ export const community = onCall(
       }
       if (action === 'listSignupSurveyResponses') {
         requireAdmin();
-        const page = await db
-          .collection('signupSurveyResponses')
-          .orderBy('submittedAt', 'desc')
-          .limit(100)
-          .get();
-        return {
-          responses: page.docs.map((d) => ({ ...d.data(), uid: d.id })),
-        };
+        return await listSurveyResponses(
+          db,
+          FieldPath.documentId(),
+          payload.cursor
+        );
       }
       if (action === 'submitSignupSurvey') {
         return await db.runTransaction(async (tx) => {
