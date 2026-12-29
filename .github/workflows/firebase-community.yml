@@ -39,23 +39,29 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: functions/package-lock.json
+
       - name: Check fixed Firebase targets and CI guard tests
         run: |
           node scripts/firebase-target.mjs
           node --test tests/communityCI.test.ts
+
       - name: Install locked function dependencies
         run: npm ci --prefix functions
+
       - name: Test community business logic
         run: npm test --prefix functions
+
       - name: Import function on its actual Node runtime (does not call it)
         env:
           GCLOUD_PROJECT: demo-calathltx-ci
-        run: node --input-type=module -e "await import('./functions/index.js'); console.log('Function module imported; no handler invoked.');"
+        run: |
+          node --input-type=module -e "await import('./functions/index.js'); console.log('Function module imported; no handler invoked.');"
 
   deploy:
     name: Publish community (owner approval)
@@ -80,16 +86,19 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: functions/package-lock.json
-      # All dependency installs and tests run BEFORE obtaining Google credentials.
+
+      # Install dependencies before obtaining Google credentials.
       - name: Install locked function dependencies and pinned Firebase CLI
         run: |
           npm ci --prefix functions
           npm install --global firebase-tools@16.0.1
+
       - name: Reject old main runs and mismatched targets
         env:
           FIREBASE_COMMUNITY_DEPLOY_ENABLED: ${{ vars.FIREBASE_COMMUNITY_DEPLOY_ENABLED }}
@@ -97,6 +106,16 @@ jobs:
           git fetch --no-tags origin main
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" || { echo 'main changed; run the workflow again on main.'; exit 1; }
           node scripts/community-ci.mjs --check
+
+      - name: Check workflow identity
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Repository ID: $GITHUB_REPOSITORY_ID"
+          echo "Owner ID: $GITHUB_REPOSITORY_OWNER_ID"
+          echo "Branch: $GITHUB_REF"
+          echo "Workflow: $GITHUB_WORKFLOW_REF"
+          echo "Event: $GITHUB_EVENT_NAME"
+
       - name: Authenticate to Google without a stored key
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
@@ -105,12 +124,14 @@ jobs:
           service_account: github-community-deploy@calathltx.iam.gserviceaccount.com
           create_credentials_file: true
           export_environment_variables: true
+
       - name: Deploy ONLY the community callable (no rules or data import)
         env:
           FIREBASE_COMMUNITY_DEPLOY_ENABLED: ${{ vars.FIREBASE_COMMUNITY_DEPLOY_ENABLED }}
           CI: 'true'
           FIREBASE_CLI_DISABLE_UPDATE_CHECK: 'true'
         run: node scripts/community-ci.mjs --deploy
+
       - name: Deployment result
         if: success()
         run: |
