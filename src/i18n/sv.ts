@@ -22,12 +22,12 @@ export const sv: TranslationDictionary = {
     languageLabel: 'Välj språk',
   },
   banner: {
-    successTitle: 'Betalningen registrerades via Creem (checkout=success).',
+    successTitle: 'Tillbaka från kassan',
     successBody:
-      'I produktion ska betalningsverifiering köras i en server-side Creem Webhook (Cloud Function) innan Pro-plan aktiveras på kontot.',
-    cancelTitle: 'Betalningen avbröts (checkout=cancel). Inget belopp har dragits.',
+      'Vi kontrollerar ditt medlemskap. Din plan ändras först när betalningen har bekräftats.',
+    cancelTitle: 'Kassan avbröts',
     cancelBody:
-      'Du kan fortsätta använda Basic kostnadsfritt eller återvända till Medlemskap när du vill.',
+      'Du kan granska ditt konto eller återvända till Medlemskap när du vill.',
     webhookGuide: 'Visa webhook-guide',
     dismiss: 'Stäng meddelande',
   },
@@ -45,7 +45,7 @@ export const sv: TranslationDictionary = {
     ctaPrimary: 'Skapa ditt 15-minuters schema',
     ctaSecondary: 'Jämför Basic & Pro',
     localNotice:
-      'Fungerar direkt i webbläsaren med localStorage-fallback (redo för Firebase & Creem i produktion).',
+      'Träna hemma i din egen takt.',
     heroImgAlt:
       'Hemma­träning med underarmsplanka på en träningsmatta i ett ljust skandinaviskt rum',
     structureHeading: 'Grundstruktur för varje pass – exakt 15 minuter',
@@ -851,7 +851,7 @@ export const sv: TranslationDictionary = {
       {
         label: 'Bilduppladdning (progress & före/efter)',
         basic: 'Nej (låst)',
-        pro: 'Ja (Firebase Storage + album/datum)',
+        pro: 'Fotoalbum med datum och bildtexter',
         basicIncluded: false,
       },
       { label: 'Export (CSV/JSON)', basic: 'Nej', pro: 'Ja', basicIncluded: false },
@@ -865,7 +865,7 @@ export const sv: TranslationDictionary = {
     titleSignedIn: 'Ditt konto (lokalt läge)',
     titleSignedOut: 'Skapa eller öppna lokalt konto',
     subtitle:
-      'Appen körs just nu med localStorage-fallback. Datamodellen speglar Firebase Auth, Firestore och Storage 1:1.',
+      'Logga in för att använda ditt medlemskonto. Lokala förhandsvisningar aktiverar inte delade funktioner.',
     activePlanLabel: 'Aktiv plan:',
     proPreview: 'Pro (förhandsgranskning)',
     basicName: 'Basic',

@@ -5,13 +5,12 @@ import { useI18n } from '../i18n';
 interface CheckoutBannerProps {
   status: CheckoutStatus;
   onDismiss: () => void;
-  onOpenDocs: () => void;
+  onOpenDocs?: () => void;
 }
 
 export function CheckoutBanner({
   status,
   onDismiss,
-  onOpenDocs,
 }: CheckoutBannerProps) {
   const { t } = useI18n();
   if (!status) return null;
@@ -45,14 +44,7 @@ export function CheckoutBanner({
               {isSuccess ? t.banner.successTitle : t.banner.cancelTitle}
             </p>
             <p className="mt-0.5 text-[var(--text-secondary)]">
-              {isSuccess ? t.banner.successBody : t.banner.cancelBody}{' '}
-              <button
-                type="button"
-                onClick={onOpenDocs}
-                className="font-medium underline underline-offset-4 text-[var(--text-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
-              >
-                {t.banner.webhookGuide}
-              </button>
+              {isSuccess ? t.banner.successBody : t.banner.cancelBody}
             </p>
           </div>
         </div>

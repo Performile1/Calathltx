@@ -22,12 +22,12 @@ export const en: TranslationDictionary = {
     languageLabel: 'Select language',
   },
   banner: {
-    successTitle: 'Checkout completed via Creem (checkout=success).',
+    successTitle: 'Returned from checkout',
     successBody:
-      'In production, payment verification must run on a server-side Creem Webhook (Cloud Function) before unlocking Pro on the account.',
-    cancelTitle: 'Checkout canceled (checkout=cancel). No charge was made.',
+      'We are checking your membership status. Your plan changes only after payment confirmation.',
+    cancelTitle: 'Checkout was cancelled',
     cancelBody:
-      'You can continue using Basic for free or return to Membership whenever you are ready.',
+      'You can review your account or return to Membership whenever you are ready.',
     webhookGuide: 'View webhook guide',
     dismiss: 'Dismiss message',
   },
@@ -45,7 +45,7 @@ export const en: TranslationDictionary = {
     ctaPrimary: 'Create your 15-minute schedule',
     ctaSecondary: 'Compare Basic & Pro',
     localNotice:
-      'Runs immediately in your browser with localStorage fallback (ready for Firebase & Creem in production).',
+      'Train at home, at your own pace.',
     heroImgAlt:
       'Home bodyweight training with a forearm plank on an exercise mat in a bright Scandinavian room',
     structureHeading: 'Core workout structure — 15 minutes exact',
@@ -851,7 +851,7 @@ export const en: TranslationDictionary = {
       {
         label: 'Photo upload (progress & before/after)',
         basic: 'Locked',
-        pro: 'Yes (Firebase Storage + album/date)',
+        pro: 'Photo albums with dates and captions',
         basicIncluded: false,
       },
       { label: 'Export (CSV/JSON)', basic: 'No', pro: 'Yes', basicIncluded: false },
@@ -865,7 +865,7 @@ export const en: TranslationDictionary = {
     titleSignedIn: 'Your account (local mode)',
     titleSignedOut: 'Create or open local account',
     subtitle:
-      'Running with localStorage fallback right now. Data structures match Firebase Auth, Firestore, and Storage 1:1.',
+      'Sign in to use your member account. Local previews do not activate shared features.',
     activePlanLabel: 'Active plan:',
     proPreview: 'Pro (preview)',
     basicName: 'Basic',

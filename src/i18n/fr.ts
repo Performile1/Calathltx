@@ -22,12 +22,12 @@ export const fr: TranslationDictionary = {
     languageLabel: 'Choisir la langue',
   },
   banner: {
-    successTitle: 'Paiement validé via Creem (checkout=success).',
+    successTitle: 'Retour du paiement',
     successBody:
-      'En production, la vérification du paiement doit passer par un webhook Creem côté serveur (Cloud Function) avant d’activer Pro.',
-    cancelTitle: 'Paiement annulé (checkout=cancel). Aucun montant n’a été débité.',
+      'Nous vérifions votre abonnement. Votre formule ne change qu’après confirmation du paiement.',
+    cancelTitle: 'Paiement annulé',
     cancelBody:
-      'Vous pouvez continuer à utiliser Basic gratuitement ou revenir aux Offres quand vous le souhaitez.',
+      'Vous pouvez consulter votre compte ou revenir aux abonnements quand vous le souhaitez.',
     webhookGuide: 'Voir le guide webhook',
     dismiss: 'Fermer le message',
   },
@@ -45,7 +45,7 @@ export const fr: TranslationDictionary = {
     ctaPrimary: 'Créer mon programme 15 min',
     ctaSecondary: 'Comparer Basic & Pro',
     localNotice:
-      'Fonctionne immédiatement dans le navigateur via localStorage (prêt pour Firebase & Creem en production).',
+      'Entraînez-vous chez vous, à votre rythme.',
     heroImgAlt:
       'Entraînement à domicile en planche sur tapis dans un intérieur scandinave lumineux',
     structureHeading: 'Structure de base — 15 minutes précises',
@@ -851,7 +851,7 @@ export const fr: TranslationDictionary = {
       {
         label: 'Envoi de photos (avant/après)',
         basic: 'Verrouillé',
-        pro: 'Oui (Firebase Storage + album/date)',
+        pro: 'Albums photo avec dates et légendes',
         basicIncluded: false,
       },
       { label: 'Export (CSV/JSON)', basic: 'Non', pro: 'Oui', basicIncluded: false },
@@ -865,7 +865,7 @@ export const fr: TranslationDictionary = {
     titleSignedIn: 'Votre compte (mode local)',
     titleSignedOut: 'Créer ou ouvrir un compte local',
     subtitle:
-      'Exécution actuelle avec fallback localStorage. Modèle prêt 1:1 pour Firebase Auth, Firestore et Storage.',
+      'Connectez-vous à votre compte membre. Les aperçus locaux n’activent pas les fonctions partagées.',
     activePlanLabel: 'Offre active :',
     proPreview: 'Pro (aperçu)',
     basicName: 'Basic',
