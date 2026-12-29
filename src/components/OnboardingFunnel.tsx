@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Play,
-  RotateCcw,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Play, RotateCcw } from 'lucide-react';
 import { FUNNEL_COPY } from '../data/funnelI18n';
 import { useI18n } from '../i18n';
 import {
@@ -60,7 +54,12 @@ export function OnboardingFunnel({
     setWeightDraft(String(profile.weightKg));
   }, [profile.weightKg]);
 
-  function clampNumber(raw: string, min: number, max: number, fallback: number) {
+  function clampNumber(
+    raw: string,
+    min: number,
+    max: number,
+    fallback: number
+  ) {
     const parsed = Number(raw.replace(',', '.'));
     if (!Number.isFinite(parsed) || raw.trim() === '') return fallback;
     return Math.max(min, Math.min(max, parsed));
@@ -89,7 +88,9 @@ export function OnboardingFunnel({
   }
 
   function commitHeight() {
-    const clamped = Math.round(clampNumber(heightDraft, 120, 230, profile.heightCm));
+    const clamped = Math.round(
+      clampNumber(heightDraft, 120, 230, profile.heightCm)
+    );
     update('heightCm', clamped);
     setHeightDraft(String(clamped));
   }
@@ -103,7 +104,8 @@ export function OnboardingFunnel({
   }
 
   function commitWeight() {
-    const clamped = Math.round(clampNumber(weightDraft, 35, 250, profile.weightKg) * 2) / 2;
+    const clamped =
+      Math.round(clampNumber(weightDraft, 35, 250, profile.weightKg) * 2) / 2;
     update('weightKg', clamped);
     setWeightDraft(String(clamped));
   }
@@ -117,9 +119,12 @@ export function OnboardingFunnel({
     const timers: number[] = [];
     f.readyChecks.forEach((_, idx) => {
       timers.push(
-        window.setTimeout(() => {
-          setCheckedCount(idx + 1);
-        }, 260 * (idx + 1))
+        window.setTimeout(
+          () => {
+            setCheckedCount(idx + 1);
+          },
+          260 * (idx + 1)
+        )
       );
     });
     timers.push(
@@ -143,8 +148,8 @@ export function OnboardingFunnel({
     profile.age < 30
       ? f.ageBrackets.young
       : profile.age < 45
-      ? f.ageBrackets.prime
-      : f.ageBrackets.masters;
+        ? f.ageBrackets.prime
+        : f.ageBrackets.masters;
 
   function update<K extends keyof UserProfile>(key: K, val: UserProfile[K]) {
     onSaveProfile({ ...profile, [key]: val });
@@ -160,19 +165,28 @@ export function OnboardingFunnel({
     );
   }
 
+  function commitActiveStep() {
+    if (step === 0) commitAge();
+    if (step === 1) {
+      const heightCm = Math.round(
+        clampNumber(heightDraft, 120, 230, profile.heightCm)
+      );
+      const weightKg =
+        Math.round(clampNumber(weightDraft, 35, 250, profile.weightKg) * 2) / 2;
+      onSaveProfile({ ...profile, heightCm, weightKg });
+      setHeightDraft(String(heightCm));
+      setWeightDraft(String(weightKg));
+    }
+  }
   function handleNext() {
-    commitAge();
-    commitHeight();
-    commitWeight();
+    commitActiveStep();
     if (step < TOTAL_STEPS - 1) {
       setStep((s) => s + 1);
     }
   }
 
   function handleBack() {
-    commitAge();
-    commitHeight();
-    commitWeight();
+    commitActiveStep();
     if (step > 0) {
       setStep((s) => (s === 7 ? 5 : s - 1));
     }
@@ -296,7 +310,9 @@ export function OnboardingFunnel({
                   <button
                     type="button"
                     aria-label="-1 cm"
-                    onClick={() => update('heightCm', Math.max(120, profile.heightCm - 1))}
+                    onClick={() =>
+                      update('heightCm', Math.max(120, profile.heightCm - 1))
+                    }
                     className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-lg font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                   >
                     −
@@ -313,7 +329,9 @@ export function OnboardingFunnel({
                   <button
                     type="button"
                     aria-label="+1 cm"
-                    onClick={() => update('heightCm', Math.min(230, profile.heightCm + 1))}
+                    onClick={() =>
+                      update('heightCm', Math.min(230, profile.heightCm + 1))
+                    }
                     className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-lg font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                   >
                     +
@@ -344,7 +362,13 @@ export function OnboardingFunnel({
                     type="button"
                     aria-label="-0.5 kg"
                     onClick={() =>
-                      update('weightKg', Math.max(35, Math.round((profile.weightKg - 0.5) * 2) / 2))
+                      update(
+                        'weightKg',
+                        Math.max(
+                          35,
+                          Math.round((profile.weightKg - 0.5) * 2) / 2
+                        )
+                      )
                     }
                     className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-lg font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                   >
@@ -363,7 +387,13 @@ export function OnboardingFunnel({
                     type="button"
                     aria-label="+0.5 kg"
                     onClick={() =>
-                      update('weightKg', Math.min(250, Math.round((profile.weightKg + 0.5) * 2) / 2))
+                      update(
+                        'weightKg',
+                        Math.min(
+                          250,
+                          Math.round((profile.weightKg + 0.5) * 2) / 2
+                        )
+                      )
                     }
                     className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-lg font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
                   >
@@ -600,20 +630,18 @@ export function OnboardingFunnel({
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {(
-                [
-                  {
-                    id: 'circle' as WorkoutMode,
-                    title: f.circleTitle,
-                    desc: f.circleDesc,
-                  },
-                  {
-                    id: 'emom' as WorkoutMode,
-                    title: f.emomTitle,
-                    desc: f.emomDesc,
-                  },
-                ]
-              ).map((m) => {
+              {[
+                {
+                  id: 'circle' as WorkoutMode,
+                  title: f.circleTitle,
+                  desc: f.circleDesc,
+                },
+                {
+                  id: 'emom' as WorkoutMode,
+                  title: f.emomTitle,
+                  desc: f.emomDesc,
+                },
+              ].map((m) => {
                 const active = profile.preferredMode === m.id;
                 return (
                   <button
@@ -775,7 +803,15 @@ export function OnboardingFunnel({
                 onClick={onOpenScheduleTab}
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
               >
-                <span>{f.viewFullSchedule}</span>
+                <span>
+                  {locale === 'sv'
+                    ? 'Spara plan och visa veckoschema'
+                    : locale === 'de'
+                      ? 'Plan speichern und Wochenplan öffnen'
+                      : locale === 'fr'
+                        ? 'Enregistrer le programme et ouvrir la semaine'
+                        : 'Save plan & view weekly schedule'}
+                </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
@@ -824,7 +860,15 @@ export function OnboardingFunnel({
               onClick={onOpenScheduleTab}
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[var(--accent-success)] px-5 text-sm font-semibold text-white hover:opacity-90 cursor-pointer"
             >
-              <span>{f.viewFullSchedule}</span>
+              <span>
+                {locale === 'sv'
+                  ? 'Spara plan och visa veckoschema'
+                  : locale === 'de'
+                    ? 'Plan speichern und Wochenplan öffnen'
+                    : locale === 'fr'
+                      ? 'Enregistrer le programme et ouvrir la semaine'
+                      : 'Save plan & view weekly schedule'}
+              </span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
