@@ -93,7 +93,6 @@ jobs:
           cache: npm
           cache-dependency-path: functions/package-lock.json
 
-      # Install dependencies before obtaining Google credentials.
       - name: Install locked function dependencies and pinned Firebase CLI
         run: |
           npm ci --prefix functions
@@ -115,6 +114,44 @@ jobs:
           echo "Branch: $GITHUB_REF"
           echo "Workflow: $GITHUB_WORKFLOW_REF"
           echo "Event: $GITHUB_EVENT_NAME"
+
+      - name: Check OIDC subject
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import base64
+          import urllib.request
+
+          try:
+              url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+              separator = "&" if "?" in url else "?"
+              url += separator + "audience=diagnostic"
+
+              request = urllib.request.Request(
+                  url,
+                  headers={
+                      "Authorization": (
+                          "Bearer "
+                          + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+                      )
+                  },
+              )
+
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  token = json.load(response)["value"]
+
+              payload = token.split(".")[1]
+              payload += "=" * (-len(payload) % 4)
+              claims = json.loads(base64.urlsafe_b64decode(payload))
+
+              print("Subject:", claims.get("sub"))
+              print("Environment:", claims.get("environment"))
+
+          except Exception:
+              print("OIDC diagnostic failed; no credentials displayed.")
+              raise SystemExit(1)
+          PY
 
       - name: Authenticate to Google without a stored key
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
