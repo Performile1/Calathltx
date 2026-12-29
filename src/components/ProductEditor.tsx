@@ -65,12 +65,26 @@ export function ProductEditor({
         setError('');
         setNotice('');
         try {
-          const clean = validateProduct(draft);
+          const mode =
+            (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ||
+            'published';
+          const clean = validateProduct({
+            ...draft,
+            status: mode as Product['status'],
+          });
           const product = await onSave(clean);
           if (!mounted.current) return;
           setBaseline(product);
           setDraft(product);
-          setNotice(sv ? 'Produkten sparad.' : 'Product saved.');
+          setNotice(
+            product.status === 'published'
+              ? sv
+                ? 'Produkten sparad och publicerad i webbshoppen.'
+                : 'Product saved and published in the shop.'
+              : sv
+                ? 'Produkten sparad utan publicering.'
+                : 'Product saved without publication.'
+          );
         } catch (error) {
           if (mounted.current)
             setError(error instanceof Error ? error.message : 'Save failed');
@@ -371,6 +385,7 @@ export function ProductEditor({
       <div className="flex flex-wrap gap-3">
         <button
           type="submit"
+          value="published"
           className="experience-button"
           disabled={busy || uploading}
         >
@@ -379,8 +394,22 @@ export function ProductEditor({
               ? 'Sparar…'
               : 'Saving…'
             : sv
-              ? 'Spara produkt'
-              : 'Save product'}
+              ? 'Spara och publicera'
+              : 'Save & publish'}
+        </button>
+        <button
+          type="submit"
+          value={draft.status === 'archived' ? 'archived' : 'draft'}
+          className="experience-button secondary"
+          disabled={busy || uploading}
+        >
+          {draft.status === 'archived'
+            ? sv
+              ? 'Spara arkiverad'
+              : 'Save archived'
+            : sv
+              ? 'Spara utkast'
+              : 'Save draft'}
         </button>
         <button
           type="button"

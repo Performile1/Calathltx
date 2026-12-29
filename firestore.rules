@@ -227,6 +227,12 @@ service cloud.firestore {
     }
 
     // Valuable balances, grants, challenges and redemptions: callable server only.
+    match /settings/signupSurvey { allow get: if true; allow list, write: if false; }
+    match /signupSurveyResponses/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
     match /settings/community { allow get: if true; allow write, list: if false; }
     match /communityAccounts/{uid} {
       allow read: if isOwner(uid) || isAdmin();

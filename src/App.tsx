@@ -1,3 +1,4 @@
+import { SignupSurveyCampaign } from './components/SignupSurvey';
 import { MemberDashboard } from './components/MemberDashboard';
 import ShopPage from './components/ShopPage';
 import { useCmsOwner } from './hooks/useCmsOwner';
@@ -1249,6 +1250,7 @@ export default function App() {
           <main>
             {isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={() => setAuthModalOpen(true)}>
             {user && <>
+            <SignupSurveyCampaign />
             <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
             <TodayWorkout
               day={schedule[(new Date().getDay() + 6) % 7]}
@@ -1354,6 +1356,7 @@ export default function App() {
               onOpenAppMode={() => window.location.assign('/?mode=app')}
             />
 
+            <SignupSurveyCampaign homepage />
             <SponsorBanners placement="after-hero" />
             <PublicShowcase />
             <SuccessStories />
