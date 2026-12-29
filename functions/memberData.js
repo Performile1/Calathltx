@@ -42,10 +42,22 @@ const array = (v, max) => {
     throw new Error('Invalid member collection size');
   return v;
 };
+function completionTime(value) {
+  if (
+    typeof value !== 'string' ||
+    value.length > 40 ||
+    !Number.isFinite(Date.parse(value))
+  )
+    throw new Error('Invalid onboarding completion timestamp');
+  return value;
+}
 export function validateMemberData(input, uid, today) {
   const p = input?.profile;
   if (!p) throw new Error('Invalid member profile');
   const profile = {
+    ...(p.onboardingCompletedAt === undefined
+      ? {}
+      : { onboardingCompletedAt: completionTime(p.onboardingCompletedAt) }),
     weightKg: number(p.weightKg, 20, 500),
     heightCm: number(p.heightCm, 80, 260),
     age: integer(p.age, 13, 120),

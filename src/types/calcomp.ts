@@ -162,6 +162,7 @@ export interface UserBaseline {
 }
 
 export interface UserProfile {
+  onboardingCompletedAt?: string;
   weightKg: number;
   heightCm: number;
   age: number;

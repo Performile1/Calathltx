@@ -326,3 +326,21 @@ test('member inbox uses only authenticated target queries and saved activity, ne
     ['challenges', 'members', 'array-contains', 'alice'],
   ]);
 });
+
+test('saved setup completion round-trips, old profiles remain incomplete and invalid marker is rejected', () => {
+  const s = state();
+  assert.equal(
+    validateMemberData(s, 'alice', '2026-12-29').profile.onboardingCompletedAt,
+    undefined
+  );
+  s.profile.onboardingCompletedAt = '2026-12-29T12:00:00Z';
+  assert.equal(
+    validateMemberData(s, 'alice', '2026-12-29').profile.onboardingCompletedAt,
+    s.profile.onboardingCompletedAt
+  );
+  s.profile.onboardingCompletedAt = 'not-a-date';
+  assert.throws(
+    () => validateMemberData(s, 'alice', '2026-12-29'),
+    /onboarding/
+  );
+});

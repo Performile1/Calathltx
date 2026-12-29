@@ -1,3 +1,7 @@
+import {
+  privateAccountError,
+  type PrivateAccountStage,
+} from '../utils/privateAccountError';
 import { withDeadline } from '../utils/asyncRecovery';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -32,6 +36,7 @@ export function PrivateMemberSession({ children }: { children: ReactNode }) {
     [error, setError] = useState(''),
     [status, setStatus] = useState('');
   const retry = useRef<() => void>(() => {});
+  const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
     let generation = 0,
       stopSaving = () => {};
@@ -51,17 +56,20 @@ export function PrivateMemberSession({ children }: { children: ReactNode }) {
         );
         return;
       }
+      let stage: PrivateAccountStage = 'account';
       try {
         const account = await withDeadline(
           syncUserAccountDoc(fb, loadTheme(), loadLocale()),
           15000,
           'Account setup timed out'
         );
+        stage = 'backend';
         const saved = await withDeadline(
           readMember(),
           15000,
           'Private data loading timed out'
         );
+        stage = 'photos';
         const state = await withDeadline(
           hydratePhotos(saved.state),
           30000,
@@ -160,7 +168,11 @@ export function PrivateMemberSession({ children }: { children: ReactNode }) {
             e.returnValue = '';
           }
         };
-        setPrivateUnsavedCheck(()=>inFlight||JSON.stringify(sessionState(privateValues()))!==accepted);
+        setPrivateUnsavedCheck(
+          () =>
+            inFlight ||
+            JSON.stringify(sessionState(privateValues())) !== accepted
+        );
         window.addEventListener('beforeunload', beforeUnload);
         retry.current = () => void flush();
         stopSaving = () => {
@@ -170,12 +182,10 @@ export function PrivateMemberSession({ children }: { children: ReactNode }) {
         };
         setSession({ uid: fb.uid, generation: turn });
         setLoading(false);
-      } catch {
+      } catch (error) {
         if (turn === generation) {
           setLoading(false);
-          setError(
-            'Privat kontodata kunde inte läsas. Kontrollera community-funktionen och behörigheterna. Ingen lokal demodata laddades. / Private account data could not load; no local demo data was loaded.'
-          );
+          setError(privateAccountError(error, stage).message);
         }
       }
     });
@@ -185,7 +195,7 @@ export function PrivateMemberSession({ children }: { children: ReactNode }) {
       stopSaving();
       closePrivateSession();
     };
-  }, []);
+  }, [loadAttempt]);
   if (loading)
     return (
       <main className="p-8" role="status">
@@ -198,10 +208,18 @@ export function PrivateMemberSession({ children }: { children: ReactNode }) {
         <p role="alert">{error}</p>
         <button
           className="experience-button"
-          onClick={() => window.location.reload()}
+          onClick={() => setLoadAttempt((value) => value + 1)}
         >
           Försök igen / Retry
         </button>
+        <a
+          className="underline block"
+          href="https://github.com/Performile1/Calathltx/blob/main/docs/private-members.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Ägarens aktiveringsguide / Owner activation guide
+        </a>
         <button
           className="experience-button secondary"
           onClick={() => void signOutFirebase()}
