@@ -344,3 +344,106 @@ test('saved setup completion round-trips, old profiles remain incomplete and inv
     /onboarding/
   );
 });
+
+test('callable null optional notes no longer reject a workout and associated weight snapshot', () => {
+  const data = state();
+  data.profile.weightKg = 92;
+  data.profile.injuryNotes = null;
+  data.profile.updatedAt = null;
+  data.workouts = [
+    {
+      ...workout('with-empty-note', '2026-12-29'),
+      notes: null,
+      bodyWeightKg: 92,
+    },
+  ];
+  data.photos = [
+    {
+      id: 'private-photo',
+      date: '2026-12-29',
+      storagePath: 'private-progress/alice/photo.jpg',
+      downloadUrl: '',
+      caption: null,
+      category: 'front',
+      weightKg: 92,
+    },
+  ];
+  const saved = validateMemberData(data, 'alice', '2026-12-29');
+  assert.equal(saved.profile.weightKg, 92);
+  assert.equal(saved.workouts[0].bodyWeightKg, 92);
+  assert.equal(saved.workouts[0].id, 'with-empty-note');
+  assert.equal(saved.workouts[0].notes, '');
+  assert.equal(saved.profile.injuryNotes, '');
+  assert.equal(saved.profile.updatedAt, '');
+  assert.equal(saved.photos[0].caption, '');
+  for (const bad of [123, {}, [], true, 'a'.repeat(1001)])
+    assert.throws(
+      () =>
+        validateMemberData(
+          { ...data, workouts: [{ ...data.workouts[0], notes: bad }] },
+          'alice',
+          '2026-12-29'
+        ),
+      /optional member text/
+    );
+});
+
+test('null-note member save succeeds atomically and does not drop the workout or change its weight', async () => {
+  const data = state();
+  data.profile.weightKg = 92;
+  data.workouts = [
+    { ...workout('new-log', '2026-12-29'), notes: null, bodyWeightKg: 92 },
+  ];
+  let persisted;
+  const ref = { get: async () => ({ data: () => undefined }) };
+  const db = {
+    doc: () => ref,
+    runTransaction: async (fn) =>
+      fn({
+        get: (r) => r.get(),
+        set: (r, d) => {
+          persisted = d;
+        },
+      }),
+  };
+  const result = await memberAction({
+    ...context(),
+    action: 'saveMemberData',
+    payload: { state: data, revision: 0 },
+    db,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.revision, 1);
+  assert.equal(persisted.state.workouts.length, 1);
+  assert.equal(persisted.state.profile.weightKg, 92);
+  assert.equal(persisted.state.workouts[0].notes, '');
+});
+
+test('optional numeric fields transmitted as null are absent, while required weight remains mandatory', () => {
+  const data = state();
+  data.workouts = [
+    { ...workout('calendar', '2026-12-29'), bodyWeightKg: null },
+  ];
+  data.measurements = [
+    {
+      id: 'measurement',
+      date: '2026-12-29',
+      weightKg: 92,
+      waistCm: null,
+      chestCm: null,
+      armCm: null,
+    },
+  ];
+  const saved = validateMemberData(data, 'alice', '2026-12-29');
+  assert.equal(saved.workouts[0].bodyWeightKg, undefined);
+  assert.deepEqual(saved.measurements[0], {
+    id: 'measurement',
+    date: '2026-12-29',
+    weightKg: 92,
+  });
+  data.measurements[0].weightKg = null;
+  assert.throws(
+    () => validateMemberData(data, 'alice', '2026-12-29'),
+    /member number/
+  );
+});
