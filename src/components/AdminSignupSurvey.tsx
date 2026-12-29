@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   DEFAULT_SURVEY,
+  addServiceDetailQuestions,
   type SignupSurvey,
   type SurveyQuestion,
 } from '../utils/signupSurvey';
@@ -8,6 +9,7 @@ import { watchSignupSurvey } from '../services/signupSurvey';
 import { communityAction } from '../services/community';
 import { validateSurvey } from '../../functions/signupSurvey.js';
 import { useI18n } from '../i18n';
+import { SurveyResponseHistory } from './SurveyResponseHistory';
 export function AdminSignupSurvey({
   onDirtyChange,
 }: {
@@ -26,7 +28,7 @@ export function AdminSignupSurvey({
     onDirtyChange(dirty || busy);
     return () => onDirtyChange(false);
   }, [dirty, busy, onDirtyChange]);
-  const [responses, setResponses] = useState<Record<string, unknown>[]>([]);
+
   useEffect(
     () =>
       watchSignupSurvey(
@@ -236,6 +238,32 @@ export function AdminSignupSurvey({
               ))}
             </div>
           ))}
+          <button
+            type="button"
+            className="experience-button secondary"
+            onClick={() => {
+              try {
+                const next = addServiceDetailQuestions(draft);
+                if (next === draft) {
+                  setNotice(
+                    sv
+                      ? 'Prisvärde och innehåll finns redan.'
+                      : 'Price value and included features already exist.'
+                  );
+                } else update({ questions: next.questions });
+              } catch (error) {
+                setNotice(
+                  error instanceof Error
+                    ? error.message
+                    : 'Unable to add questions'
+                );
+              }
+            }}
+          >
+            {sv
+              ? 'Lägg till saknade frågor om prisvärde och innehåll'
+              : 'Add missing price-value and included-feature questions'}
+          </button>
           <h3 className="font-bold">
             {sv ? 'Frågor (1–8)' : 'Questions (1–8)'}
           </h3>
@@ -496,44 +524,7 @@ export function AdminSignupSurvey({
           ? 'Konfiguration och belöningar kräver uppdaterade Firestore-regler och community-funktion. Ingen betalprenumeration, kupong eller leverantörsdebitering ändras automatiskt.'
           : 'Configuration and grants require updated Firestore rules and community function. No paid subscription, coupon or provider billing changes automatically.'}
       </p>
-      <button
-        type="button"
-        className="experience-button secondary"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            const result = await communityAction<{
-              responses: Record<string, unknown>[];
-            }>('listSignupSurveyResponses');
-            setResponses(result.responses);
-          } catch {
-            setNotice(
-              'Unable to load responses. Check owner access and function deployment.'
-            );
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Load latest 100 responses
-      </button>
-      <p className="text-xs">
-        {sv
-          ? 'Svar kan innehålla personuppgifter. Endast ägaren får läsa; håll dem inte längre än nödvändigt. Ingen export skickas till tredje part.'
-          : 'Responses may contain personal information. Owner-only access; retain only as long as needed. No export is sent to third parties.'}
-      </p>
-      {responses.map((r, i) => (
-        <details className="experience-card" key={i}>
-          <summary>
-            {String(r.uid)} ·{' '}
-            {new Date(Number(r.submittedAt)).toLocaleDateString()}
-          </summary>
-          <pre className="text-xs whitespace-pre-wrap break-all">
-            {JSON.stringify(r, null, 2)}
-          </pre>
-        </details>
-      ))}
+      <SurveyResponseHistory />
     </section>
   );
 }

@@ -100,6 +100,7 @@ export function SurveyForm({
                       <input
                         type={q.type === 'single' ? 'radio' : 'checkbox'}
                         name={q.id}
+                        value={o.id}
                         checked={
                           Array.isArray(answers[q.id]) &&
                           (answers[q.id] as string[]).includes(o.id)

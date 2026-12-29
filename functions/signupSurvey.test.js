@@ -8,6 +8,7 @@ import {
   activeSurvey,
   surveyGrantMonths,
   canSurveyCheckIn,
+  listSurveyResponses,
 } from './signupSurvey.js';
 const config = () => validateSurvey(structuredClone(DEFAULT_SURVEY));
 const yes = {
@@ -15,6 +16,8 @@ const yes = {
   cancel: ['price'],
   reason: 'The monthly price was too high for my budget.',
   price: ['10to25'],
+  price_value: ['expensive'],
+  included: ['progression', 'exercises', 'technique'],
   barrier: ['time'],
   days: ['3to4'],
 };
@@ -23,7 +26,7 @@ test('survey defaults disabled and configuration bounds/unique IDs/earlier-optio
   const c = config();
   assert.equal(c.enabled, false);
   assert.equal(c.gateReward, false);
-  assert.equal(c.questions.length, 6);
+  assert.equal(c.questions.length, 8);
   assert.equal(activeSurvey({ ...c, enabled: true }, '2027-01-01'), true);
   assert.equal(activeSurvey({ ...c, enabled: true }, '2027-04-01'), false);
   for (const patch of [
@@ -114,4 +117,114 @@ test('staged reward requires a previously server-granted receipt and seven elaps
     canSurveyCheckIn({ ...receipt, remainingMonths: 0 }, day7),
     false
   );
+});
+
+test('service price-value and features are required for prior users, all chosen options retained and skipped after No', () => {
+  const c = config();
+  assert.deepEqual(validateSurveyAnswers(c, yes).included, [
+    'progression',
+    'exercises',
+    'technique',
+  ]);
+  for (const patch of [
+    { price_value: [] },
+    { included: [] },
+    { price_value: ['unknown'] },
+    { included: ['invented'] },
+  ])
+    assert.throws(() => validateSurveyAnswers(c, { ...yes, ...patch }));
+  const skipped = validateSurveyAnswers(c, {
+    ...no,
+    price_value: ['expensive'],
+    included: ['exercises'],
+  });
+  assert.equal(skipped.price_value, undefined);
+  assert.equal(skipped.included, undefined);
+  const free = validateSurveyAnswers(c, {
+    ...yes,
+    price: ['free'],
+    price_value: ['free'],
+    included: ['unsure'],
+  });
+  assert.deepEqual(free.price, ['free']);
+});
+
+test('response history pages beyond 100 with stable timestamp and UID; cursor validated, nothing overwritten or deleted', async () => {
+  const data = Array.from({ length: 205 }, (_, i) => ({
+    id: `member-${String(999 - i).padStart(3, '0')}`,
+    data: () => ({
+      submittedAt: 1000 - Math.floor(i / 3),
+      rewardGranted: false,
+      answers: { included: ['exercises', 'progression'] },
+    }),
+  }));
+  function database() {
+    let after = null,
+      limit = 0;
+    const fields = [];
+    const query = {
+      orderBy(field, dir) {
+        fields.push([field, dir]);
+        return this;
+      },
+      startAfter(time, uid) {
+        after = { time, uid };
+        return this;
+      },
+      limit(n) {
+        limit = n;
+        return this;
+      },
+      async get() {
+        return {
+          docs: data
+            .filter(
+              (d) =>
+                !after ||
+                d.data().submittedAt < after.time ||
+                (d.data().submittedAt === after.time && d.id < after.uid)
+            )
+            .slice(0, limit),
+        };
+      },
+    };
+    return {
+      collection(name) {
+        assert.equal(name, 'signupSurveyResponses');
+        return query;
+      },
+      fields,
+    };
+  }
+  let cursor = null;
+  const ids = [];
+  for (let i = 0; i < 3; i++) {
+    const db = database(),
+      page = await listSurveyResponses(db, '__name__', cursor);
+    assert.deepEqual(db.fields, [
+      ['submittedAt', 'desc'],
+      ['__name__', 'desc'],
+    ]);
+    assert.equal(page.responses.length, i < 2 ? 100 : 5);
+    assert.equal(page.responses[0].rewardGranted, false);
+    assert.deepEqual(page.responses[0].answers.included, [
+      'exercises',
+      'progression',
+    ]);
+    ids.push(...page.responses.map((r) => r.uid));
+    cursor = page.nextCursor;
+  }
+  assert.equal(cursor, null);
+  assert.equal(ids.length, 205);
+  assert.equal(new Set(ids).size, 205);
+  for (const cursor of [
+    { uid: '../bad', submittedAt: 1 },
+    { uid: 'member', submittedAt: -1 },
+    { uid: 'member', submittedAt: NaN },
+    [],
+    { uid: 'member', submittedAt: '1' },
+  ])
+    await assert.rejects(() =>
+      listSurveyResponses(database(), '__name__', cursor)
+    );
 });
