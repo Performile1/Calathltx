@@ -4,13 +4,11 @@ import { useCommunity } from '../context/CommunityContext';
 import { useState } from 'react';
 import {
   Check,
-  Code2,
   Copy,
   ExternalLink,
   Gift,
   Minus,
   Send,
-  ShieldAlert,
   Sparkles,
   UserPlus,
 } from 'lucide-react';
@@ -41,7 +39,7 @@ interface MembershipSectionProps {
   onCreateGiftSubscription: (recipientEmail: string) => void;
   onSelectPlanPreview: (plan: UserPlan) => void;
   onOpenAuth: () => void;
-  onOpenDocs: () => void;
+  onOpenDocs?: () => void;
 }
 
 const PRICING_COPY: Record<
@@ -203,7 +201,6 @@ export function MembershipSection({
   onCreateGiftSubscription,
   onSelectPlanPreview,
   onOpenAuth,
-  onOpenDocs,
 }: MembershipSectionProps) {
   const { locale, t } = useI18n();
   const pc = PRICING_COPY[locale];
@@ -848,29 +845,6 @@ export function MembershipSection({
               ))}
             </tbody>
           </table>
-        </div>
-
-        <div className="mt-6 flex flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 p-5 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3">
-            <ShieldAlert
-              className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-warning)]"
-              aria-hidden="true"
-            />
-            <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              <strong className="font-semibold text-[var(--text-primary)]">
-                {t.membership.webhookTitle}
-              </strong>{' '}
-              {t.membership.webhookBody}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenDocs}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] whitespace-nowrap cursor-pointer"
-          >
-            <Code2 className="h-4 w-4" aria-hidden="true" />
-            <span>{t.membership.viewRulesBtn}</span>
-          </button>
         </div>
       </div>
     </section>

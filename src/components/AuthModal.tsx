@@ -51,12 +51,12 @@ export function AuthModal({
 
   const googleBtnLabel =
     locale === 'sv'
-      ? 'Fortsätt med Google (Firebase)'
+      ? 'Fortsätt med Google'
       : locale === 'fr'
-        ? 'Continuer avec Google (Firebase)'
+        ? 'Continuer avec Google'
         : locale === 'de'
-          ? 'Mit Google fortfahren (Firebase)'
-          : 'Continue with Google (Firebase)';
+          ? 'Mit Google fortfahren'
+          : 'Continue with Google';
 
   const orDividerLabel =
     locale === 'sv'

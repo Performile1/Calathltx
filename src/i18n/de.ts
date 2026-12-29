@@ -22,12 +22,12 @@ export const de: TranslationDictionary = {
     languageLabel: 'Sprache wählen',
   },
   banner: {
-    successTitle: 'Zahlung über Creem abgeschlossen (checkout=success).',
+    successTitle: 'Vom Checkout zurück',
     successBody:
-      'Im Produktivbetrieb muss die Zahlungsbestätigung über einen serverseitigen Creem-Webhook (Cloud Function) laufen, bevor Pro freigeschaltet wird.',
-    cancelTitle: 'Bezahlvorgang abgebrochen (checkout=cancel). Es wurde nichts abgebucht.',
+      'Wir prüfen deine Mitgliedschaft. Dein Tarif ändert sich erst nach bestätigter Zahlung.',
+    cancelTitle: 'Checkout abgebrochen',
     cancelBody:
-      'Du kannst Basic kostenlos weiternutzen oder jederzeit zu den Tarifen zurückkehren.',
+      'Du kannst dein Konto prüfen oder jederzeit zu den Tarifen zurückkehren.',
     webhookGuide: 'Webhook-Anleitung ansehen',
     dismiss: 'Meldung schließen',
   },
@@ -45,7 +45,7 @@ export const de: TranslationDictionary = {
     ctaPrimary: 'Deinen 15-Minuten-Plan erstellen',
     ctaSecondary: 'Basic & Pro vergleichen',
     localNotice:
-      'Läuft direkt im Browser mit localStorage-Fallback (bereit für Firebase & Creem im Produktivbetrieb).',
+      'Trainiere zu Hause in deinem Tempo.',
     heroImgAlt:
       'Heimtraining mit Unterarmstütz auf einer Matte in einem hellen skandinavischen Raum',
     structureHeading: 'Grundaufbau jeder Einheit — exakt 15 Minuten',
@@ -851,7 +851,7 @@ export const de: TranslationDictionary = {
       {
         label: 'Foto-Upload (Vorher/Nachher)',
         basic: 'Gesperrt',
-        pro: 'Ja (Firebase Storage + Album/Datum)',
+        pro: 'Fotoalben mit Datum und Bildtexten',
         basicIncluded: false,
       },
       { label: 'Export (CSV/JSON)', basic: 'Nein', pro: 'Ja', basicIncluded: false },
@@ -865,7 +865,7 @@ export const de: TranslationDictionary = {
     titleSignedIn: 'Dein Konto (lokaler Modus)',
     titleSignedOut: 'Lokales Konto erstellen oder öffnen',
     subtitle:
-      'Läuft aktuell mit localStorage-Fallback. Die Struktur entspricht 1:1 Firebase Auth, Firestore und Storage.',
+      'Melde dich für dein Mitgliedskonto an. Lokale Vorschauen aktivieren keine geteilten Funktionen.',
     activePlanLabel: 'Aktiver Tarif:',
     proPreview: 'Pro (Vorschau)',
     basicName: 'Basic',

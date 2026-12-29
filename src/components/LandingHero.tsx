@@ -105,10 +105,6 @@ export function LandingHero({
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-
-            <p className="mt-5 text-xs text-[var(--text-muted)]">
-              {t.hero.localNotice}
-            </p>
           </div>
 
           <div className="lg:col-span-6">

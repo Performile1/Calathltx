@@ -212,7 +212,7 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emailExists: 'An account with this email already exists.',
       ownerQuickBtn: 'Open Admin CMS (owner preview)',
       ownerNote:
-        'Local preview mode: passwords are hashed in your browser. Production uses Firebase Auth, Custom Claims, and verified Creem webhooks.',
+        'Sign in with Google for your shared member account. Local preview accounts do not activate shared features or paid memberships.',
       memberStatusLabel: 'Account status',
       statusActive: 'Active',
       statusPastDue: 'Past due',
@@ -401,7 +401,7 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emailExists: 'Ett konto med den här e-postadressen finns redan.',
       ownerQuickBtn: 'Öppna Admin CMS (ägare/demo)',
       ownerNote:
-        'Lokalt läge: lösenord hashas i webbläsaren. I produktion används Firebase Auth, Custom Claims och verifierade Creem-webhooks.',
+        'Logga in med Google för ditt delade medlemskonto. Lokala förhandsvisningar aktiverar inte delade funktioner eller betalmedlemskap.',
       memberStatusLabel: 'Kontostatus',
       statusActive: 'Aktiv',
       statusPastDue: 'Förfallen betalning',
@@ -589,7 +589,7 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emailExists: 'Un compte avec cet email existe déjà.',
       ownerQuickBtn: 'Ouvrir Admin CMS (aperçu)',
       ownerNote:
-        'Mode local : les mots de passe sont hachés dans votre navigateur. En production : Firebase Auth et webhooks Creem.',
+        'Connectez-vous avec Google pour votre compte membre partagé. Les comptes de prévisualisation locaux n’activent ni fonctions partagées ni abonnement payant.',
       memberStatusLabel: 'Statut du compte',
       statusActive: 'Actif',
       statusPastDue: 'En retard',
@@ -774,7 +774,7 @@ export const ADMIN_COPY: Record<Locale, AdminCopy> = {
       emailExists: 'Diese E-Mail ist bereits registriert.',
       ownerQuickBtn: 'Admin CMS öffnen (Vorschau)',
       ownerNote:
-        'Lokaler Modus: Passwörter werden im Browser gehasht. Produktion nutzt Firebase Auth & Creem-Webhooks.',
+        'Melde dich mit Google für dein geteiltes Mitgliedskonto an. Lokale Vorschaukonten aktivieren weder geteilte Funktionen noch bezahlte Mitgliedschaften.',
       memberStatusLabel: 'Kontostatus',
       statusActive: 'Aktiv',
       statusPastDue: 'Überfällig',

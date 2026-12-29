@@ -1244,7 +1244,6 @@ export default function App() {
           <CheckoutBanner
             status={checkoutStatus}
             onDismiss={handleDismissCheckoutBanner}
-            onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
           />
 
           <main>
@@ -1340,7 +1339,6 @@ export default function App() {
               onCreateGiftSubscription={handleCreateGiftSubscription}
               onSelectPlanPreview={handleSelectPlan}
               onOpenAuth={() => setAuthModalOpen(true)}
-              onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
             />
             </MemberDashboard> : <>
 
@@ -1381,7 +1379,6 @@ export default function App() {
               onCreateGiftSubscription={handleCreateGiftSubscription}
               onSelectPlanPreview={(plan) => window.location.assign(`/?demo=${plan}`)}
               onOpenAuth={() => window.location.assign('/?page=dashboard')}
-              onOpenDocs={() => {if (canOpenAdmin) setDocsModalOpen(true);}}
             />
             </>}
           </main>
@@ -1421,13 +1418,6 @@ export default function App() {
                   className="font-semibold text-[var(--accent-primary)] hover:underline underline-offset-4 cursor-pointer"
                 >
                   {adminCopy.adminAccessBtn}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDocsModalOpen(true)}
-                  className="hover:text-[var(--text-primary)] cursor-pointer"
-                >
-                  {t.footer.docsBtn}
                 </button>
                 </>}
               </div>
