@@ -1,3 +1,4 @@
+import {FriendMessages} from './FriendMessages';
 import { useMemo, useState } from 'react';
 import { Flame, Send, Trash2, Trophy, UserPlus, Users } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -5,6 +6,7 @@ import { FriendCompetitor } from '../services/socialRewardsStore';
 import { AppUser, Locale } from '../types/calcomp';
 
 interface FriendsCompetitionSectionProps {
+  demo?:boolean;
   user: AppUser | null;
   userWeeklyWorkouts: number;
   userStreakDays: number;
@@ -135,6 +137,7 @@ const COMP_COPY: Record<
 };
 
 export function FriendsCompetitionSection({
+  demo=false,
   user,
   userWeeklyWorkouts,
   userStreakDays,
@@ -194,6 +197,7 @@ export function FriendsCompetitionSection({
   }
 
   return (
+    <>{!demo&&user?.authSource==='firebase'&&<div id="friend-messages" className="scroll-mt-48"><FriendMessages/></div>}
     <section
       id="vanner"
       className="scroll-mt-48 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/45 py-14 sm:py-16"
@@ -403,6 +407,6 @@ export function FriendsCompetitionSection({
           </div>
         </div>
       </div>
-    </section>
+    </section></>
   );
 }

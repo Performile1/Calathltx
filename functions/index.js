@@ -1,3 +1,4 @@
+import {friendAction} from './friendMessages.js';
 import { onDocumentWrittenWithAuthContext } from 'firebase-functions/v2/firestore';
 import { cmsAuditEvent } from './cmsAudit.js';
 import { memberAction } from './memberActions.js';
@@ -104,6 +105,8 @@ export const community = onCall(
           action: `callable-attempt:${String(action).slice(0, 80)}`,
           at: now,
         });
+      const friendResult=await friendAction({action,payload,uid,admin,db,userAuth:getAdminAuth(),now,fail});
+      if(friendResult!==undefined)return friendResult;
       const memberResult = await memberAction({
         action,
         payload,

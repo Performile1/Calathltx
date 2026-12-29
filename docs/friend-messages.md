@@ -1,0 +1,38 @@
+# Friend messages and quiet campaign notices
+
+## Owner activation
+
+This PR changes the website/app frontend and adds operations inside the existing **community** callable. After review/merge publish updated community to `calathltx` in `us-central1` (existing approved GitHub deployment may do so), and review/publish the latest Firestore rules separately. No new Auth provider, secrets, Storage setup or Cloud Function export. The explicit new rules deny direct browser access to friendships, message history and quota documents; the default deny already covers them. Reports are owner-readable; only the server writes. The GitHub function workflow does not deploy rules automatically.
+
+No live friendship, message, campaign, training log, weight, account privilege or backend deployment is changed by preparing the PR. Verify new functionality using **two owner-controlled, verified Firebase member accounts**; local demo accounts are not contacts. Don't infer live messaging success from unit/SSR tests.
+
+## Empty campaign notice area
+
+The campaign box is absent when the server returns no matching messages, all have been dismissed, or it is initially loading without items. This removes the technical intro and “No messages right now” empty panel. Published/date/audience/trigger checks remain on server. Real read errors still appear separately rather than silently pretending an empty result. With an existing matching message, ordinary loading feedback can remain. Dismissals last for the session as before. No background email/push is introduced.
+
+## Connect friends, then message
+
+**Dashboard → Messages** (quick menu) or **Friends** app tab includes **Friends & messages** above the legacy local competition demo. It uses real Firebase identity, not the local name/email leaderboard. Share your member UID privately; send a request to the other member's UID. Only that recipient can accept/decline. No email lookup or browsable user directory. Firebase Auth display names become visible to the two parties as part of the request; private profile/weight/health/workout data is never added to the conversation automatically. A UID is not a password and isn't proof of a person's real-world identity—share only with intended contacts.
+
+- Only accepted friendships with neither party blocking can send. Sender UID and timestamps come from authenticated server context.
+- Plain text, maximum 2,000 characters. No HTML rendering, attachments, external delivery or physical-performance data. Link-like text stays plain text.
+- Client-generated message ID is preserved while retrying identical uncertain sends; server creates once transactionally. Editing the text after an uncertain result creates a different message, so refresh history before changing/resending. Sent message content isn't overwritten.
+- Polls friends every 30 seconds and an open conversation every 20 seconds while mounted; manual refresh available. Not a persistent background service and not push. No read receipts/unread badges/search/typing indicators. Polling and owner audit reads have Firestore/function costs.
+- History shows latest 50, with older-page cursor (timestamp + doc ID). Automatic refresh returns latest page; load older again as needed. Friend list capped at 100 relations; UI warns at limit. In-memory drafts may be lost on switching/closing conversation; only server-acknowledged sends are saved. No offline message queue.
+- Block/end friendship closes sending immediately through server recheck, even if UI still shows a composer. Either party may block; unblocking removes only their own block and does not automatically restore acceptance. A new request after cooldown and acceptance is required. Existing participants can read past history after closing/blocking. No delete/edit-sent-message UI in this version; owner handles deletion/retention requests.
+- Per authenticated sender: max 20 new requests per UTC day, one re-request per relationship after 24 hours, max 200 messages per UTC day, min two seconds between messages to the same friend. Limits count only committed writes. These are basic account-level limits, **not** device/IP/household anti-abuse guarantees. A known UID can still receive unwanted requests from different accounts. For public launch, review additional abuse monitoring/moderation, account eligibility and retention of quota records; no automatic TTL is configured.
+- Report a received message to the site owner with a reason (max 1,000 chars). It copies the selected message/reason plus involved UIDs into owner-only `friendMessageReports`. UI does not auto-block on report; choose Block explicitly. Owner must monitor/process reports and establish retention policy—no notification-to-admin delivery service is included. Reports can be viewed in the Firebase console by the authorized owner; no new reports queue CMS tab yet.
+
+## Privacy and owner access
+
+Messages are **not end-to-end encrypted**. Participants read through guarded callable methods; no direct browser queries/writes or conversation enumeration. As agreed for this app, the exact verified Google owner may inspect a selected member's relationships/history with owner-read audit entries. **CMS → Members → inspect private data → Audited owner review** offers relationship list + latest 50 messages. Server supports pagination for owner reads as well; the basic owner panel shows only latest 50. Owners cannot send as another member, accept on their behalf or remove the other person's block. Administrative attempts and explicit owner reads log metadata, not message content in audit records. Reports deliberately include message content for review.
+
+Application restrictions do not prevent Google Cloud project administrators with IAM from accessing backend resources outside the app. Use appropriate Cloud Audit Logs if those reads must be tracked. Existing `community` entry requires verified, non-disabled, non-revoked current Firebase account, before friend dispatch. No local role/custom admin shortcut is added.
+
+Privacy page now describes message processing, participant/admin access, reporting/block/history and no email/push/E2EE promise. The site owner still needs reviewed lawful basis, retention/deletion handling, age/eligibility, reporting response and applicable privacy terms. Do not put sensitive health data in messages. New messaging does not repair/migrate any previously missing training logs or weights; those are separate private-state records and deliberately untouched here.
+
+## Acceptance / verification boundary
+
+Automated checks cover canonical pair IDs, mutual acceptance/recipient-only response, spoofed sender ignored, idempotent message creation, block/unblock restrictions, cross-user denial, audited owner inspection/no impersonation, history beyond 50, reporting and quota/length failures. Mock DB transactions test behavior but don't replace production Firebase concurrency/IAM tests. Quiet campaign component tests cover empty/loading/dismiss-all invisibility, real errors and plain-text escaping. Dashboard target remains once; isolated demos do not mount real messaging.
+
+Firestore emulator direct-access denial tests added but require Java/local emulators and are not claimed executed by regular unit suite. Live real-account A/B messaging, cross-UID attempted reads/sends, CORS not applicable to plain text, deployed rules, owner-read audit and manual moderation must be accepted by owner after activation. Browser verification cannot enter real member messaging without a test account; repository provides no private-account preview bypass. Never seed fake production friendships or use user credentials to fabricate a screenshot.

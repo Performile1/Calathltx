@@ -35,6 +35,7 @@ export function PrivacyPage() {
         artiklar och övningsbilder är offentliga. Ladda aldrig upp privata
         progressbilder som offentliga CMS-bilder.
       </p>
+      <h2 className="font-bold">Vänmeddelanden / Friend messages</h2><p>Privata textmeddelanden kräver en accepterad vänförfrågan. Deltagarna kan läsa historiken, och den verifierade webbplatsägaren kan läsa den genom loggad administration. Ingen totalsträckskryptering, e-post eller push utlovas. Blockering stoppar nya meddelanden men tar inte bort redan skickad historik. Rapportering delar valt meddelande och din orsak med ägaren. Skriv inte känsliga hälsouppgifter; kontakta ägaren om lagringstid och radering.</p>
       <h2 className="font-bold">Kontroll och rättigheter</h2>
       <p>
         Du kan redigera din egen data och ta bort träningsloggar och
