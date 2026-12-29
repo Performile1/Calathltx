@@ -90,3 +90,7 @@ All 30 exercises are available under **Admin CMS → Övningar / Exercises** for
 ## Webshop
 
 Public catalog at `/?page=shop`; manage products in **Admin CMS → Shop / Webbshop** as the verified Google owner. Stock/POD classification, product images, pricing and external product checkout links are supported. New Firestore product rules require owner publication; orders, automated inventory and POD supplier fulfillment are not integrated. See [webshop activation and limits](docs/webshop.md).
+
+## Signup survey campaign
+
+The verified owner can configure **Admin CMS → Signup survey**, including questions, EN/SV copy, homepage CTA/popup, dates and optional one-account survey reward with a 7-day self-reported check-in. Disabled by default. Updated Firestore rules and community function require owner deployment. No device/IP enforcement or payment-provider billing changes are implied. See [survey setup and limits](docs/signup-survey.md). Product editor primary action is now **Save & publish**; explicit Save draft remains available.

@@ -1,3 +1,4 @@
+import { AdminSignupSurvey } from './AdminSignupSurvey';
 import { AdminShop } from './AdminShop';
 import { StarterArticlesImport } from './StarterArticlesImport';
 import { AdminMarketing } from './AdminMarketing';
@@ -95,7 +96,7 @@ interface AdminDashboardProps {
 }
 
 type AdminTab =
-  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community' | 'exercises' | 'marketing' | 'shop';
+  'overview' | 'members' | 'blog' | 'playbook' | 'audit' | 'community' | 'exercises' | 'marketing' | 'shop' | 'survey';
 
 const BLOG_CATEGORIES: BlogCategory[] = [
   'training',
@@ -164,6 +165,7 @@ export function AdminDashboard({
 
   const [exerciseDirty, setExerciseDirty] = useState(false);
   const [shopDirty, setShopDirty] = useState(false);
+  const [surveyDirty,setSurveyDirty]=useState(false);
   const [tab, setTab] = useState<AdminTab>('community');
   const [memberSearch, setMemberSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -321,6 +323,7 @@ export function AdminDashboard({
       icon: Play,
     },
     { id:'shop', label:locale === 'sv' ? 'Webbshop' : 'Shop', icon:ShoppingBag },
+    {id:'survey',label:locale === 'sv'?'Registreringsenkät':'Signup survey',icon:ClipboardList},
     { id: 'marketing', label: 'Notifications & coupons', icon: FileText },
     { id: 'community', label: 'Growth & partners', icon: Activity },
     { id: 'overview', label: copy.tabs.overview, icon: BarChart3 },
@@ -364,7 +367,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => {
-              if (!(exerciseDirty || shopDirty) || window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
+              if (!(exerciseDirty || shopDirty || surveyDirty) || window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                 onClose();
             }}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
@@ -385,10 +388,11 @@ export function AdminDashboard({
                 onClick={() => {
                   if (
                     item.id === tab ||
-                    ((exerciseDirty || shopDirty) && !window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
+                    ((exerciseDirty || shopDirty || surveyDirty) && !window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                   ) return;
                   setExerciseDirty(false);
                   setShopDirty(false);
+                  setSurveyDirty(false);
                   setTab(item.id);
                 }}
                 className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
@@ -1047,6 +1051,7 @@ export function AdminDashboard({
           {tab === 'community' && <AdminCommunity />}
           {tab === 'marketing' && <AdminMarketing />}
           {tab === 'shop' && <AdminShop onDirtyChange={setShopDirty} />}
+          {tab === 'survey' && <AdminSignupSurvey onDirtyChange={setSurveyDirty} />}
           {postError && (
             <p role="alert" className="experience-card">
               {postError}

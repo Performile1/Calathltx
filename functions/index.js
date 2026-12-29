@@ -1,3 +1,11 @@
+import {
+  DEFAULT_SURVEY,
+  validateSurvey,
+  activeSurvey,
+  validateSurveyAnswers,
+  surveyGrantMonths,
+  canSurveyCheckIn,
+} from './signupSurvey.js';
 import { isOwnerToken } from './ownerPolicy.js';
 import { validateNotice, validateCoupon, couponPreview } from './marketing.js';
 import { initializeApp } from 'firebase-admin/app';
@@ -59,6 +67,136 @@ export const community = onCall(
         throw new HttpsError('permission-denied', 'Administrator required.');
     };
     try {
+      if (action === 'saveSignupSurvey') {
+        requireAdmin();
+        const config = validateSurvey(payload);
+        await db.runTransaction(async (tx) => {
+          const ref = db.doc('settings/signupSurvey');
+          const old = await tx.get(ref);
+          if ((old.data()?.revision ?? 0) !== config.revision)
+            fail('Survey changed. Reload configuration before saving.');
+          tx.set(ref, { ...config, revision: config.revision + 1 });
+        });
+        return {
+          ok: true,
+          config: { ...config, revision: config.revision + 1 },
+        };
+      }
+      if (action === 'listSignupSurveyResponses') {
+        requireAdmin();
+        const page = await db
+          .collection('signupSurveyResponses')
+          .orderBy('submittedAt', 'desc')
+          .limit(100)
+          .get();
+        return {
+          responses: page.docs.map((d) => ({ ...d.data(), uid: d.id })),
+        };
+      }
+      if (action === 'submitSignupSurvey') {
+        return await db.runTransaction(async (tx) => {
+          const ref = db.doc(`signupSurveyResponses/${uid}`);
+          const [configSnap, receiptSnap, accountSnap, billingSnap] =
+            await Promise.all([
+              tx.get(db.doc('settings/signupSurvey')),
+              tx.get(ref),
+              tx.get(accountRef),
+              tx.get(db.doc(`communityBilling/${uid}`)),
+            ]);
+          if (receiptSnap.exists)
+            return { ...receiptSnap.data(), alreadySubmitted: true };
+          const config = validateSurvey(configSnap.data() || DEFAULT_SURVEY);
+          if (!activeSurvey(config, today)) fail('Survey is not available.');
+          if (
+            payload.revision !== config.revision ||
+            payload.campaignId !== config.id
+          )
+            fail('Survey changed. Reload the form before submitting.');
+          const answers = validateSurveyAnswers(config, payload.answers);
+          if (payload.consent !== true)
+            fail('Confirm that your answers will be stored before submitting.');
+          const account = accountSnap.data() || {
+            balance: 0,
+            lifetimePoints: 0,
+          };
+          const rewardGranted = config.gateReward && !account.grant;
+          const months = rewardGranted ? surveyGrantMonths(config) : 0;
+          const receipt = {
+            campaignId: config.id,
+            revision: config.revision,
+            submittedAt: now,
+            answers,
+            questions: config.questions,
+            terms: config.terms,
+            consent: true,
+            rewardGranted,
+            initialMonths: months,
+            remainingMonths: rewardGranted ? config.months - months : 0,
+            checkedInAt: null,
+          };
+          tx.create(ref, receipt);
+          if (rewardGranted) {
+            const base = Math.max(
+              now,
+              Date.parse(billingSnap.data()?.paidThrough || '') || 0
+            );
+            const grant = {
+              campaignId: config.id,
+              months,
+              grantedAt: new Date(now).toISOString(),
+              freeUntil: addMonths(new Date(base).toISOString(), months),
+            };
+            tx.set(accountRef, { ...account, grant });
+            tx.set(db.doc(`billingAdjustments/${uid}`), {
+              uid,
+              campaignId: config.id,
+              months,
+              status: 'needs-provider-review',
+              requestedAt: grant.grantedAt,
+            });
+          }
+          return receipt;
+        });
+      }
+      if (action === 'checkInSignupSurvey') {
+        if (payload.confirm !== true) fail('Confirm your first-week check-in.');
+        return await db.runTransaction(async (tx) => {
+          const ref = db.doc(`signupSurveyResponses/${uid}`);
+          const [receiptSnap, accountSnap] = await Promise.all([
+            tx.get(ref),
+            tx.get(accountRef),
+          ]);
+          const receipt = receiptSnap.data(),
+            account = accountSnap.data();
+          if (receipt?.checkedInAt) return receipt;
+          if (
+            !canSurveyCheckIn(receipt, now) ||
+            account?.grant?.campaignId !== receipt.campaignId
+          )
+            fail(
+              'Check-in is not available yet or this account already has a different grant.'
+            );
+          const months = receipt.remainingMonths;
+          const base = Math.max(now, Date.parse(account.grant.freeUntil) || 0);
+          tx.update(accountRef, {
+            grant: {
+              ...account.grant,
+              months: account.grant.months + months,
+              freeUntil: addMonths(new Date(base).toISOString(), months),
+            },
+          });
+          const next = { ...receipt, remainingMonths: 0, checkedInAt: now };
+          tx.set(ref, next);
+          tx.set(db.doc(`billingAdjustments/${uid}`), {
+            uid,
+            campaignId: receipt.campaignId,
+            months: account.grant.months + months,
+            status: 'needs-provider-review',
+            requestedAt: new Date(now).toISOString(),
+          });
+          return next;
+        });
+      }
       if (action === 'authStatus') {
         const account = await db.doc(`users/${uid}`).get();
         return {
@@ -406,7 +544,9 @@ export const community = onCall(
       if (error instanceof HttpsError) throw error;
       if (
         error instanceof Error &&
-        /Invalid|Duplicate|At most|HTTPS|precedes/.test(error.message)
+        /Invalid|Duplicate|At most|HTTPS|precedes|Please answer|Please select|Share a specific|Use /.test(
+          error.message
+        )
       )
         throw new HttpsError('invalid-argument', error.message);
       console.error('Community operation failed', {
@@ -425,14 +565,19 @@ async function grantCampaign(uid, now) {
   const accountRef = db.doc(`communityAccounts/${uid}`),
     today = new Date(now).toISOString().slice(0, 10);
   return db.runTransaction(async (tx) => {
-    const [settingsSnap, accountSnap, billingSnap] = await Promise.all([
-      tx.get(settingsRef),
-      tx.get(accountRef),
-      tx.get(db.doc(`communityBilling/${uid}`)),
-    ]);
+    const [settingsSnap, accountSnap, billingSnap, surveySnap] =
+      await Promise.all([
+        tx.get(settingsRef),
+        tx.get(accountRef),
+        tx.get(db.doc(`communityBilling/${uid}`)),
+        tx.get(db.doc('settings/signupSurvey')),
+      ]);
     const campaign = (settingsSnap.data() || defaults).campaign;
     const account = accountSnap.data() || { balance: 0, lifetimePoints: 0 };
     if (account.grant) return { ...account.grant, alreadyGranted: true };
+    const survey = surveySnap.data();
+    if (survey?.enabled && survey?.gateReward)
+      fail('Complete the signup survey to request this reward.');
     if (!canClaim(campaign, today, account.grant))
       fail('Campaign is not available.');
     const base = Math.max(

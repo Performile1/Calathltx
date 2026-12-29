@@ -1,3 +1,4 @@
+import { SignupSurveyCampaign } from './SignupSurvey';
 import { MemberNotifications } from './MemberNotifications';
 import { MemberOnly } from './MemberOnly';
 import { WorkoutCalendar } from './WorkoutCalendar';
@@ -516,6 +517,7 @@ export function MobileAppShell({
           </MemberOnly>
         )}
 
+        {activeTab === 'account' && user && <SignupSurveyCampaign />}
         {activeTab === 'account' && (
           <section className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
             <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">

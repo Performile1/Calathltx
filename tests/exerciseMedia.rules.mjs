@@ -456,3 +456,38 @@ test('shop catalog publishes validated products only; members cannot edit stock 
   );
   await assertFails(deleteDoc(ref));
 });
+
+test('signup survey config is public and server-written; private answers are owner/member isolated and server-written', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'settings', 'signupSurvey'), {
+      enabled: true,
+    });
+    await setDoc(doc(ctx.firestore(), 'signupSurveyResponses', 'member-one'), {
+      submittedAt: 1,
+      answers: { reason: 'Private feedback' },
+    });
+  });
+  const guest = env.unauthenticatedContext().firestore(),
+    own = env
+      .authenticatedContext('member-one', { email_verified: true })
+      .firestore(),
+    other = env
+      .authenticatedContext('member-two', { email_verified: true })
+      .firestore();
+  await assertSucceeds(getDoc(doc(guest, 'settings', 'signupSurvey')));
+  await assertSucceeds(getDoc(doc(own, 'signupSurveyResponses', 'member-one')));
+  await assertFails(getDoc(doc(other, 'signupSurveyResponses', 'member-one')));
+  await assertFails(getDoc(doc(guest, 'signupSurveyResponses', 'member-one')));
+  await assertFails(getDocs(collection(own, 'signupSurveyResponses')));
+  await assertSucceeds(getDocs(collection(adminDb(), 'signupSurveyResponses')));
+  for (const db of [guest, own, adminDb()]) {
+    await assertFails(
+      setDoc(doc(db, 'settings', 'signupSurvey'), { enabled: true })
+    );
+    await assertFails(
+      setDoc(doc(db, 'signupSurveyResponses', 'member-one'), {
+        rewardGranted: true,
+      })
+    );
+  }
+});
