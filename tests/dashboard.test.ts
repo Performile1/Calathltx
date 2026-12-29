@@ -161,3 +161,19 @@ test('Dashboard boundary never evaluates gated children for guests and preserves
   assert.match(html, /href="#workout-calendar"/);
   assert.match(html, /href="#community"/);
 });
+
+test('privacy is linked in actual website and installed-app footer without requiring login', async () => {
+  for (const url of [
+    'https://example.com/',
+    'https://example.com/?page=shop',
+    'https://example.com/?page=dashboard',
+    'https://example.com/?mode=app',
+  ]) {
+    const html = await renderPage(url, false);
+    assert.match(
+      html,
+      /<footer[^>]*>[\s\S]*href="\/\?page=privacy"[\s\S]*<\/footer>/
+    );
+    assert.doesNotMatch(html, /Privat medlemskonto|Private member account/);
+  }
+});

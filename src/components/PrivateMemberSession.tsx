@@ -1,3 +1,4 @@
+import { PrivateSaveNotice } from './PrivateSaveNotice';
 import {
   privateAccountError,
   type PrivateAccountStage,
@@ -231,44 +232,24 @@ export function PrivateMemberSession({ children }: { children: ReactNode }) {
   return (
     <div key={session ? `${session.uid}:${session.generation}` : 'guest'}>
       {session && (
-        <section className="experience-card m-4 text-sm">
-          <p role="status">
-            {status || 'Privat medlemskonto · Private member account'}
-          </p>
-          {error && (
-            <>
-              <p role="alert">{error}</p>
-              <button
-                className="experience-button"
-                onClick={() => retry.current()}
-              >
-                Försök spara igen / Retry save
-              </button>
-              <button
-                type="button"
-                className="experience-button secondary"
-                onClick={() => {
-                  const url = URL.createObjectURL(
-                    new Blob(
-                      [JSON.stringify(sessionState(privateValues()), null, 2)],
-                      { type: 'application/json' }
-                    )
-                  );
-                  const link = document.createElement('a');
-                  link.href = url;
-                  link.download = 'calathltx-unsaved-private-data.json';
-                  link.click();
-                  URL.revokeObjectURL(url);
-                }}
-              >
-                Exportera osparade ändringar / Export unsaved changes
-              </button>
-            </>
-          )}
-          <a className="underline ml-3" href="/?page=privacy">
-            Integritet / Privacy
-          </a>
-        </section>
+        <PrivateSaveNotice
+          status={status}
+          error={error}
+          onRetry={() => retry.current()}
+          onExport={() => {
+            const url = URL.createObjectURL(
+              new Blob(
+                [JSON.stringify(sessionState(privateValues()), null, 2)],
+                { type: 'application/json' }
+              )
+            );
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'calathltx-unsaved-private-data.json';
+            link.click();
+            URL.revokeObjectURL(url);
+          }}
+        />
       )}
       {children}
     </div>
