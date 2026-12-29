@@ -297,6 +297,7 @@ export function MobileAppShell({
             </button>
           </div>
         </main>
+        <footer className="p-4 text-center text-sm text-[var(--text-secondary)]"><a className="inline-flex min-h-[44px] items-center underline" href="/?page=privacy">{locale==='sv'?'Integritet':'Privacy'}</a></footer>
       </div>
     );
   }
@@ -688,6 +689,9 @@ export function MobileAppShell({
           </section>
         )}
       </main>
+      <footer className="px-4 pb-24 pt-4 text-center text-sm text-[var(--text-secondary)] md:pb-6">
+        <a href="/?page=privacy" className="inline-flex min-h-[44px] items-center underline">{locale==='sv'?'Integritet':'Privacy'}</a>
+      </footer>
 
       {/* Fixed Bottom Tab Bar for iOS & Android (60px + safe area) */}
       <nav
