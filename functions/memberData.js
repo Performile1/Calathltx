@@ -23,9 +23,12 @@ const number = (v, min, max) => {
   return v;
 };
 const optional = (v, max) => {
-  if (v === undefined || v === '') return '';
+  // Callable transport encodes explicitly undefined optional fields as null.
+  if (v == null || v === '') return '';
   if (typeof v !== 'string' || v.length > max)
-    throw new Error('Invalid optional member text');
+    throw new Error(
+      `Invalid optional member text (must be text, max ${max} characters)`
+    );
   return v.trim();
 };
 const choice = (v, list) => {
@@ -101,7 +104,7 @@ export function validateMemberData(input, uid, today) {
     completed: w.completed === true,
     notes: optional(w.notes, 1000),
     ...(w.source === 'calendar' ? { source: 'calendar' } : {}),
-    ...(w.bodyWeightKg === undefined
+    ...(w.bodyWeightKg == null
       ? {}
       : { bodyWeightKg: number(w.bodyWeightKg, 20, 500) }),
     exercises: array(w.exercises, 60).map((e) => ({
@@ -117,7 +120,7 @@ export function validateMemberData(input, uid, today) {
     weightKg: number(m.weightKg, 20, 500),
     ...Object.fromEntries(
       ['waistCm', 'chestCm', 'armCm']
-        .filter((k) => m[k] !== undefined)
+        .filter((k) => m[k] != null)
         .map((k) => [k, number(m[k], 1, 400)])
     ),
   }));
