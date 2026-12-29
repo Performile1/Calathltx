@@ -223,12 +223,13 @@ export function AdminMarketing() {
               <p className="text-xs">{notice.terms}</p>
             </aside>
             <p className="text-xs">
-              “No workout”/inactivity use device-local history. Challenge
-              updates appear only for a real active joined challenge, not
-              invented friend activity. A partner gift requires an exact UID and
-              actual fulfillment terms; this message does not mint inventory,
-              credit or vouchers. Offer-expiry/new-content/recovery are
-              editorial campaigns, not event detection.
+              “No workout”/inactivity use server-saved member history after the
+              updated community backend is deployed. Challenge updates appear
+              only for a real active joined challenge, not invented friend
+              activity. A partner gift requires an exact UID and actual
+              fulfillment terms; this message does not mint inventory, credit or
+              vouchers. Offer-expiry/new-content/recovery are editorial
+              campaigns, not event detection.
             </p>
             <button className="experience-button" type="submit">
               Save notification campaign

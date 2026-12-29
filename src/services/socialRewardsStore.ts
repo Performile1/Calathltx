@@ -1,3 +1,4 @@
+import {privateSessionUid,readPrivate,writePrivate} from './privateSession';
 import { explicitPrices } from '../utils/pricing';
 export interface ReferralEntry {
   id: string;
@@ -82,6 +83,7 @@ export const MAX_REFERRAL_DISCOUNT_PCT = 100;
 export const PAID_MONTHS_PER_GIFT = 6;
 
 function readJson<T>(key: string, fallback: T): T {
+  if(privateSessionUid() && key!==KEYS.pricing)return readPrivate(key,fallback);
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(key);
@@ -93,6 +95,7 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 function writeJson<T>(key: string, value: T): void {
+  if(privateSessionUid() && key!==KEYS.pricing){writePrivate(key,value);return;}
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
@@ -156,6 +159,7 @@ function createDefaultFriends(): FriendCompetitor[] {
 }
 
 export function loadRewards(): RewardsState {
+  if(privateSessionUid())return readPrivate(KEYS.rewards,{cardAddedUpfront:false,paidMonths:0,referralCode:'',referrals:[],giftSubscriptions:[]});
   const saved = readJson<RewardsState | null>(KEYS.rewards, null);
   if (!saved) {
     const seed = createDefaultRewards();
@@ -170,6 +174,7 @@ export function saveRewards(state: RewardsState): void {
 }
 
 export function loadFriends(): FriendCompetitor[] {
+  if(privateSessionUid())return readPrivate(KEYS.friends,[]);
   const saved = readJson<FriendCompetitor[] | null>(KEYS.friends, null);
   if (!saved) {
     const seed = createDefaultFriends();

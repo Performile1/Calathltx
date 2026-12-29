@@ -1,3 +1,4 @@
+import {PrivateMemberSession} from './components/PrivateMemberSession';
 import { DemoExperience, parseDemoMode } from './components/DemoExperience';
 import App from './App';
 import { ExerciseMediaProvider } from './context/ExerciseMediaContext';
@@ -8,7 +9,7 @@ export default function ApplicationRoot() {
   return (
     <CommunityProvider readOnly={Boolean(demoMode)}>
       <ExerciseMediaProvider>
-        {demoMode ? <DemoExperience mode={demoMode} /> : <App />}
+        {demoMode ? <DemoExperience mode={demoMode} /> : <PrivateMemberSession><App /></PrivateMemberSession>}
       </ExerciseMediaProvider>
     </CommunityProvider>
   );

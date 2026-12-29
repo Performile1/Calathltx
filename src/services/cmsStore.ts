@@ -1,3 +1,4 @@
+import {privateSessionUid,readPrivate,writePrivate} from './privateSession';
 import { LIFESTYLE_POSTS } from '../data/lifestylePosts';
 import {
   AuditLogEntry,
@@ -47,6 +48,7 @@ function daysFromNowIso(offsetDays: number): string {
 }
 
 function readJson<T>(key: string, fallback: T): T {
+  if(privateSessionUid())return readPrivate(key,fallback);
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(key);
@@ -58,6 +60,7 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 function writeJson<T>(key: string, value: T): void {
+  if(privateSessionUid()){writePrivate(key,value);return;}
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));

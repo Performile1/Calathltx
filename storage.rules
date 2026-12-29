@@ -16,6 +16,19 @@ service firebase.storage {
         && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
       allow update, delete: if false;
     }
+    // Private progress images: use authenticated SDK getBlob, never public token URLs.
+    match /private-progress/{uid}/{filename} {
+      allow read: if request.auth != null && request.auth.token.email_verified == true
+        && (request.auth.uid == uid || cmsAdmin());
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+        && (request.auth.uid == uid || cmsAdmin())
+        && filename.matches('[a-zA-Z0-9_-]+\\.jpg')
+        && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.token.email_verified == true
+        && (request.auth.uid == uid || cmsAdmin());
+    }
     match /{path=**} { allow read, write: if false; }
   }
 }

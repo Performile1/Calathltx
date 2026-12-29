@@ -88,3 +88,13 @@ test('upload allowlist and size are enforced; overwrite/delete are denied and pu
     })
   );
 });
+
+test('private progress images require the verified owner UID or exact verified Google admin, not public tokens',async()=>{
+ const path='private-progress/alice/photo.jpg';
+ const own=env.authenticatedContext('alice',{email_verified:true}).storage(),other=env.authenticatedContext('bob',{email_verified:true}).storage();
+ await assertSucceeds(uploadBytes(ref(own,path),bytes,{contentType:'image/jpeg'}));
+ await assertSucceeds(getBytes(ref(own,path)));await assertSucceeds(getBytes(ref(admin(),path)));
+ await assertFails(getBytes(ref(other,path)));await assertFails(getBytes(ref(env.unauthenticatedContext().storage(),path)));
+ await assertFails(uploadBytes(ref(other,'private-progress/alice/another.jpg'),bytes,{contentType:'image/jpeg'}));
+ await assertFails(uploadBytes(ref(env.authenticatedContext('alice',{email_verified:false}).storage(),'private-progress/alice/unverified.jpg'),bytes,{contentType:'image/jpeg'}));
+});
