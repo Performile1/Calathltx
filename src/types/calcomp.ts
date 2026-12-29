@@ -213,6 +213,9 @@ export interface ScheduledDay {
 }
 
 export interface WorkoutExerciseEntry {
+  sets?:number;
+  reps?:number;
+  loadKg?:number;
   id: string;
   name: string;
   repsOrSec: string;
@@ -220,7 +223,8 @@ export interface WorkoutExerciseEntry {
 }
 
 export interface WorkoutLog {
-  source?: 'calendar';
+  importId?:string;
+  source?: 'calendar' | 'gym';
   id: string;
   date: string;
   title: string;

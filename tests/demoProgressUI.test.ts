@@ -72,7 +72,7 @@ test('demo reminders, weight entries and sample challenges never write real stat
     assert.match(host.textContent!, /no real notification sent/);
     assert.equal(permissions, 0);
     await act(async () => {
-      const field = host.querySelector('#progression input[type=number]')!;
+      const field = host.querySelector('#body-measurements input[type=number]')!;
       const setter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
         'value'
@@ -82,7 +82,7 @@ test('demo reminders, weight entries and sample challenges never write real stat
     });
     await act(async () => {
       host
-        .querySelector('#progression form')!
+        .querySelector('#body-measurements')!
         .dispatchEvent(
           new window.Event('submit', { bubbles: true, cancelable: true })
         );

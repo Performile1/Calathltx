@@ -226,6 +226,9 @@ service cloud.firestore {
       }
     }
 
+    match /settings/memberOffer { allow get: if true; allow list, write: if false; }
+    match /settings/billingPolicy { allow read: if isAdmin(); allow write: if false; }
+
     // Private account snapshots are server-validated and never publicly readable.
     match /memberPrivate/{uid} {
       allow get: if isVerified() && (isOwner(uid) || isAdmin());

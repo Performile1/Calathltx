@@ -1,3 +1,4 @@
+import {GymWorkouts} from './GymWorkouts';
 import { ChangeEvent, useMemo, useState } from 'react';
 import { Download, Lock, Plus, Trash2, Upload } from 'lucide-react';
 import {
@@ -28,6 +29,7 @@ import {
 
 interface ProgressionDashboardProps {
   demo?: boolean;
+  onLogWorkout?:(entry:Omit<WorkoutLog,'id'>)=>void;
   plan: UserPlan;
   profile: UserProfile;
   workouts: WorkoutLog[];
@@ -44,6 +46,7 @@ const PHOTO_CATEGORIES: PhotoCategory[] = ['front', 'side', 'back', 'form'];
 
 export function ProgressionDashboard({
   demo = false,
+  onLogWorkout,
   plan,
   profile,
   workouts,
@@ -282,6 +285,7 @@ export function ProgressionDashboard({
           </div>
         </div>
 
+        {onLogWorkout&&<GymWorkouts workouts={workouts} weightKg={profile.weightKg} onLogWorkout={onLogWorkout}/>}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
             <form
@@ -376,13 +380,13 @@ export function ProgressionDashboard({
                           </p>
                           <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums">
                             {formatDate(w.date)} ·{' '}
-                            {w.mode === 'emom' ? 'EMOM' : t.builder.circleShort} ·{' '}
+                            {w.source==='gym'?'Gym':w.mode === 'emom' ? 'EMOM' : t.builder.circleShort} ·{' '}
                             {w.durationMin} min
                             {w.bodyWeightKg
                               ? ` · ${formatNumber(w.bodyWeightKg, 1)} kg`
                               : ''}
                           </p>
-                          {isPro && w.exercises.length > 0 && (
+                          {(isPro||w.source==='gym') && w.exercises.length > 0 && (
                             <p className="mt-1 text-xs text-[var(--text-secondary)]">
                               {w.exercises
                                 .map(

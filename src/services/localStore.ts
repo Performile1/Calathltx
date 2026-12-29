@@ -390,7 +390,7 @@ export function exportWorkoutsAsCsv(workouts: WorkoutLog[]): void {
   const rows = workouts.map((w) => [
     w.date,
     w.title,
-    w.mode === 'emom' ? 'EMOM' : 'Circle',
+    w.source==='gym'?'Gym':w.mode === 'emom' ? 'EMOM' : 'Circle',
     w.durationMin,
     w.bodyWeightKg ?? '',
     w.completed ? 'Yes' : 'No',

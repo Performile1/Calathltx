@@ -3,6 +3,7 @@ export const DASHBOARD_SECTIONS = [
   ['gamification', 'XP & achievements', 'XP och prestationer'],
   ['workout-reminders', 'Reminders', 'Påminnelser'],
   ['progression', 'Progress & measurements', 'Framsteg och mått'],
+  ['gym-workouts','Workouts / gym import','Gympass / import'],
   ['body-measurements', 'Log weight', 'Logga vikt'],
   ['progress-photos', 'Progress photos', 'Progressbilder'],
   ['friend-messages','Messages','Meddelanden'],
