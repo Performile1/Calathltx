@@ -137,7 +137,7 @@ function addDaysIso(days: number): string {
 function getInitialViewMode(): 'site' | 'app' {
   if (typeof window === 'undefined') return 'site';
   const params = new URLSearchParams(window.location.search);
-  if (['shop','dashboard'].includes(params.get('page') ?? '')) return 'site';
+  if (['shop','dashboard','privacy'].includes(params.get('page') ?? '')) return 'site';
   const modeParam = params.get('mode');
   if (modeParam === 'app') return 'app';
   if (modeParam === 'site') return 'site';
