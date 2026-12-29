@@ -184,7 +184,7 @@ export function ExerciseLibrary({
   return (
     <section
       id="ovningar"
-      className="scroll-mt-20 border-b border-[var(--border-subtle)] py-14 sm:py-18"
+      className="scroll-mt-48 border-b border-[var(--border-subtle)] py-14 sm:py-18"
     >
       <PageMetadata data={pageMetadata} />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

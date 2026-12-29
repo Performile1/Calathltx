@@ -148,6 +148,7 @@ export function WorkoutCalendar({
   return (
     <section
       id="workout-calendar"
+      style={{scrollMarginTop:'12rem'}}
       className="mx-auto max-w-6xl space-y-4 px-4 py-8"
     >
       <h2 className="text-2xl font-bold">{copy.title}</h2>

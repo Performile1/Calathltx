@@ -41,7 +41,7 @@ export function CommunityHub({ onSignIn }: { onSignIn: () => void }) {
   return (
     <section
       id="community"
-      className="scroll-mt-20 border-b border-[var(--border-subtle)] px-4 py-10 text-[var(--text-primary)]"
+      className="scroll-mt-48 border-b border-[var(--border-subtle)] px-4 py-10 text-[var(--text-primary)]"
     >
       <div className="mx-auto max-w-6xl space-y-6">
         <header>

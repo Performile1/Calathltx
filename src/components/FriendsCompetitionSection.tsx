@@ -196,7 +196,7 @@ export function FriendsCompetitionSection({
   return (
     <section
       id="vanner"
-      className="scroll-mt-20 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/45 py-14 sm:py-16"
+      className="scroll-mt-48 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/45 py-14 sm:py-16"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">

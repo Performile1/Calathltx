@@ -1181,6 +1181,40 @@ export default function App() {
 
           <main>
             {isPrivacy?<PrivacyPage/>:isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={() => setAuthModalOpen(true)}>
+            {user && (
+              <GamificationSection
+                summary={gamification}
+                reminder={reminder}
+                showNotifControls
+              />
+            )}
+
+            {user && <>
+            <ProgressionDashboard
+              plan={effectivePlan}
+              profile={profile}
+              workouts={workouts}
+              measurements={measurements}
+              photos={photos}
+              onAddMeasurement={handleAddMeasurement}
+              onAddPhoto={handleAddPhoto}
+              onDeletePhoto={handleDeletePhoto}
+              onDeleteWorkout={handleDeleteWorkout}
+              onUpgradeClick={() => scrollToId('medlemskap')}
+            />
+
+            <FriendsCompetitionSection
+              user={user}
+              userWeeklyWorkouts={userWeeklyWorkouts}
+              userStreakDays={userStreakDays}
+              friends={friends}
+              onAddFriend={handleAddFriend}
+              onRemoveFriend={handleRemoveFriend}
+              onNudgeFriend={handleNudgeFriend}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
+
+            </>}
             {user && <>
             <SignupSurveyCampaign />
             <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
@@ -1226,40 +1260,6 @@ export default function App() {
                 onDeleteWorkout={handleDeleteWorkout}
               />
             )}
-            {user && (
-              <GamificationSection
-                summary={gamification}
-                reminder={reminder}
-                showNotifControls
-              />
-            )}
-
-            {user && <>
-            <ProgressionDashboard
-              plan={effectivePlan}
-              profile={profile}
-              workouts={workouts}
-              measurements={measurements}
-              photos={photos}
-              onAddMeasurement={handleAddMeasurement}
-              onAddPhoto={handleAddPhoto}
-              onDeletePhoto={handleDeletePhoto}
-              onDeleteWorkout={handleDeleteWorkout}
-              onUpgradeClick={() => scrollToId('medlemskap')}
-            />
-
-            <FriendsCompetitionSection
-              user={user}
-              userWeeklyWorkouts={userWeeklyWorkouts}
-              userStreakDays={userStreakDays}
-              friends={friends}
-              onAddFriend={handleAddFriend}
-              onRemoveFriend={handleRemoveFriend}
-              onNudgeFriend={handleNudgeFriend}
-              onOpenAuth={() => setAuthModalOpen(true)}
-            />
-
-            </>}
             <MembershipSection
               user={user}
               plan={effectivePlan}

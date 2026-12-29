@@ -188,7 +188,7 @@ export function ProgressionDashboard({
   return (
     <section
       id="progression"
-      className="scroll-mt-20 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 py-14 sm:py-18"
+      className="scroll-mt-48 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 py-14 sm:py-18"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -285,6 +285,8 @@ export function ProgressionDashboard({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
             <form
+              id="body-measurements"
+              style={{scrollMarginTop:'12rem'}}
               onSubmit={handleSaveMeasurement}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6"
             >
@@ -593,7 +595,7 @@ export function ProgressionDashboard({
               )}
             </div>
 
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+            <div id="progress-photos" style={{scrollMarginTop:'12rem'}} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
