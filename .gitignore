@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+# Ephemeral google-github-actions/auth ADC files must never enter Git or artifacts.
+gha-creds-*.json

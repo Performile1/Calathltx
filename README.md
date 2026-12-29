@@ -94,3 +94,7 @@ Public catalog at `/?page=shop`; manage products in **Admin CMS → Shop / Webbs
 ## Signup survey campaign
 
 The verified owner can configure **Admin CMS → Signup survey**, including questions, EN/SV copy, homepage CTA/popup, dates and optional one-account survey reward with a 7-day self-reported check-in. Disabled by default. Updated Firestore rules and community function require owner deployment. No device/IP enforcement or payment-provider billing changes are implied. See [survey setup and limits](docs/signup-survey.md). Product editor primary action is now **Save & publish**; explicit Save draft remains available.
+
+## Publish the community backend from GitHub
+
+A ready-to-install keyless **Firebase community** GitHub Actions template tests PRs without cloud credentials and can publish only `community` from `main` after a protected-environment approval. The template must first be copied to `.github/workflows/firebase-community.yml` by the repository owner; this PR cannot publish workflow files. Deployment is **disabled by default**. The Firebase owner must first configure GitHub reviewers/branch restrictions and Google Workload Identity Federation; no service-account keys or `FIREBASE_TOKEN` are needed. See the [browser-first setup guide (Swedish)](docs/community-github-deploy.md). This workflow does **not** publish Firestore/Storage rules, import CMS data or migrate users.
