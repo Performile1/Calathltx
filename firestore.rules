@@ -234,6 +234,11 @@ service cloud.firestore {
     }
     match /memberAudit/{id} { allow read: if isAdmin(); allow write: if false; }
 
+    match /friendInvitations/{id} { allow read, write: if false; }
+    match /friendInviteLimits/{id} { allow read, write: if false; }
+    match /mail/{id} { allow read, write: if false; }
+    match /settings/friendInvitations { allow read, write: if false; }
+
     // Private messaging is server-mediated: no client writes or conversation enumeration.
     match /friendships/{id} { allow read, write: if false;
       match /messages/{messageId} { allow read, write: if false; }

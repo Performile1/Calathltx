@@ -1,3 +1,4 @@
+import {FriendInvitations} from './FriendInvitations';
 import {FriendMessages} from './FriendMessages';
 import { useMemo, useState } from 'react';
 import { Flame, Send, Trash2, Trophy, UserPlus, Users } from 'lucide-react';
@@ -196,8 +197,8 @@ export function FriendsCompetitionSection({
     setEmail('');
   }
 
+  if(!demo)return <section id="vanner" className="scroll-mt-48"><div id="friend-messages" className="scroll-mt-48">{user?.authSource==='firebase'&&<><FriendInvitations/><FriendMessages/></>}</div></section>;
   return (
-    <>{!demo&&user?.authSource==='firebase'&&<div id="friend-messages" className="scroll-mt-48"><FriendMessages/></div>}
     <section
       id="vanner"
       className="scroll-mt-48 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/45 py-14 sm:py-16"
@@ -407,6 +408,6 @@ export function FriendsCompetitionSection({
           </div>
         </div>
       </div>
-    </section></>
+    </section>
   );
 }

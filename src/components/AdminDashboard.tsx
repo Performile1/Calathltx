@@ -1,3 +1,4 @@
+import {AdminInvitationTemplate} from './AdminInvitationTemplate';
 import {AdminRealMembers,AdminMemberAudit} from './AdminRealMembers';
 import { AdminSignupSurvey } from './AdminSignupSurvey';
 import { AdminShop } from './AdminShop';
@@ -167,6 +168,7 @@ export function AdminDashboard({
   const [exerciseDirty, setExerciseDirty] = useState(false);
   const [shopDirty, setShopDirty] = useState(false);
   const [surveyDirty,setSurveyDirty]=useState(false);
+  const [invitationDirty,setInvitationDirty]=useState(false);
   const [tab, setTab] = useState<AdminTab>('community');
   const [memberSearch, setMemberSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -368,7 +370,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => {
-              if (!(exerciseDirty || shopDirty || surveyDirty) || window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
+              if (!(exerciseDirty || shopDirty || surveyDirty || invitationDirty) || window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                 onClose();
             }}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
@@ -389,11 +391,11 @@ export function AdminDashboard({
                 onClick={() => {
                   if (
                     item.id === tab ||
-                    ((exerciseDirty || shopDirty || surveyDirty) && !window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
+                    ((exerciseDirty || shopDirty || surveyDirty || invitationDirty) && !window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                   ) return;
                   setExerciseDirty(false);
                   setShopDirty(false);
-                  setSurveyDirty(false);
+                  setSurveyDirty(false);setInvitationDirty(false);
                   setTab(item.id);
                 }}
                 className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
@@ -415,275 +417,14 @@ export function AdminDashboard({
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           {accountRecovery}
           {/* OVERVIEW & ANALYTICS */}
-          {tab === 'overview' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {copy.kpis.totalMembers}
-                  </p>
-                  <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
-                    {kpis.totalMembers}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {copy.kpis.activePro}
-                  </p>
-                  <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--accent-success)]">
-                    {kpis.activePro}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {copy.kpis.mrr}
-                  </p>
-                  <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--accent-primary)]">
-                    {mrrDisplay}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {copy.kpis.suspendedPastDue}
-                  </p>
-                  <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--accent-warning)]">
-                    {kpis.suspendedOrPastDue}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {copy.kpis.publishedPosts}
-                  </p>
-                  <p className="mt-1 font-mono-num text-2xl font-bold text-[var(--text-primary)]">
-                    {kpis.publishedPosts}
-                  </p>
-                </div>
-              </div>
-
-              {/* Auto-suspend quick card */}
-              <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-                    {copy.autoBilling.title}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    {copy.autoBilling.desc}
-                  </p>
-                  {billingFeedback && (
-                    <p className="mt-2 text-xs font-semibold text-[var(--accent-success)]">
-                      {billingFeedback}
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRunBillingCheckClick}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
-                >
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{copy.autoBilling.runNowBtn}</span>
-                </button>
-              </div>
-
-              {/* Charts Grid */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-                  <h3 className="mb-4 font-display text-base font-bold text-[var(--text-primary)]">
-                    {copy.charts.memberGrowth}
-                  </h3>
-                  <div className="h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={metrics}>
-                        <CartesianGrid
-                          stroke="var(--border-subtle)"
-                          strokeDasharray="3 3"
-                        />
-                        <XAxis
-                          dataKey="month"
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <YAxis
-                          allowDecimals={false}
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: 'var(--bg-surface)',
-                            borderColor: 'var(--border-subtle)',
-                            borderRadius: '8px',
-                            fontSize: '12px',
-                          }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px' }} />
-                        <Area
-                          type="monotone"
-                          dataKey="totalMembers"
-                          name={copy.charts.totalSeries}
-                          stroke="#D96B43"
-                          fill="#D96B43"
-                          fillOpacity={0.18}
-                          strokeWidth={2}
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="activePro"
-                          name={copy.charts.proSeries}
-                          stroke="#2F855A"
-                          fill="#2F855A"
-                          fillOpacity={0.18}
-                          strokeWidth={2}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-                  <h3 className="mb-4 font-display text-base font-bold text-[var(--text-primary)]">
-                    {copy.charts.revenueGrowth}
-                  </h3>
-                  <div className="h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={metrics}>
-                        <CartesianGrid
-                          stroke="var(--border-subtle)"
-                          strokeDasharray="3 3"
-                        />
-                        <XAxis
-                          dataKey="month"
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <YAxis
-                          yAxisId="left"
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <YAxis
-                          yAxisId="right"
-                          orientation="right"
-                          allowDecimals={false}
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: 'var(--bg-surface)',
-                            borderColor: 'var(--border-subtle)',
-                            borderRadius: '8px',
-                            fontSize: '12px',
-                          }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px' }} />
-                        <Bar
-                          yAxisId="left"
-                          dataKey="mrrEur"
-                          name={copy.charts.mrrSeries}
-                          fill="#D96B43"
-                          radius={[4, 4, 0, 0]}
-                        />
-                        <Line
-                          yAxisId="right"
-                          type="monotone"
-                          dataKey="churned"
-                          name={copy.charts.churnSeries}
-                          stroke="#E09F3E"
-                          strokeWidth={2.5}
-                          dot={{ r: 3 }}
-                        />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-                  <h3 className="mb-4 font-display text-base font-bold text-[var(--text-primary)]">
-                    {copy.charts.avgWorkouts}
-                  </h3>
-                  <div className="h-60 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={metrics}>
-                        <CartesianGrid
-                          stroke="var(--border-subtle)"
-                          strokeDasharray="3 3"
-                        />
-                        <XAxis
-                          dataKey="month"
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <YAxis
-                          domain={[0, 6]}
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: 'var(--bg-surface)',
-                            borderColor: 'var(--border-subtle)',
-                            borderRadius: '8px',
-                            fontSize: '12px',
-                          }}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="avgWorkoutsPerMember"
-                          name={copy.charts.workoutsSeries}
-                          stroke="#2F855A"
-                          strokeWidth={2.5}
-                          dot={{ r: 3.5 }}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-                  <h3 className="mb-4 font-display text-base font-bold text-[var(--text-primary)]">
-                    {copy.charts.injurySplit}
-                  </h3>
-                  <div className="h-60 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={injuryDistribution} layout="vertical">
-                        <CartesianGrid
-                          stroke="var(--border-subtle)"
-                          strokeDasharray="3 3"
-                        />
-                        <XAxis
-                          type="number"
-                          allowDecimals={false}
-                          tick={{ fontSize: 11, fill: 'var(--text-muted)' }}
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="name"
-                          width={105}
-                          tick={{ fontSize: 11, fill: 'var(--text-secondary)' }}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: 'var(--bg-surface)',
-                            borderColor: 'var(--border-subtle)',
-                            borderRadius: '8px',
-                            fontSize: '12px',
-                          }}
-                        />
-                        <Bar
-                          dataKey="count"
-                          fill="#E09F3E"
-                          radius={[0, 4, 4, 0]}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          {tab==='overview'&&<p className="experience-card">Se riktiga konton under Medlemmar och serverräknare under Growth & partners. Inga exempelintäkter eller påhittade medlemskurvor visas. / Use Members and Growth & partners for real accounts and server counters.</p>}
 
           {/* MEMBERS REGISTRY */}
           {tab === 'members' && <AdminRealMembers />}
           {/* BLOG & CMS */}
           {tab !== 'community' && tab !== 'exercises' && (
             <p className="experience-card text-sm">
-              Legacy member and revenue charts are device-local demonstrations,
-              not live business metrics. Articles publish to shared Firestore;
-              use Growth & partners for live reward and challenge counters.
+              Use Members for real Firebase accounts and Growth & partners for live server counters. No sample member/revenue charts are shown.
             </p>
           )}
           {tab === 'exercises' && (
@@ -692,7 +433,7 @@ export function AdminDashboard({
               onDirtyChange={setExerciseDirty}
             />
           )}
-          {tab === 'community' && <AdminCommunity />}
+          {tab === 'community' && <><AdminCommunity/><AdminInvitationTemplate onDirtyChange={setInvitationDirty}/></>}
           {tab === 'marketing' && <AdminMarketing />}
           {tab === 'shop' && <AdminShop onDirtyChange={setShopDirty} />}
           {tab === 'survey' && <AdminSignupSurvey onDirtyChange={setSurveyDirty} />}

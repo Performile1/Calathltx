@@ -510,3 +510,11 @@ test('friendships, messages and quotas cannot be enumerated or altered directly 
   await assertFails(setDoc(doc(db,'friendships','pair','messages','new-message'),{body:'Forged'}));await assertFails(setDoc(doc(db,'friendMessageLimits','alice_day'),{count:0}));
  }
 });
+
+test('invitation tokens, recipient emails, templates and outgoing mail are not browser-readable or writable even by owner clients',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'friendInvitations','invite'),{recipientEmail:'private@example.invalid'});await setDoc(doc(ctx.firestore(),'mail','invite'),{to:['private@example.invalid']});});
+ for(const db of [env.unauthenticatedContext().firestore(),env.authenticatedContext('alice',{email_verified:true}).firestore(),adminDb()]){
+  for(const path of ['friendInvitations','mail','friendInviteLimits']){await assertFails(getDoc(doc(db,path,'invite')));await assertFails(setDoc(doc(db,path,'new-invite'),{to:['attacker@example.invalid']}));}
+  await assertFails(setDoc(doc(db,'settings','friendInvitations'),{emailEnabled:true}));
+ }
+});
