@@ -195,3 +195,25 @@ test('demo views show four guest cards, 17 unlocked Basic cards and 30 unlocked 
     assert.doesNotMatch(html, /Admin CMS|Upload image/);
   }
 });
+
+test('timer positions use a responsive wide stage, retaining labels and guidance', () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      CommunityProvider,
+      null,
+      createElement(WorkoutTimer, {
+        activeDay: generateWeeklySchedule(DEFAULT_PROFILE, EXERCISES)[0],
+        progressionPhase: 'week_1_2',
+        bodyWeightKg: 76,
+        onLogWorkout: () => {},
+      })
+    )
+  );
+  assert.match(html, /w-full max-w-\[560px\]/);
+  assert.doesNotMatch(html, /max-w-\[300px\]/);
+  assert.match(html, /p-4 sm:p-8 lg:col-span-7/);
+  assert.match(html, /Start position/);
+  assert.match(html, /End position/);
+  assert.match(html, /Step-by-step form/);
+  assert.match(html, /not coach-reviewed/);
+});
