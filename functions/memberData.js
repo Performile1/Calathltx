@@ -103,7 +103,7 @@ export function validateMemberData(input, uid, today) {
     durationMin: number(w.durationMin, 1, 180),
     completed: w.completed === true,
     notes: optional(w.notes, 1000),
-    ...(w.source === 'calendar' ? { source: 'calendar' } : {}),
+    ...(['calendar','gym'].includes(w.source) ? {source:w.source}:{}),
     ...(w.bodyWeightKg == null
       ? {}
       : { bodyWeightKg: number(w.bodyWeightKg, 20, 500) }),
@@ -112,6 +112,9 @@ export function validateMemberData(input, uid, today) {
       name: text(e.name, 140),
       repsOrSec: text(e.repsOrSec, 100),
       rpe: number(e.rpe, 0, 10),
+      ...(e.sets==null?{}:{sets:integer(e.sets,1,100)}),
+      ...(e.reps==null?{}:{reps:integer(e.reps,1,1000)}),
+      ...(e.loadKg==null?{}:{loadKg:number(e.loadKg,0,1000)}),
     })),
   }));
   const measurements = array(input.measurements, 1000).map((m) => ({

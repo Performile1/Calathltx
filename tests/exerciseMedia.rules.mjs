@@ -518,3 +518,10 @@ test('invitation tokens, recipient emails, templates and outgoing mail are not b
   await assertFails(setDoc(doc(db,'settings','friendInvitations'),{emailEnabled:true}));
  }
 });
+
+test('member offer is public get-only while billing preferences are owner-private and server-written',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'settings','memberOffer'),{enabled:false});await setDoc(doc(ctx.firestore(),'settings','billingPolicy'),{reminderFeeMinor:0});});
+ const guest=env.unauthenticatedContext().firestore(),member=env.authenticatedContext('alice',{email_verified:true}).firestore();
+ for(const db of [guest,member,adminDb()]){await assertSucceeds(getDoc(doc(db,'settings','memberOffer')));await assertFails(setDoc(doc(db,'settings','memberOffer'),{enabled:true}));await assertFails(setDoc(doc(db,'settings','billingPolicy'),{reminderFeeMinor:99999}));}
+ await assertSucceeds(getDoc(doc(adminDb(),'settings','billingPolicy')));await assertFails(getDoc(doc(member,'settings','billingPolicy')));await assertFails(getDoc(doc(guest,'settings','billingPolicy')));
+});

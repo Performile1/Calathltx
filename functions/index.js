@@ -1,3 +1,4 @@
+import {commerceAction} from './commercePolicy.js';
 import {invitationAction} from './friendInvitations.js';
 import {friendAction} from './friendMessages.js';
 import { onDocumentWrittenWithAuthContext } from 'firebase-functions/v2/firestore';
@@ -106,6 +107,7 @@ export const community = onCall(
           action: `callable-attempt:${String(action).slice(0, 80)}`,
           at: now,
         });
+      const commerceResult=await commerceAction({action,payload,uid,admin,db,now,fail});if(commerceResult!==undefined)return commerceResult;
       const invitationResult=await invitationAction({action,payload,uid,identity,admin,db,now,fail});
       if(invitationResult!==undefined)return invitationResult;
       const friendResult=await friendAction({action,payload,uid,admin,db,userAuth:getAdminAuth(),now,fail});

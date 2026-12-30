@@ -1,0 +1,26 @@
+Calathltx – generell träningsmall / general workout template
+
+Öppna workouts.csv i Excel. Spara som UTF-8 CSV (semikolon eller komma).
+En rad per övning. Samma workout_id grupperar övningarna till ett pass.
+Inga exempelpass följer med; fyll i dina egna uppgifter.
+
+workout_id: unikt pass-ID; börja med bokstav/siffra. Sedan bokstäver, siffror, _ och -, max 100 tecken.
+date: YYYY-MM-DD, inte framtida datum.
+title: passets namn, samma för alla rader med samma ID.
+duration_minutes: 1–180, samma för alla rader i passet; inte minuter per övning.
+body_weight_kg: valfritt, 20–500; samma för alla rader i passet.
+exercise: övningens namn.
+sets: heltal 1–100.
+reps: repetitioner per set, heltal 1–1000.
+load_kg: belastning i kg, 0–1000 (0 om utan vikt).
+rpe: självskattad ansträngning 0–10 (0 om ej bedömd).
+notes: valfritt, högst 1000 tecken, samma för alla rader i passet.
+
+Olika belastning/reps mellan set: flera rader för samma övning, sets=1 per rad.
+Använd decimalpunkt eller decimalkomma i semikolonseparerad fil.
+Granska alltid förhandsvisningen före import. Existerande pass skrivs inte över.
+Dubbletter med samma ID hoppas över. Gör inte om ID:t för att importera samma pass igen.
+Ingen automatisk synk med SATS, STC, Nordic Wellness eller andra appar.
+Exportera deras data och mappa kolumnerna manuellt till denna mall.
+Äldre .xls eller .xlsx importeras inte direkt i första versionen; välj CSV i Excel.
+Importerade/manuella pass är självrapporterade och ger inga partnerpoäng.

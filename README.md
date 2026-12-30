@@ -106,3 +106,7 @@ Real member login now requires Firebase verification and the new private-member 
 ## Friend messages
 
 Real verified members can request/accept friends by shared UID, then send private in-app text messages with blocking/reporting and audited owner review. Requires updated community function; review the server-only Firestore paths. Local sample leaderboard contacts do not message real users. Empty campaign notices are hidden; genuine load failures remain visible. See [activation, privacy and limits](docs/friend-messages.md).
+
+## Gym logs and commercial preferences
+
+Manual gym entry and a generic UTF-8 CSV template (Excel-compatible) are in Workouts/Progression. Import preview skips known duplicates and appends without overwriting existing history. Direct binary Excel/source-app sync isn't included. The owner can configure a separate paid-member mat CTA and billing/benefit-provider preferences, but no automatic charge, mandate, invoice or wellness receipt is issued by a settings flag. See [rollout and limits](docs/gym-commerce.md).

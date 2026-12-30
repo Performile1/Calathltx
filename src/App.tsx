@@ -1,3 +1,5 @@
+import {appendWorkoutSafely} from './utils/gymWorkouts';
+import {MemberOffer} from './components/MemberOffer';
 import {AcceptFriendInvitation} from './components/FriendInvitations';
 import {PrivacyPage} from './components/PrivacyPage';
 import {privateSessionUid,privateSessionHasUnsaved} from './services/privateSession';
@@ -563,11 +565,10 @@ export default function App() {
       return;
     const newLog: WorkoutLog = {
       ...entry,
-      id: `w_${Date.now()}`,
+      id: entry.source==='gym'&&entry.importId?entry.importId:`w_${crypto.randomUUID()}`,
     };
     const next = [newLog, ...workouts];
-    setWorkouts(next);
-    if(privateSessionUid())saveWorkouts(next);
+    setWorkouts(previous=>{const merged=appendWorkoutSafely(previous,newLog);if(merged===previous)return previous;if(privateSessionUid())saveWorkouts(merged);return merged;});
 
     // Sync live progress back to logged-in member's record for admin charts
     if (user) {
@@ -1195,6 +1196,7 @@ export default function App() {
 
             {user && <>
             <ProgressionDashboard
+              onLogWorkout={handleLogWorkout}
               plan={effectivePlan}
               profile={profile}
               workouts={workouts}
@@ -1230,6 +1232,7 @@ export default function App() {
                 scrollToId('timer');
               }}
             />
+            <MemberOffer/>
             <CommunityHub onSignIn={() => setAuthModalOpen(true)} />
             </>}
             <OnboardingBuilder
@@ -1291,6 +1294,7 @@ export default function App() {
               onOpenAppMode={() => window.location.assign('/?mode=app')}
             />
 
+            <MemberOffer/>
             <SignupSurveyCampaign homepage />
             <SponsorBanners placement="after-hero" />
             <PublicShowcase />

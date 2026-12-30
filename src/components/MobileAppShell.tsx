@@ -488,6 +488,7 @@ export function MobileAppShell({
               compact
             />
             <ProgressionDashboard
+              onLogWorkout={onLogWorkout}
               plan={plan}
               profile={profile}
               workouts={workouts}

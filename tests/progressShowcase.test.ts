@@ -76,6 +76,7 @@ test('Basic and Pro demos include real dashboard components while retaining thei
   assert.match(pro, /Personal records/);
   assert.match(pro, /type="file"/);
   assert.match(pro, /held in memory only/);
-  assert.doesNotMatch(basic, /type="file"/);
+  assert.match(basic, /accept=".csv,text\/csv"/);
+  assert.doesNotMatch(basic, /accept="image\//);
   assert.doesNotMatch(basic, />Export CSV</);
 });

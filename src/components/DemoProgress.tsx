@@ -106,6 +106,7 @@ export function DemoProgress({
         showNotifControls
       />
       <ProgressionDashboard
+              onLogWorkout={onLogWorkout}
         demo
         plan={plan}
         profile={profile}
