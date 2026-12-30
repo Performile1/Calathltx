@@ -6,15 +6,19 @@ export function MemberDashboard({
   signedIn,
   onSignIn,
   children,
+  onboarding,
 }: {
   signedIn: boolean;
   onSignIn: () => void;
   children: ReactNode;
+  onboarding?: ReactNode;
 }) {
   const { locale } = useI18n();
   const sv = locale === 'sv';
+  if (signedIn && onboarding)
+    return <section aria-label="Dashboard">{onboarding}</section>;
   return (
-    <section aria-label="Dashboard">
+    <section aria-label="Dashboard" className="member-workspace">
       <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 space-y-4">
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <p>
@@ -25,7 +29,7 @@ export function MemberDashboard({
       </div>
       {signedIn && <DashboardQuickNav />}
       <MemberOnly signedIn={signedIn} onSignIn={onSignIn}>
-        {children}
+        <div className="member-content">{children}</div>
       </MemberOnly>
     </section>
   );

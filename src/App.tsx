@@ -1,3 +1,5 @@
+import {MemberSetup} from './components/MemberSetup';
+import {needsPlanSetup,onboardingDestination} from './utils/memberJourney';
 import {communityAction} from './services/community';
 import {MemberWellness} from './components/MemberWellness';
 import {appendWorkoutSafely} from './utils/gymWorkouts';
@@ -154,7 +156,8 @@ function getInitialViewMode(): 'site' | 'app' {
 }
 
 export default function App() {
-  const page = new URLSearchParams(window.location.search).get('page');
+  const [page,setPage] = useState(()=>new URLSearchParams(window.location.search).get('page'));
+  useEffect(()=>{const update=()=>setPage(new URLSearchParams(window.location.search).get('page'));window.addEventListener('popstate',update);return()=>window.removeEventListener('popstate',update);},[]);
   const isShop = page === 'shop';
   const isPrivacy = page === 'privacy';
   const isDashboard = page === 'dashboard';
@@ -171,6 +174,8 @@ export default function App() {
     && user?.uid === cmsOwnerUid && user.authSource === 'firebase';
   const [plan, setPlan] = useState<UserPlan>(() => privateSessionUid()?loadUser()?.plan ?? 'basic':'basic');
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
+  const hadCompletedSetup=useRef(!needsPlanSetup(profile));
+  useEffect(()=>{const completed=!needsPlanSetup(profile);if(completed&&!hadCompletedSetup.current&&isDashboard){requestAnimationFrame(()=>{const id=window.location.hash==='#timer'?'timer':'schema';document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});});}hadCompletedSetup.current=completed;},[profile.onboardingCompletedAt,isDashboard]);
   const [workouts, setWorkouts] = useState<WorkoutLog[]>(() => loadWorkouts());
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>(() =>
     loadMeasurements()
@@ -186,7 +191,10 @@ export default function App() {
   const [viewMode, setViewMode] = useState<'site' | 'app'>(() =>
     getInitialViewMode()
   );
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(()=>new URLSearchParams(window.location.search).get('signup')==='1');
+  const [authInitialMode,setAuthInitialMode]=useState<'login'|'register'>(()=>new URLSearchParams(window.location.search).get('signup')==='1'?'register':'login');
+  function openRegistration(){setAuthInitialMode('register');setAuthModalOpen(true);}
+  function openLogin(){setAuthInitialMode('login');setAuthModalOpen(true);}
   const [docsModalOpen, setDocsModalOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   useEffect(() => {
@@ -254,6 +262,11 @@ export default function App() {
   );
 
   useEffect(() => { const update=()=>{if(auth.currentUser)void initializeAccount(auth.currentUser);};window.addEventListener('family-membership-changed',update);return()=>window.removeEventListener('family-membership-changed',update);},[]);
+
+  useEffect(()=>{
+    const destination=onboardingDestination({verified:!!auth.currentUser?.emailVerified,signedIn:user?.authSource==='firebase',incomplete:needsPlanSetup(profile),page,app:viewMode==='app'});
+    if(destination){const url=new URL(window.location.href);url.searchParams.set('page',destination);url.searchParams.delete('signup');url.hash='schema';window.history.replaceState(null,'',url);setPage(destination);setAuthModalOpen(false);}
+  },[user?.uid,user?.authSource,profile.onboardingCompletedAt,page,viewMode]);
 
   // Run automatic unpaid suspension check on initial app load
   useEffect(() => {
@@ -561,7 +574,8 @@ export default function App() {
       return;
     }
     setActiveDayIndex(day.dayIndex);
-    scrollToId('timer');
+    window.history.replaceState(null,'',`${window.location.pathname}${window.location.search}#timer`);
+    requestAnimationFrame(()=>scrollToId('timer'));
   }
 
   function handleLogWorkout(entry: Omit<WorkoutLog, 'id'>) {
@@ -1085,7 +1099,7 @@ export default function App() {
           issue={accountIssue}
           busy={accountInitializing}
           onRetry={retryAccount}
-          onSignIn={() => setAuthModalOpen(true)}
+          onSignIn={openLogin}
         />
       )}
       {viewMode === 'app' ? (
@@ -1117,7 +1131,7 @@ export default function App() {
             onRemoveFriend={handleRemoveFriend}
             onNudgeFriend={handleNudgeFriend}
             onToggleTheme={handleToggleTheme}
-            onOpenAuth={() => setAuthModalOpen(true)}
+            onOpenAuth={openLogin}
             onGoogleSignIn={handleGoogleSignIn}
             onSignOut={handleSignOut}
             onOpenAdmin={openAdmin}
@@ -1134,8 +1148,9 @@ export default function App() {
             theme={theme}
             user={user}
             onToggleTheme={handleToggleTheme}
-            onPrimaryAction={() => isDashboard && user ? scrollToId('timer') : window.location.assign('/?page=dashboard#timer')}
-            onOpenAuth={() => setAuthModalOpen(true)}
+            primaryLabel={user&&needsPlanSetup(profile)?({sv:'Bygg min plan',en:'Build my plan',fr:'Créer mon programme',de:'Meinen Plan erstellen'}[locale]):undefined}
+            onPrimaryAction={() => isDashboard && user ? scrollToId(needsPlanSetup(profile)?'schema':'timer') : window.location.assign(user?'/?page=dashboard#timer':'/?page=dashboard&signup=1#schema')}
+            onOpenAuth={openLogin}
             onOpenAdmin={openAdmin}
         canOpenAdmin={canOpenAdmin}
             onOpenAppMode={() => window.location.assign('/?mode=app')}
@@ -1175,7 +1190,7 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAuthModalOpen(true)}
+                    onClick={openLogin}
                     className="inline-flex min-h-[34px] items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
                   >
                     {adminCopy.suspendedContactBtn}
@@ -1191,7 +1206,7 @@ export default function App() {
           />
 
           <main>
-            {isPrivacy?<PrivacyPage/>:isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={() => setAuthModalOpen(true)}>
+            {isPrivacy?<PrivacyPage/>:isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={openLogin} onboarding={user&&needsPlanSetup(profile)?<MemberSetup onSignOut={handleSignOut}><OnboardingBuilder profile={profile} schedule={schedule} onSaveProfile={handleSaveProfile} onStartDay={handleStartDay}/></MemberSetup>:undefined}>
             {user&&new URLSearchParams(window.location.search).get('friendInvite')&&<AcceptFriendInvitation id={new URLSearchParams(window.location.search).get('friendInvite')!}/>}
             {user && (
               <GamificationSection
@@ -1224,7 +1239,7 @@ export default function App() {
               onAddFriend={handleAddFriend}
               onRemoveFriend={handleRemoveFriend}
               onNudgeFriend={handleNudgeFriend}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={openLogin}
             />
 
             </>}
@@ -1241,7 +1256,7 @@ export default function App() {
               }}
             />
             <MemberOffer/>
-            <CommunityHub onSignIn={() => setAuthModalOpen(true)} />
+            <CommunityHub onSignIn={openLogin} />
             </>}
             <OnboardingBuilder
               profile={profile}
@@ -1265,7 +1280,7 @@ export default function App() {
               plan={effectivePlan}
               userInjuries={profile.injuries}
               onUpgradeClick={() => scrollToId('medlemskap')}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={openLogin}
             />
 
             {user && (
@@ -1286,7 +1301,7 @@ export default function App() {
               onAcceptReferralDemo={handleAcceptReferralDemo}
               onCreateGiftSubscription={handleCreateGiftSubscription}
               onSelectPlanPreview={handleSelectPlan}
-              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAuth={openRegistration}
             />
             </MemberDashboard> : <>
 
@@ -1296,9 +1311,9 @@ export default function App() {
               user={null}
               plan="basic"
               completedCount={0}
-              onBuildSchedule={() => window.location.assign('/?page=dashboard#schema')}
+              onBuildSchedule={() => window.location.assign('/?page=dashboard&signup=1#schema')}
               onComparePlans={() => scrollToId('medlemskap')}
-              onOpenAuth={() => window.location.assign('/?page=dashboard')}
+              onOpenAuth={() => window.location.assign('/?page=dashboard&signup=1')}
               onOpenAppMode={() => window.location.assign('/?mode=app')}
             />
 
@@ -1313,7 +1328,7 @@ export default function App() {
             <SponsorBanners placement="before-exercises" />
             <ExerciseLibrary isLoggedIn={false} plan="basic" userInjuries={[]}
               onUpgradeClick={() => window.location.assign('/?page=dashboard#ovningar')}
-              onOpenAuth={() => window.location.assign('/?page=dashboard')} />
+              onOpenAuth={() => window.location.assign('/?page=dashboard&signup=1')} />
 
             <SponsorBanners placement="before-membership" />
             <MembershipSection
@@ -1327,7 +1342,7 @@ export default function App() {
               onAcceptReferralDemo={handleAcceptReferralDemo}
               onCreateGiftSubscription={handleCreateGiftSubscription}
               onSelectPlanPreview={(plan) => window.location.assign(`/?demo=${plan}`)}
-              onOpenAuth={() => window.location.assign('/?page=dashboard')}
+              onOpenAuth={() => window.location.assign('/?page=dashboard&signup=1')}
             />
             </>}
           </main>
@@ -1379,6 +1394,7 @@ export default function App() {
 
       <AuthModal
         open={authModalOpen}
+        initialMode={authInitialMode}
         user={user}
         plan={effectivePlan}
         members={members}

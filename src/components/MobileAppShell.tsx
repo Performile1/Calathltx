@@ -1,3 +1,5 @@
+import {MemberSetup} from './MemberSetup';
+import {needsPlanSetup} from '../utils/memberJourney';
 import {MemberWellness} from './MemberWellness';
 import { SignupSurveyCampaign } from './SignupSurvey';
 import { MemberNotifications } from './MemberNotifications';
@@ -158,6 +160,8 @@ export function MobileAppShell({
       setGoogleBusy(false);
     }
   }
+
+  if(user&&needsPlanSetup(profile))return <MemberSetup onSignOut={onSignOut}><OnboardingBuilder profile={profile} schedule={schedule} onSaveProfile={onSaveProfile} onStartDay={day=>{onStartDay(day);setActiveTab('train');setStartRequest(n=>n+1);}}/></MemberSetup>;
 
   // Focused mobile app sign-in gate when logged out (unless user chose to preview)
   if (!user && !guestPreviewing) {
@@ -360,7 +364,7 @@ export function MobileAppShell({
       </header>
 
       {/* Main Focused App Workspace */}
-      <main className="mx-auto w-full max-w-5xl flex-1 pb-24 md:pb-12">
+      <main className="member-workspace member-content mx-auto w-full max-w-6xl flex-1 pb-24 md:pb-12">
         {user && <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />}
         <div hidden={activeTab !== 'wellness'}>
           <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>

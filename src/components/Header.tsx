@@ -20,6 +20,7 @@ interface HeaderProps {
   user: AppUser | null;
   onToggleTheme: () => void;
   onPrimaryAction: () => void;
+  primaryLabel?: string;
   onOpenAuth: () => void;
   onOpenAdmin: () => void;
   canOpenAdmin?: boolean;
@@ -32,6 +33,7 @@ export function Header({
   user,
   onToggleTheme,
   onPrimaryAction,
+  primaryLabel,
   onOpenAuth,
   onOpenAdmin,
   canOpenAdmin = false,
@@ -150,7 +152,7 @@ export function Header({
             onClick={onPrimaryAction}
             className="hidden sm:inline-flex h-9 items-center justify-center rounded-lg bg-[var(--accent-primary)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-primary-hover)] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {t.nav.startBtn}
+            {primaryLabel || t.nav.startBtn}
           </button>
 
           <button
@@ -237,7 +239,7 @@ export function Header({
               }}
               className="mt-2 flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[var(--accent-primary)] px-4 text-sm font-semibold text-white"
             >
-              {t.nav.startBtn}
+              {primaryLabel || t.nav.startBtn}
             </button>
           </div>
         </nav>

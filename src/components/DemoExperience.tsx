@@ -1,3 +1,5 @@
+import {MemberSetup} from './MemberSetup';
+import {OnboardingBuilder} from './OnboardingBuilder';
 import {DemoMealPlanner} from './MemberWellness';
 import { DemoProgress } from './DemoProgress';
 import { sampleWorkouts } from '../utils/demoProgress';
@@ -16,11 +18,12 @@ import type { DemoMode } from '../utils/demoMode';
 export { parseDemoMode } from '../utils/demoMode';
 export function DemoExperience({ mode }: { mode: DemoMode }) {
   const [locale, setLocale] = useState<Locale>('en');
-  const [tab, setTab] = useState<'library' | 'train' | 'progress' | 'wellness'>(() =>
+  const [demoProfile,setDemoProfile]=useState(()=>structuredClone(DEFAULT_PROFILE));
+  const [tab, setTab] = useState<'library' | 'train' | 'progress' | 'wellness' | 'setup'>(() =>
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('tab') === 'progress'
       ? 'progress'
-      : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'wellness' ? 'wellness' : 'library'
+      : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'wellness' ? 'wellness' : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab')==='setup' ? 'setup' : 'library'
   );
   const [notice, setNotice] = useState('');
   const [demoWorkouts, setDemoWorkouts] =
@@ -37,12 +40,12 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
   const schedule = useMemo(
     () =>
       generateWeeklySchedule(
-        DEFAULT_PROFILE,
+        demoProfile,
         applyCatalogPolicy(EXERCISES, records).filter(
           (e) => mode === 'pro' || !e.isPro
         )
       ),
-    [records, mode]
+    [records, mode, demoProfile]
   );
   return (
     <I18nContext.Provider
@@ -54,7 +57,7 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
         formatNumber: (n) => String(n),
       }}
     >
-      <main className="min-h-screen bg-[var(--bg-canvas)] p-4 text-[var(--text-primary)]">
+      <main className="member-workspace member-content min-h-screen bg-[var(--bg-canvas)] p-4 text-[var(--text-primary)]">
         <div className="mx-auto max-w-6xl space-y-4">
           <header className="experience-card">
             <a className="underline" href="/">
@@ -100,7 +103,7 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
             </label>
           </header>
           <nav className="flex flex-wrap gap-2">
-            {(['library', 'train', 'progress', 'wellness'] as const).map((t) => (
+            {(['setup', 'library', 'train', 'progress', 'wellness'] as const).map((t) => (
               <button
                 className="experience-button secondary"
                 key={t}
@@ -112,6 +115,7 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
             ))}
           </nav>
           <p role="status">{notice}</p>
+          {tab==='setup'&&(mode==='guest'?<p>Sign in to build your own saved plan. This demo does not create an account.</p>:<MemberSetup><OnboardingBuilder profile={demoProfile} schedule={schedule} onSaveProfile={setDemoProfile} onStartDay={()=>{setTab('train');setNotice('Demo plan in memory only; no account data saved.');}}/></MemberSetup>)}
           {tab === 'wellness' && (mode==='guest'?<p>Sign in to manage your own meals, family and assistant.</p>:<DemoMealPlanner/>)}
           {tab === 'library' && (
             <ExerciseLibrary

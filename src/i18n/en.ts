@@ -812,7 +812,7 @@ export const en: TranslationDictionary = {
     basicTagline: 'Everything you need for daily 15-minute home workouts.',
     proTagline: 'Full progression, advanced variants, form photos, and data export.',
     currentBasic: 'Current plan (Basic)',
-    createLocalBasic: 'Create local account (Basic)',
+    createLocalBasic: 'Create account & build my plan',
     switchToBasic: 'Switch back to Basic',
     goToCheckout: 'Go to Creem Checkout',
     testBasic: 'Preview Basic',

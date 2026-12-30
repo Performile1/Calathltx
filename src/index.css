@@ -172,3 +172,71 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Shared signed-in workspace. Public marketing, CMS, illustrations and modal
+   controls remain outside this scope. Day/night use the same semantic tokens. */
+.member-workspace {
+  --member-radius: 1rem;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+}
+.member-content {
+  padding-bottom: 2rem;
+  line-height: 1.55;
+}
+.member-content :where(#gamification, #progression, #vanner, #schema, #timer,
+  #ovningar, #workout-calendar, #community, #medlemskap) {
+  padding-block: 1.5rem;
+  background-color: transparent;
+  border-bottom-color: transparent;
+  scroll-margin-top: 12rem;
+}
+.member-content :where(.experience-card, div.rounded-xl.border,
+  section.rounded-xl.border, article.rounded-xl.border, form.rounded-xl.border) {
+  border-radius: var(--member-radius);
+}
+.member-content .experience-card {
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.025);
+}
+.member-content :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='color']), select, textarea) {
+  min-height: 44px;
+  border-radius: .65rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  max-width: 100%;
+}
+.member-content :where(textarea) { min-height: 6rem; }
+.member-content :where(label) { font-size: .875rem; }
+.member-content :where(button:not([aria-label]):not([role='tab']), .experience-button) {
+  min-height: 44px;
+  border-radius: .65rem;
+}
+.member-content :where(button:disabled) { cursor: not-allowed; opacity: .55; }
+.member-content :where(summary) {
+  min-height: 44px;
+  padding-block: .65rem;
+  cursor: pointer;
+}
+.member-content :where(h2) { letter-spacing: -.02em; }
+.member-content :where(h3) { letter-spacing: -.01em; }
+.member-content :where(fieldset) { min-width: 0; }
+.member-content :where(table) { font-variant-numeric: tabular-nums; }
+.member-content :where([role='status'], [role='alert']) { overflow-wrap: anywhere; }
+.member-content :where([role='alert']) {
+  padding: .75rem 1rem;
+  border: 1px solid var(--accent-warning);
+  border-radius: .65rem;
+  background: var(--accent-warning-soft);
+  color: var(--text-primary);
+}
+.member-content :where(input[type='checkbox'], input[type='radio'], input[type='range']) { accent-color: var(--accent-primary); }
+.member-setup #schema { padding-top: .5rem; }
+@media (max-width: 639px) {
+  .member-content :where(#gamification, #progression, #vanner, #schema, #timer,
+    #ovningar, #workout-calendar, #community, #medlemskap) { padding-block: 1rem; }
+  .member-content .experience-card { padding: 1rem; }
+  .member-content input:not([type='range']):not([type='checkbox']):not([type='radio']) { font-size: 1rem; }
+}

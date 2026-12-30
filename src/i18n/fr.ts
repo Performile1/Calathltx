@@ -812,7 +812,7 @@ export const fr: TranslationDictionary = {
     basicTagline: 'Tout pour réussir vos 15 minutes quotidiennes à la maison.',
     proTagline: 'Progression complète, variantes avancées, photos et export.',
     currentBasic: 'Offre actuelle (Basic)',
-    createLocalBasic: 'Créer un compte local (Basic)',
+    createLocalBasic: 'Créer mon compte et mon programme',
     switchToBasic: 'Revenir à Basic',
     goToCheckout: 'Aller sur Creem Checkout',
     testBasic: 'Aperçu Basic',
