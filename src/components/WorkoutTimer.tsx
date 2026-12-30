@@ -664,7 +664,7 @@ function WorkoutTimerRunner({
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
-          <div className="flex flex-col items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 lg:col-span-7">
+          <div className="flex flex-col items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-8 lg:col-span-7">
             <div className="flex w-full items-center justify-between text-xs text-[var(--text-muted)]">
               <span>
                 {finished ? t.timer.completedTag : currentSegment.label}
@@ -724,7 +724,7 @@ function WorkoutTimerRunner({
 
             <div className="w-full text-center">
               {!finished && (
-                <div className="mx-auto mb-4 w-full max-w-[300px]">
+                <div className="mx-auto mb-4 w-full max-w-[560px]">
                   <ExerciseVisual
                     exerciseId={currentSegment.exerciseId}
                     alt={currentSegment.exerciseName}
