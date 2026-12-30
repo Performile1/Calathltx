@@ -288,3 +288,10 @@
   .floating-assistant--app { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
   .floating-assistant--app .floating-assistant-panel:not([hidden]) { max-height: calc(100dvh - 11rem); }
 }
+
+.dashboard-panel > summary::-webkit-details-marker { display: none; }
+.dashboard-panel > summary::marker { content: ''; }
+.dashboard-panel[open] > summary .dashboard-panel-chevron { transform: rotate(180deg); }
+.dashboard-panel > summary:hover { background: var(--bg-subtle); }
+.dashboard-panel > summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.member-content .dashboard-panel { width: calc(100% - 2rem); }

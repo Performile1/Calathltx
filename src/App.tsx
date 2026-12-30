@@ -1,3 +1,5 @@
+import {DashboardPanel,revealDashboardTarget} from './components/DashboardPanel';
+import {Users,ChartNoAxesCombined,Utensils,Globe,BookOpen,CalendarDays,CreditCard,ClipboardList} from 'lucide-react';
 import {MemberSetup} from './components/MemberSetup';
 import {needsPlanSetup,onboardingDestination} from './utils/memberJourney';
 import {communityAction} from './services/community';
@@ -511,6 +513,7 @@ export default function App() {
   const reminder = useDailyReminder(Boolean(user) && (isDashboard || viewMode === 'app'), workouts, locale);
 
   function scrollToId(id: string) {
+    revealDashboardTarget(id);
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1217,7 +1220,7 @@ export default function App() {
             )}
 
             {user && <>
-            <ProgressionDashboard
+            <DashboardPanel title={locale==='sv'?'Framsteg och gympass':'Progress & gym workouts'} description={locale==='sv'?'Vikt, historik, import och diagram':'Weight, history, import and charts'} icon={ChartNoAxesCombined} defaultOpen><ProgressionDashboard
               onLogWorkout={handleLogWorkout}
               plan={effectivePlan}
               profile={profile}
@@ -1229,9 +1232,9 @@ export default function App() {
               onDeletePhoto={handleDeletePhoto}
               onDeleteWorkout={handleDeleteWorkout}
               onUpgradeClick={() => scrollToId('medlemskap')}
-            />
+            /></DashboardPanel>
 
-            <FriendsCompetitionSection
+            <DashboardPanel title={locale==='sv'?'Vänner och meddelanden':'Friends & messages'} description={locale==='sv'?'Bjud in, godkänn vänskap och skriv privat':'Invite, accept friendships and message privately'} icon={Users}><FriendsCompetitionSection
               user={user}
               userWeeklyWorkouts={userWeeklyWorkouts}
               userStreakDays={userStreakDays}
@@ -1240,11 +1243,11 @@ export default function App() {
               onRemoveFriend={handleRemoveFriend}
               onNudgeFriend={handleNudgeFriend}
               onOpenAuth={openLogin}
-            />
+            /></DashboardPanel>
 
             </>}
             {user && <>
-            <MemberWellness key={user.uid} workouts={workouts}/>
+            <DashboardPanel title={locale==='sv'?'Mat, återhämtning och familj':'Meals, recovery & family'} description={locale==='sv'?'Planera måltider, följ mål och hantera familjeplatser':'Plan meals, follow goals and manage family seats'} icon={Utensils}><MemberWellness key={user.uid} workouts={workouts}/></DashboardPanel>
             <SignupSurveyCampaign />
             <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
             <TodayWorkout
@@ -1256,14 +1259,14 @@ export default function App() {
               }}
             />
             <MemberOffer/>
-            <CommunityHub onSignIn={openLogin} />
+            <DashboardPanel title={locale==='sv'?'Community och belöningar':'Community & rewards'} description={locale==='sv'?'Dina erbjudanden och utmaningar':'Your offers and challenges'} icon={Globe}><CommunityHub onSignIn={openLogin} /></DashboardPanel>
             </>}
-            <OnboardingBuilder
+            <DashboardPanel title={locale==='sv'?'Min plan':'My plan'} description={locale==='sv'?'Veckoschema och profilinställningar':'Weekly schedule and profile settings'} icon={ClipboardList}><OnboardingBuilder
               profile={profile}
               schedule={schedule}
               onSaveProfile={handleSaveProfile}
               onStartDay={handleStartDay}
-            />
+            /></DashboardPanel>
 
             <MemberOnly signedIn={Boolean(user)}>
               <WorkoutTimer
@@ -1275,22 +1278,22 @@ export default function App() {
               />
             </MemberOnly>
             <SponsorBanners placement="before-exercises" />
-            <ExerciseLibrary
+            <DashboardPanel title={locale==='sv'?'Övningsbibliotek':'Exercise library'} description={locale==='sv'?'Teknik, bilder och alternativ':'Technique, images and alternatives'} icon={BookOpen}><ExerciseLibrary
               isLoggedIn={Boolean(user)}
               plan={effectivePlan}
               userInjuries={profile.injuries}
               onUpgradeClick={() => scrollToId('medlemskap')}
               onOpenAuth={openLogin}
-            />
+            /></DashboardPanel>
 
             {user && (
-              <WorkoutCalendar
+              <DashboardPanel title={locale==='sv'?'Träningskalender':'Workout calendar'} description={locale==='sv'?'Dagar, pass och kontinuitet':'Days, workouts and consistency'} icon={CalendarDays}><WorkoutCalendar
                 workouts={workouts}
                 onLogWorkout={handleLogWorkout}
                 onDeleteWorkout={handleDeleteWorkout}
-              />
+              /></DashboardPanel>
             )}
-            <MembershipSection
+            <DashboardPanel title={locale==='sv'?'Mitt medlemskap':'My membership'} description={locale==='sv'?'Planer, priser och kontoalternativ':'Plans, pricing and account options'} icon={CreditCard}><MembershipSection
               user={user}
               plan={effectivePlan}
               pricing={pricing}
@@ -1302,7 +1305,7 @@ export default function App() {
               onCreateGiftSubscription={handleCreateGiftSubscription}
               onSelectPlanPreview={handleSelectPlan}
               onOpenAuth={openRegistration}
-            />
+            /></DashboardPanel>
             </MemberDashboard> : <>
 
             <LandingHero

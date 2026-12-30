@@ -197,7 +197,7 @@ export function FriendsCompetitionSection({
     setEmail('');
   }
 
-  if(!demo)return <section id="vanner" className="scroll-mt-48"><div id="friend-messages" className="scroll-mt-48">{user?.authSource==='firebase'&&<><FriendInvitations/><FriendMessages/></>}</div></section>;
+  if(!demo)return <section id="vanner" className="scroll-mt-48"><div id="friend-messages" className="scroll-mt-48">{user?.authSource==='firebase'&&<div className="grid items-start gap-4 xl:grid-cols-2 mx-auto max-w-6xl p-4 sm:p-6"><FriendInvitations/><FriendMessages/></div>}</div></section>;
   return (
     <section
       id="vanner"

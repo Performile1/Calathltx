@@ -1,25 +1,68 @@
+import { revealDashboardTarget } from './DashboardPanel';
+import {
+  Trophy,
+  Bell,
+  ChartNoAxesCombined,
+  Dumbbell,
+  Scale,
+  Camera,
+  MessageCircle,
+  Users,
+  CalendarDays,
+  ClipboardList,
+  Timer,
+  BookOpen,
+  Globe,
+  Utensils,
+  Heart,
+  UserRound,
+  ShieldCheck,
+  CreditCard,
+  type LucideIcon,
+} from 'lucide-react';
 import { useI18n } from '../i18n';
 export const DASHBOARD_SECTIONS = [
   ['gamification', 'XP & achievements', 'XP och prestationer'],
   ['workout-reminders', 'Reminders', 'Påminnelser'],
   ['progression', 'Progress & measurements', 'Framsteg och mått'],
-  ['gym-workouts','Workouts / gym import','Gympass / import'],
+  ['gym-workouts', 'Workouts / gym import', 'Gympass / import'],
   ['body-measurements', 'Log weight', 'Logga vikt'],
   ['progress-photos', 'Progress photos', 'Progressbilder'],
-  ['friend-messages','Messages','Meddelanden'],
+  ['friend-messages', 'Messages', 'Meddelanden'],
   ['vanner', 'Friends', 'Vänner'],
   ['workout-calendar', 'Calendar', 'Kalender'],
   ['schema', 'My plan / edit profile', 'Min plan / redigera profil'],
   ['timer', 'Workout timer', 'Träningstimer'],
   ['ovningar', 'Exercises', 'Övningar'],
   ['community', 'Community & rewards', 'Community och belöningar'],
-  ['meal-planner','Meal planner','Måltidsplanerare'],
-  ['recovery-days','Recovery & goals','Återhämtning och mål'],
-  ['family-membership','Family membership','Familjemedlemskap'],
-  ['training-assistant','Training assistant','Träningsassistent'],
-  ['account-data','Your data','Dina uppgifter'],
+  ['meal-planner', 'Meal planner', 'Måltidsplanerare'],
+  ['recovery-days', 'Recovery & goals', 'Återhämtning och mål'],
+  ['family-membership', 'Family membership', 'Familjemedlemskap'],
+  ['training-assistant', 'Training assistant', 'Träningsassistent'],
+  ['account-data', 'Your data', 'Dina uppgifter'],
   ['medlemskap', 'Membership', 'Medlemskap'],
 ] as const;
+const ICONS: Record<string, LucideIcon> = {
+  gamification: Trophy,
+  'workout-reminders': Bell,
+  progression: ChartNoAxesCombined,
+  'gym-workouts': Dumbbell,
+  'body-measurements': Scale,
+  'progress-photos': Camera,
+  'friend-messages': MessageCircle,
+  vanner: Users,
+  'workout-calendar': CalendarDays,
+  schema: ClipboardList,
+  timer: Timer,
+  ovningar: BookOpen,
+  community: Globe,
+  'meal-planner': Utensils,
+  'recovery-days': Heart,
+  'family-membership': Users,
+  'training-assistant': MessageCircle,
+  'account-data': ShieldCheck,
+  medlemskap: CreditCard,
+};
 export function DashboardQuickNav() {
   const { locale } = useI18n(),
     sv = locale === 'sv';
@@ -38,11 +81,7 @@ export function DashboardQuickNav() {
               const id = e.target.value;
               if (DASHBOARD_SECTIONS.some(([key]) => key === id)) {
                 window.location.hash = id;
-                const target = document.getElementById(id);
-                if (target) {
-                  target.tabIndex = -1;
-                  target.focus({ preventScroll: true });
-                }
+                revealDashboardTarget(id, true);
               }
             }}
           >
@@ -56,13 +95,18 @@ export function DashboardQuickNav() {
             ))}
           </select>
         </label>
-        <div className="hidden lg:flex flex-wrap gap-2">
+        <div className="hidden lg:flex gap-2 overflow-x-auto pb-1">
           {DASHBOARD_SECTIONS.map(([id, en, svLabel]) => (
             <a
               key={id}
-              className="inline-flex min-h-[40px] items-center rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg-subtle)] focus-visible:outline focus-visible:outline-2"
+              onClick={() => revealDashboardTarget(id, true)}
+              className="inline-flex shrink-0 gap-2 min-h-[44px] items-center rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg-subtle)] focus-visible:outline focus-visible:outline-2"
               href={`#${id}`}
             >
+              {(() => {
+                const Icon = ICONS[id] || UserRound;
+                return <Icon className="h-4 w-4" aria-hidden="true" />;
+              })()}
               {sv ? svLabel : en}
             </a>
           ))}
