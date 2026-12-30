@@ -1,3 +1,4 @@
+import { FloatingAssistant } from './FloatingAssistant';
 import { useEffect, useState } from 'react';
 import { communityAction } from '../services/community';
 import { WELLNESS_DEFAULT, goalCheckIn } from '../../functions/wellnessDomain';
@@ -20,9 +21,11 @@ function download(name: string, data: unknown) {
 export function MemberWellness({
   workouts = [],
   onNavigate,
+  appMode = false,
 }: {
   workouts?: { date: string; completed: boolean }[];
   onNavigate?: (id: string) => void;
+  appMode?: boolean;
 }) {
   const [foodBusy, setFoodBusy] = useState(false);
   const [state, setState] = useState<Wellness | null>(null),
@@ -61,6 +64,27 @@ export function MemberWellness({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty, busy, foodBusy]);
+  async function saveWellness() {
+    if (!state || busy || foodBusy) return;
+
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const d = await communityAction<{
+        state: Wellness;
+        revision: number;
+      }>('saveWellness', { state, revision });
+      setState(d.state);
+      setBaseline(JSON.stringify(d.state));
+      setRevision(d.revision);
+      setNotice('Sparat på servern. / Saved on server.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Save failed; draft retained');
+    } finally {
+      setBusy(false);
+    }
+  }
   if (!state)
     return (
       <section className="experience-card">
@@ -125,23 +149,6 @@ export function MemberWellness({
         <fieldset disabled={busy || foodBusy} className="space-y-8">
           <MealsEditor state={state} onChange={setState} onBusy={setFoodBusy} />
           <RecoveryEditor state={state} onChange={setState} />
-          <CoachChat
-            consent={state.coachConsent}
-            dirty={dirty}
-            onNavigate={onNavigate}
-          />
-          <label className="flex gap-2">
-            <input
-              type="checkbox"
-              checked={state.coachConsent}
-              onChange={(e) =>
-                setState({ ...state, coachConsent: e.target.checked })
-              }
-            />
-            Jag samtycker till den beskrivna AI-behandlingen av min fråga och
-            den begränsade sammanfattningen. Kan återkallas här. / I consent to
-            the described AI processing.
-          </label>
         </fieldset>
         <p className="font-semibold">
           {dirty
@@ -152,27 +159,7 @@ export function MemberWellness({
           <button
             className="experience-button"
             disabled={busy || foodBusy || !dirty}
-            onClick={async () => {
-              setBusy(true);
-              setError('');
-              setNotice('');
-              try {
-                const d = await communityAction<{
-                  state: Wellness;
-                  revision: number;
-                }>('saveWellness', { state, revision });
-                setState(d.state);
-                setBaseline(JSON.stringify(d.state));
-                setRevision(d.revision);
-                setNotice('Sparat på servern. / Saved on server.');
-              } catch (e) {
-                setError(
-                  e instanceof Error ? e.message : 'Save failed; draft retained'
-                );
-              } finally {
-                setBusy(false);
-              }
-            }}
+            onClick={() => void saveWellness()}
           >
             Spara måltider, mål och samtycke / Save wellness
           </button>
@@ -206,6 +193,61 @@ export function MemberWellness({
           <p role="alert">{error} · Utkastet är kvar. / Draft retained.</p>
         )}
       </section>
+      <FloatingAssistant appMode={appMode} dirty={dirty}>
+        <CoachChat
+          consent={state.coachConsent}
+          dirty={dirty}
+          compact
+          onNavigate={(id) => {
+            window.dispatchEvent(new Event('member-coach-minimize'));
+            if (onNavigate) onNavigate(id);
+            else {
+              window.location.hash = id;
+              document
+                .getElementById(id)
+                ?.scrollIntoView({ behavior: 'smooth' });
+            }
+          }}
+        />
+        <label className="flex gap-2">
+          <input
+            type="checkbox"
+            disabled={busy || foodBusy}
+            checked={state.coachConsent}
+            onChange={(e) =>
+              setState({ ...state, coachConsent: e.target.checked })
+            }
+          />
+          Jag samtycker till den beskrivna AI-behandlingen av min fråga och den
+          begränsade sammanfattningen. Kan återkallas här. / I consent to the
+          described AI processing.
+        </label>
+
+        <p className="text-xs font-semibold" role="status">
+          {dirty
+            ? 'Osparade ändringar / Unsaved changes'
+            : notice || 'Inga osparade ändringar / No unsaved changes'}
+        </p>
+        <button
+          type="button"
+          className="experience-button"
+          disabled={busy || foodBusy || !dirty}
+          onClick={() => void saveWellness()}
+        >
+          {busy
+            ? 'Sparar… / Saving…'
+            : 'Spara samtycke och ändringar / Save consent & changes'}
+        </button>
+        {dirty && (
+          <p className="text-xs">
+            Sparar även måltids- och måländringar i detta utkast. / Also saves
+            meal and goal edits in this draft.
+          </p>
+        )}
+        {error && (
+          <p role="alert">{error} · Utkastet behålls. / Draft retained.</p>
+        )}
+      </FloatingAssistant>
       <FamilyMembership />
       <AccountDataTools />
     </div>
@@ -298,7 +340,31 @@ export function DemoMealPlanner() {
       </p>
       <MealsEditor state={state} onChange={setState} lookupEnabled={false} />
       <RecoveryEditor state={state} onChange={setState} />
-      <CoachChat consent={false} dirty={false} />
+      <FloatingAssistant dirty={state.coachConsent}>
+        <CoachChat compact consent={false} dirty={false} />
+        <label className="flex gap-2">
+          <input
+            type="checkbox"
+            checked={state.coachConsent}
+            onChange={(e) =>
+              setState({ ...state, coachConsent: e.target.checked })
+            }
+          />
+          Jag samtycker till beskriven AI-behandling / I consent to the
+          described AI processing (demo)
+        </label>
+        <p role="status">
+          {state.coachConsent
+            ? 'Osparade ändringar (demo) / Unsaved demo changes'
+            : 'Demo: samtycke sparas inte. / Consent is not saved.'}
+        </p>
+        <button className="experience-button" disabled>
+          Spara samtycke / Save consent (demo)
+        </button>
+        <p className="text-xs">
+          Isolerad demo: ingen sparning eller modellbegäran.
+        </p>
+      </FloatingAssistant>
     </div>
   );
 }

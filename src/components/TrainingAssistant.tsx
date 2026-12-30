@@ -5,10 +5,12 @@ export function CoachChat({
   consent,
   dirty,
   onNavigate,
+  compact = false,
 }: {
   consent: boolean;
   dirty: boolean;
   onNavigate?: (id: string) => void;
+  compact?: boolean;
 }) {
   const { locale } = useI18n();
   const [question, setQuestion] = useState(''),
@@ -25,25 +27,35 @@ export function CoachChat({
   }, [consent]);
   return (
     <section id="training-assistant" className="space-y-3 scroll-mt-48">
-      <h2 className="text-2xl font-bold">
-        Min träningsassistent / My training assistant
-      </h2>
+      {!compact && (
+        <h2 className="text-2xl font-bold">
+          Min träningsassistent / My training assistant
+        </h2>
+      )}
       <p>
         Hjälp med små steg mot ditt mål, progression och återhämtning. AI-svar
         kan vara fel. Ingen diagnos, automatisk loggning, betalning eller
         bakgrundspåminnelse. / Read-only AI guidance, not medical advice.
       </p>
-      <p>
-        Efter samtycke skickas din fråga, mål, antal sparade träningsdagar och
-        en återhämtningssignal via Vercel AI Gateway till modellleverantören.
-        Vikt, mått, bilder, skadenoteringar och vänmeddelanden skickas inte
-        automatiskt. Skriv inte känsliga detaljer i chatten. Historiken sparas
-        inte i appen; leverantörens behandling regleras separat.
-      </p>
+      <details open={!compact}>
+        <summary className="font-semibold underline">
+          {locale === 'sv'
+            ? 'Integritet och AI-behandling'
+            : 'Privacy & AI processing'}
+        </summary>
+        <p className="mt-2">
+          Efter samtycke skickas din fråga, mål, antal sparade träningsdagar och
+          en återhämtningssignal via Vercel AI Gateway till modellleverantören.
+          Vikt, mått, bilder, skadenoteringar och vänmeddelanden skickas inte
+          automatiskt. Skriv inte känsliga detaljer i chatten. Historiken sparas
+          inte i appen; leverantörens behandling regleras separat.
+        </p>
+      </details>
       <form
         className="space-y-3"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (busy || !consent || dirty) return;
           setBusy(true);
           setError('');
           setAnswer('');
@@ -91,7 +103,7 @@ export function CoachChat({
       </form>
       {(!consent || dirty) && (
         <p>
-          Spara samtycke och aktuella mål nedan först. / Save consent and
+          Spara samtycke och aktuella ändringar först. / Save consent and
           current goals first.
         </p>
       )}
