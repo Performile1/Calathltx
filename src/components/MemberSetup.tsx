@@ -1,3 +1,4 @@
+import {CheckCircle2} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
 export function MemberSetup({
@@ -71,7 +72,7 @@ export function MemberSetup({
           className="mt-5 grid gap-2 text-sm sm:grid-cols-3"
         >
           <li className="rounded-lg bg-[var(--accent-success-soft)] p-3">
-            {copy[2]} ✓
+            {copy[2]} <CheckCircle2 className="inline h-4 w-4 ml-1" aria-hidden="true"/>
           </li>
           <li
             aria-current="step"
