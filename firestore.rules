@@ -145,6 +145,18 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // Feature settings contain public plan information and non-secret assistant limits.
+    // All mutations and private access use authenticated callable authorization/audit.
+    match /settings/memberFeatures { allow get: if true; allow list, write: if false; }
+    match /memberWellness/{uid} { allow read, write: if false; }
+    match /families/{id} { allow read, write: if false; }
+    match /familyMemberships/{uid} { allow read, write: if false; }
+    match /familyInvitations/{id} { allow read, write: if false; }
+    match /foodUsage/{uid} { allow read, write: if false; }
+    match /coachUsage/{uid} { allow read, write: if false; }
+    match /coachGlobalUsage/{day} { allow read, write: if false; }
+    match /privacyRequests/{uid} { allow read, write: if false; }
+
     // ---- Startup Connection Check ----
     match /test/connection {
       allow get: if true;

@@ -1,3 +1,5 @@
+import {communityAction} from './services/community';
+import {MemberWellness} from './components/MemberWellness';
 import {appendWorkoutSafely} from './utils/gymWorkouts';
 import {MemberOffer} from './components/MemberOffer';
 import {AcceptFriendInvitation} from './components/FriendInvitations';
@@ -251,6 +253,8 @@ export default function App() {
     []
   );
 
+  useEffect(() => { const update=()=>{if(auth.currentUser)void initializeAccount(auth.currentUser);};window.addEventListener('family-membership-changed',update);return()=>window.removeEventListener('family-membership-changed',update);},[]);
+
   // Run automatic unpaid suspension check on initial app load
   useEffect(() => {
     const initialMembers = loadMembers();
@@ -283,6 +287,9 @@ export default function App() {
         attempt !== accountAttempt.current ||
         auth.currentUser?.uid !== fbUser.uid
       ) return;
+      let familyPlan: string | null = null;
+      try { familyPlan = (await withDeadline(communityAction<{plan:string|null}>('familyAccess'),8000,'Family lookup timed out')).plan; } catch { /* Older backend: no family entitlement inferred. */ }
+      if(attempt !== accountAttempt.current || auth.currentUser?.uid !== fbUser.uid) return;
       const role = admin ? 'admin' : 'member';
       const appUser: AppUser = {
         uid: fbUser.uid,
@@ -290,7 +297,7 @@ export default function App() {
         displayName: account.displayName,
         role,
         status: 'active',
-        plan: role === 'admin' ? 'pro' : account.plan,
+        plan: role === 'admin' || familyPlan === 'pro' ? 'pro' : account.plan,
         authSource: 'firebase',
         theme: account.theme,
         locale: account.locale,
@@ -1222,6 +1229,7 @@ export default function App() {
 
             </>}
             {user && <>
+            <MemberWellness key={user.uid} workouts={workouts}/>
             <SignupSurveyCampaign />
             <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
             <TodayWorkout

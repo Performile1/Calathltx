@@ -1,3 +1,4 @@
+import {DemoMealPlanner} from './MemberWellness';
 import { DemoProgress } from './DemoProgress';
 import { sampleWorkouts } from '../utils/demoProgress';
 import type { WorkoutLog } from '../types/calcomp';
@@ -15,11 +16,11 @@ import type { DemoMode } from '../utils/demoMode';
 export { parseDemoMode } from '../utils/demoMode';
 export function DemoExperience({ mode }: { mode: DemoMode }) {
   const [locale, setLocale] = useState<Locale>('en');
-  const [tab, setTab] = useState<'library' | 'train' | 'progress'>(() =>
+  const [tab, setTab] = useState<'library' | 'train' | 'progress' | 'wellness'>(() =>
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('tab') === 'progress'
       ? 'progress'
-      : 'library'
+      : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'wellness' ? 'wellness' : 'library'
   );
   const [notice, setNotice] = useState('');
   const [demoWorkouts, setDemoWorkouts] =
@@ -99,7 +100,7 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
             </label>
           </header>
           <nav className="flex flex-wrap gap-2">
-            {(['library', 'train', 'progress'] as const).map((t) => (
+            {(['library', 'train', 'progress', 'wellness'] as const).map((t) => (
               <button
                 className="experience-button secondary"
                 key={t}
@@ -111,6 +112,7 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
             ))}
           </nav>
           <p role="status">{notice}</p>
+          {tab === 'wellness' && (mode==='guest'?<p>Sign in to manage your own meals, family and assistant.</p>:<DemoMealPlanner/>)}
           {tab === 'library' && (
             <ExerciseLibrary
               isLoggedIn={mode !== 'guest'}

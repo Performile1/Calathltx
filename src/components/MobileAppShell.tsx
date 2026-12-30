@@ -1,3 +1,4 @@
+import {MemberWellness} from './MemberWellness';
 import { SignupSurveyCampaign } from './SignupSurvey';
 import { MemberNotifications } from './MemberNotifications';
 import { MemberOnly } from './MemberOnly';
@@ -7,6 +8,7 @@ import { TodayWorkout } from './TodayWorkout';
 import { useState } from 'react';
 import {
   Dumbbell,
+  Sparkles,
   Globe,
   LogOut,
   Moon,
@@ -49,7 +51,7 @@ import { ProgressionDashboard } from './ProgressionDashboard';
 import { WorkoutTimer } from './WorkoutTimer';
 
 export type AppTab =
-  'train' | 'exercises' | 'progress' | 'leaderboard' | 'community' | 'account';
+  'train' | 'exercises' | 'progress' | 'leaderboard' | 'community' | 'account' | 'wellness';
 
 interface MobileAppShellProps {
   theme: ThemeMode;
@@ -140,6 +142,7 @@ export function MobileAppShell({
     { id: 'leaderboard', label: copy.tabs.leaderboard, icon: Trophy },
     { id: 'community', label: 'Community', icon: Globe },
     { id: 'account', label: copy.tabs.account, icon: User },
+    { id: 'wellness', label: locale==='sv'?'Mat & AI':'Meals & AI', icon: Sparkles },
   ];
 
   async function handleGoogleClick() {
@@ -321,7 +324,7 @@ export function MobileAppShell({
           {/* Desktop horizontal tab bar */}
           <nav
             aria-label={copy.appModeLabel}
-            className="hidden md:flex items-center gap-1"
+            className="hidden md:flex min-w-0 items-center gap-1 overflow-x-auto"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -359,6 +362,11 @@ export function MobileAppShell({
       {/* Main Focused App Workspace */}
       <main className="mx-auto w-full max-w-5xl flex-1 pb-24 md:pb-12">
         {user && <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />}
+        <div hidden={activeTab !== 'wellness'}>
+          <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
+            {user&&<MemberWellness key={user.uid} workouts={workouts} onNavigate={id=>{setActiveTab(id==='timer'?'train':id==='gym-workouts'?'progress':'wellness');setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}),0);}}/>}
+          </MemberOnly>
+        </div>
         {activeTab === 'community' && (
           <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
             <CommunityHub onSignIn={onOpenAuth} />
@@ -414,7 +422,7 @@ export function MobileAppShell({
                       key={day.dayKey}
                       type="button"
                       onClick={() => onSelectDay(day.dayIndex)}
-                      className={`inline-flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-3.5 py-1.5 text-left transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`inline-flex min-w-0 min-h-[44px] flex-col items-center justify-center rounded-xl border px-3.5 py-1.5 text-left transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         isActive
                           ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
                           : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
@@ -699,7 +707,7 @@ export function MobileAppShell({
         aria-label={copy.appModeLabel}
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 backdrop-blur-md pb-safe md:hidden"
       >
-        <div className="grid h-15 grid-cols-6 items-center">
+        <div className="grid h-15 grid-cols-7 items-center">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -708,7 +716,7 @@ export function MobileAppShell({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
+                className={`flex min-w-0 min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
                   active
                     ? 'text-[var(--accent-primary)]'
                     : 'text-[var(--text-muted)]'

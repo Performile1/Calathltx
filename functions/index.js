@@ -1,3 +1,4 @@
+import { wellnessAction } from './wellnessActions.js';
 import {commerceAction} from './commercePolicy.js';
 import {invitationAction} from './friendInvitations.js';
 import {friendAction} from './friendMessages.js';
@@ -107,6 +108,7 @@ export const community = onCall(
           action: `callable-attempt:${String(action).slice(0, 80)}`,
           at: now,
         });
+      const wellnessResult=await wellnessAction({action,payload,uid,identity,admin,db,now,fail});if(wellnessResult!==undefined)return wellnessResult;
       const commerceResult=await commerceAction({action,payload,uid,admin,db,now,fail});if(commerceResult!==undefined)return commerceResult;
       const invitationResult=await invitationAction({action,payload,uid,identity,admin,db,now,fail});
       if(invitationResult!==undefined)return invitationResult;
