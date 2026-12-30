@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, LogOut, ShieldCheck, X } from 'lucide-react';
 import { ADMIN_COPY } from '../data/adminI18n';
 import { useI18n } from '../i18n';
@@ -13,6 +13,7 @@ import { AppUser, MemberRecord, UserPlan } from '../types/calcomp';
 
 interface AuthModalProps {
   open: boolean;
+  initialMode?: 'login'|'register';
   user: AppUser | null;
   plan: UserPlan;
   members: MemberRecord[];
@@ -33,6 +34,7 @@ interface AuthModalProps {
 
 export function AuthModal({
   open,
+  initialMode = 'login',
   user,
   plan,
   members,
@@ -48,7 +50,8 @@ export function AuthModal({
 }: AuthModalProps) {
   const { locale, t } = useI18n();
   const copy = ADMIN_COPY[locale].auth;
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  useEffect(()=>{if(open){setMode(initialMode);setError('');setNotice('');}},[open,initialMode]);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -112,7 +115,7 @@ export function AuthModal({
           name.trim() || normalizedEmail.split('@')[0]
         );
         setNotice(
-          'Verifieringsmejl skickat. Bekräfta adressen innan du loggar in. / Verification email sent; verify before signing in.'
+          locale==='sv'?'Verifieringsmejl skickat. Bekräfta adressen och logga in för att bygga din personliga träningsplan.':'Verification email sent. Verify your address and sign in to build your personal workout plan.'
         );
       } else {
         await passwordSignIn(normalizedEmail, password);
@@ -171,6 +174,7 @@ export function AuthModal({
           </button>
         </div>
 
+        {!user&&<p className="mt-4 rounded-lg bg-[var(--accent-soft)] p-3 text-sm">{locale==='sv'?'Nytt konto? Efter verifierad inloggning börjar du med åtta steg för din personliga träningsplan.':'New account? After verified sign-in, start with eight steps to build your personal workout plan.'}</p>}
         {notice && (
           <p role="status" className="mt-3 text-sm">
             {notice}
@@ -415,6 +419,7 @@ export function AuthModal({
                   </span>
                   <input
                     type="text"
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t.auth.namePlaceholder}
@@ -429,6 +434,7 @@ export function AuthModal({
                 </span>
                 <input
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -443,6 +449,7 @@ export function AuthModal({
                 </span>
                 <input
                   type="password"
+                  autoComplete={mode==='register'?'new-password':'current-password'}
                   required
                   minLength={6}
                   value={password}

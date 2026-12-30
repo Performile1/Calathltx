@@ -24,7 +24,12 @@ registerHooks({
   },
 });
 const { default: ApplicationRoot } = await import('../src/ApplicationRoot.tsx');
-async function renderPage(url: string, member: boolean, realSession = false) {
+async function renderPage(
+  url: string,
+  member: boolean,
+  realSession = false,
+  setupComplete = true
+) {
   const window = new Window({ url });
   for (const key of [
     'window',
@@ -58,7 +63,15 @@ async function renderPage(url: string, member: boolean, realSession = false) {
     openPrivateSession(
       'real-member',
       {
-        ...stateValues(structuredClone(PRIVATE_DEFAULT) as any),
+        ...stateValues({
+          ...structuredClone(PRIVATE_DEFAULT),
+          profile: {
+            ...PRIVATE_DEFAULT.profile,
+            ...(setupComplete
+              ? { onboardingCompletedAt: '2026-12-29T12:00:00Z' }
+              : {}),
+          },
+        } as any),
         calcomp_user_v2: {
           uid: 'real-member',
           email: 'member@example.invalid',
@@ -218,4 +231,30 @@ test('real signed-in Dashboard starts with achievements/reminders, then progress
     guest,
     /Jump to section|href="#gamification"|id="gamification"/
   );
+});
+
+test('a verified private session without a completed plan shows onboarding before any member dashboards', async () => {
+  const html = await renderPage(
+    'https://example.com/?page=dashboard',
+    false,
+    true,
+    false
+  );
+  assert.match(html, /Welcome! Build your personal plan/);
+  assert.match(html, /Step 1 of 8/);
+  assert.doesNotMatch(
+    html,
+    /Dashboard sections|Built-in 15-minute timer|Progression log &amp; insights|id="gamification"|id="meal-planner"/
+  );
+});
+test('incomplete installed-app account uses the same first-plan screen rather than starting a default workout', async () => {
+  const html = await renderPage(
+    'https://example.com/?mode=app',
+    false,
+    true,
+    false
+  );
+  assert.match(html, /Welcome! Build your personal plan/);
+  assert.match(html, /Step 1 of 8/);
+  assert.doesNotMatch(html, /Built-in 15-minute timer|id="timer"/);
 });

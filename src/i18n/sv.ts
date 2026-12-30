@@ -812,7 +812,7 @@ export const sv: TranslationDictionary = {
     basicTagline: 'Allt som behövs för dagliga 15-minuters pass hemma.',
     proTagline: 'Full progression, avancerade varianter, formfoton och dataexport.',
     currentBasic: 'Nuvarande plan (Basic)',
-    createLocalBasic: 'Skapa lokalt konto (Basic)',
+    createLocalBasic: 'Skapa konto och bygg min plan',
     switchToBasic: 'Byt tillbaka till Basic',
     goToCheckout: 'Gå till Creem Checkout',
     testBasic: 'Testa Basic-vy',
