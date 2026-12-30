@@ -368,7 +368,7 @@ export function MobileAppShell({
         {user && <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />}
         <div hidden={activeTab !== 'wellness'}>
           <MemberOnly signedIn={Boolean(user)} onSignIn={onOpenAuth}>
-            {user&&<MemberWellness key={user.uid} workouts={workouts} onNavigate={id=>{setActiveTab(id==='timer'?'train':id==='gym-workouts'?'progress':'wellness');setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}),0);}}/>}
+            {user&&<MemberWellness appMode key={user.uid} workouts={workouts} onNavigate={id=>{setActiveTab(id==='timer'?'train':id==='gym-workouts'?'progress':'wellness');setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}),0);}}/>}
           </MemberOnly>
         </div>
         {activeTab === 'community' && (
