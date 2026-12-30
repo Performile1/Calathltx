@@ -22,6 +22,7 @@ import {
 } from '../types/community';
 
 interface State {
+  readOnly: boolean;
   settings: CommunitySettings;
   ready: boolean;
   uid: string | null;
@@ -112,6 +113,7 @@ export function CommunityProvider({
   return (
     <Context.Provider
       value={{
+        readOnly,
         settings,
         ready,
         uid,

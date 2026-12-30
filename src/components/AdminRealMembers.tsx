@@ -1,3 +1,4 @@
+import {AdminWellnessReview} from './AdminWellnessReview';
 import {AdminFriendReview} from './AdminFriendReview';
 import { useState } from 'react';
 import { communityAction } from '../services/community';
@@ -265,6 +266,7 @@ export function AdminRealMembers() {
               </figure>
             ))}
           </div>
+          <AdminWellnessReview key={`wellness:${selected.uid}`} uid={selected.uid}/>
           <AdminFriendReview key={selected.uid} memberUid={selected.uid}/>
           <p>
             Rikta notiser i fliken Notifications & coupons genom att ange detta

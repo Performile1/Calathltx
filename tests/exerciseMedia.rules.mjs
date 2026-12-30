@@ -525,3 +525,12 @@ test('member offer is public get-only while billing preferences are owner-privat
  for(const db of [guest,member,adminDb()]){await assertSucceeds(getDoc(doc(db,'settings','memberOffer')));await assertFails(setDoc(doc(db,'settings','memberOffer'),{enabled:true}));await assertFails(setDoc(doc(db,'settings','billingPolicy'),{reminderFeeMinor:99999}));}
  await assertSucceeds(getDoc(doc(adminDb(),'settings','billingPolicy')));await assertFails(getDoc(doc(member,'settings','billingPolicy')));await assertFails(getDoc(doc(guest,'settings','billingPolicy')));
 });
+
+test('wellness, family, AI usage and deletion records are callable-only even for the owner',async()=>{
+  const member=env.authenticatedContext('alice',{email_verified:true,email:'alice@example.com'}).firestore();
+  const guest=env.unauthenticatedContext().firestore();
+  const paths=['memberWellness/alice','families/alice','familyMemberships/alice','familyInvitations/invite','coachUsage/alice','coachGlobalUsage/2026-12-30','foodUsage/alice','privacyRequests/alice'];
+  await env.withSecurityRulesDisabled(async ctx=>{for(const path of paths)await setDoc(doc(ctx.firestore(),path),{private:'data'});await setDoc(doc(ctx.firestore(),'settings/memberFeatures'),{family:{enabled:false}});});
+  for(const db of [member,guest,adminDb()])for(const path of paths){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{spoofed:true}));}
+  for(const db of [member,guest,adminDb()]){await assertSucceeds(getDoc(doc(db,'settings/memberFeatures')));await assertFails(setDoc(doc(db,'settings/memberFeatures'),{family:{enabled:true}}));}
+});

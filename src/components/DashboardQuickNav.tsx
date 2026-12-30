@@ -13,6 +13,11 @@ export const DASHBOARD_SECTIONS = [
   ['timer', 'Workout timer', 'Träningstimer'],
   ['ovningar', 'Exercises', 'Övningar'],
   ['community', 'Community & rewards', 'Community och belöningar'],
+  ['meal-planner','Meal planner','Måltidsplanerare'],
+  ['recovery-days','Recovery & goals','Återhämtning och mål'],
+  ['family-membership','Family membership','Familjemedlemskap'],
+  ['training-assistant','Training assistant','Träningsassistent'],
+  ['account-data','Your data','Dina uppgifter'],
   ['medlemskap', 'Membership', 'Medlemskap'],
 ] as const;
 export function DashboardQuickNav() {
