@@ -210,7 +210,7 @@
 }
 .member-content :where(textarea) { min-height: 6rem; }
 .member-content :where(label) { font-size: .875rem; }
-.member-content :where(button:not([aria-label]):not([role='tab']), .experience-button) {
+.member-content :where(button:not([aria-label]):not([role='tab']):not([tabindex='-1']), .experience-button) {
   min-height: 44px;
   border-radius: .65rem;
 }
