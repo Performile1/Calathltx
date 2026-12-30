@@ -1,3 +1,4 @@
+import { MessageCircle, Copy, RefreshCw, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { auth, onAuthStateChanged } from '../firebase';
 import { communityAction } from '../services/community';
@@ -309,46 +310,17 @@ export function FriendMessages() {
   }
   const relation = friends.find((r) => r.members.includes(selected || ''));
   return (
-    <section className="mx-auto max-w-6xl scroll-mt-48 px-4 py-8 space-y-4">
-      <h2 className="text-2xl font-bold">
-        {sv ? 'Vänner och meddelanden' : 'Friends & messages'}
-      </h2>
-      <p>
-        {sv
-          ? 'Dela ditt medlems-ID privat. Mottagaren behöver godkänna din förfrågan innan ni kan skriva. Lokala demovänner är inte kontakter.'
-          : 'Share your member ID privately. Both members must accept the friendship before messaging. Local demo friends are not contacts.'}
-      </p>
-      <p className="break-all">
-        {sv ? 'Ditt medlems-ID' : 'Your member ID'}: <code>{uid}</code>
-      </p>
-      <form
-        className="flex gap-2 flex-wrap"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run('requestFriend', { friendUid: target.trim() });
-        }}
-      >
-        <label>
-          {sv ? 'Vännens medlems-ID' : 'Friend member ID'}
-          <input
-            className="experience-input"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            required
-            maxLength={128}
-          />
-        </label>
-        <button className="experience-button" disabled={busy}>
-          {sv ? 'Skicka vänförfrågan' : 'Send friend request'}
-        </button>
-      </form>
-      <button
-        className="underline"
-        disabled={busy}
-        onClick={() => void refresh()}
-      >
-        {sv ? 'Uppdatera vänner' : 'Refresh friends'}
-      </button>
+    <section className="experience-card min-w-0 scroll-mt-48 space-y-4">
+      <FriendConnectCard
+        uid={uid}
+        target={target}
+        onTarget={setTarget}
+        busy={busy}
+        onRequest={() =>
+          void run('requestFriend', { friendUid: target.trim() })
+        }
+        onRefresh={() => void refresh()}
+      />
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {friends.map((r) => {
@@ -428,5 +400,122 @@ export function FriendMessages() {
         />
       )}
     </section>
+  );
+}
+
+export function FriendConnectCard({
+  uid,
+  target,
+  onTarget,
+  busy,
+  onRequest,
+  onRefresh,
+  preview = false,
+}: {
+  uid: string;
+  target: string;
+  onTarget: (v: string) => void;
+  busy: boolean;
+  onRequest: () => void;
+  onRefresh: () => void;
+  preview?: boolean;
+}) {
+  const { locale } = useI18n(),
+    sv = locale === 'sv';
+  const [copied, setCopied] = useState('');
+  return (
+    <>
+      <header className="flex items-start gap-3">
+        <span className="rounded-xl bg-[var(--accent-soft)] p-2.5 text-[var(--accent-primary)]">
+          <MessageCircle className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-xl font-bold">
+            {sv ? 'Vänner och meddelanden' : 'Friends & messages'}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            {sv
+              ? 'Har din vän redan ett konto? Använd medlems-ID. Ni kan skriva när vänskapen är accepterad.'
+              : 'Does your friend already have an account? Connect by member ID. Messaging opens after friendship is accepted.'}
+          </p>
+        </div>
+      </header>
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+        <p className="text-xs text-[var(--text-muted)]">
+          {sv
+            ? 'Ditt medlems-ID · dela privat'
+            : 'Your member ID · share privately'}
+        </p>
+        <div className="mt-1 flex items-start gap-2">
+          <code className="min-w-0 flex-1 break-all text-sm">{uid}</code>
+          <button
+            type="button"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--bg-subtle)]"
+            disabled={preview}
+            aria-label={sv ? 'Kopiera medlems-ID' : 'Copy member ID'}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(uid);
+                setCopied(sv ? 'Kopierat' : 'Copied');
+              } catch {
+                setCopied(
+                  sv ? 'Kopiera ID manuellt.' : 'Copy the ID manually.'
+                );
+              }
+            }}
+          >
+            <Copy className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        <p role="status" className="text-xs">
+          {copied}
+        </p>
+      </div>
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy && !preview) onRequest();
+        }}
+      >
+        <label className="block text-sm font-medium">
+          {sv ? 'Vännens medlems-ID' : 'Friend member ID'}
+          <input
+            className="experience-input"
+            value={target}
+            onChange={(e) => onTarget(e.target.value)}
+            required
+            maxLength={128}
+            placeholder={sv ? 'Klistra in medlems-ID' : 'Paste member ID'}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+        <button
+          className="experience-button gap-2"
+          disabled={busy || preview || !target.trim()}
+        >
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
+          {sv ? 'Skicka vänförfrågan' : 'Send friend request'}
+        </button>
+      </form>
+      <button
+        type="button"
+        className="experience-button secondary gap-2"
+        disabled={busy || preview}
+        onClick={onRefresh}
+      >
+        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+        {sv ? 'Uppdatera vänner' : 'Refresh friends'}
+      </button>
+      {preview && (
+        <p className="text-xs">
+          {sv
+            ? 'Exempel-ID, ingen kontakt eller begäran skapas.'
+            : 'Example ID only; no contact or request is created.'}
+        </p>
+      )}
+    </>
   );
 }

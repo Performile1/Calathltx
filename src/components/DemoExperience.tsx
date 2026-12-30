@@ -1,3 +1,8 @@
+import {DashboardPanel} from './DashboardPanel';
+import {DashboardQuickNav} from './DashboardQuickNav';
+import {FriendInvitations} from './FriendInvitations';
+import {FriendConnectCard} from './FriendMessages';
+import {Users,ChartNoAxesCombined,Utensils} from 'lucide-react';
 import {MemberSetup} from './MemberSetup';
 import {OnboardingBuilder} from './OnboardingBuilder';
 import {DemoMealPlanner} from './MemberWellness';
@@ -19,11 +24,11 @@ export { parseDemoMode } from '../utils/demoMode';
 export function DemoExperience({ mode }: { mode: DemoMode }) {
   const [locale, setLocale] = useState<Locale>('en');
   const [demoProfile,setDemoProfile]=useState(()=>structuredClone(DEFAULT_PROFILE));
-  const [tab, setTab] = useState<'library' | 'train' | 'progress' | 'wellness' | 'setup'>(() =>
+  const [tab, setTab] = useState<'library' | 'train' | 'progress' | 'wellness' | 'setup' | 'dashboard'>(() =>
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('tab') === 'progress'
       ? 'progress'
-      : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'wellness' ? 'wellness' : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab')==='setup' ? 'setup' : 'library'
+      : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'wellness' ? 'wellness' : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab')==='setup' ? 'setup' : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab')==='dashboard' ? 'dashboard' : 'library'
   );
   const [notice, setNotice] = useState('');
   const [demoWorkouts, setDemoWorkouts] =
@@ -103,7 +108,7 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
             </label>
           </header>
           <nav className="flex flex-wrap gap-2">
-            {(['setup', 'library', 'train', 'progress', 'wellness'] as const).map((t) => (
+            {(['setup', 'dashboard', 'library', 'train', 'progress', 'wellness'] as const).map((t) => (
               <button
                 className="experience-button secondary"
                 key={t}
@@ -115,6 +120,7 @@ export function DemoExperience({ mode }: { mode: DemoMode }) {
             ))}
           </nav>
           <p role="status">{notice}</p>
+          {tab==='dashboard'&&(mode==='guest'?<p>Sign in to use the member dashboard.</p>:<><p>Layout preview: isolated sample data. Invitations and messages are disabled.</p><DashboardQuickNav/><DashboardPanel title={locale==='sv'?'Framsteg och gympass':'Progress & gym workouts'} description={locale==='sv'?'Historik, vikt och statistik':'History, weight and statistics'} icon={ChartNoAxesCombined}><DemoProgress plan={mode} workouts={demoWorkouts} onLogWorkout={logDemo} onDeleteWorkout={id=>setDemoWorkouts(items=>items.filter(w=>w.id!==id))}/></DashboardPanel><DashboardPanel title={locale==='sv'?'Vänner och meddelanden':'Friends & messages'} description={locale==='sv'?'Bjud in eller anslut en befintlig vän':'Invite or connect an existing friend'} icon={Users} defaultOpen><div id="vanner" className="grid gap-4 items-start p-4 xl:grid-cols-2"><FriendInvitations preview/><section id="friend-messages" className="experience-card space-y-4"><FriendConnectCard uid="example-member-id" target="" onTarget={()=>{}} busy={false} onRequest={()=>{}} onRefresh={()=>{}} preview/></section></div></DashboardPanel><DashboardPanel title={locale==='sv'?'Mat och återhämtning':'Meals & recovery'} description={locale==='sv'?'Planering och mål':'Planning and goals'} icon={Utensils}><DemoMealPlanner/></DashboardPanel></>)}
           {tab==='setup'&&(mode==='guest'?<p>Sign in to build your own saved plan. This demo does not create an account.</p>:<MemberSetup><OnboardingBuilder profile={demoProfile} schedule={schedule} onSaveProfile={setDemoProfile} onStartDay={()=>{setTab('train');setNotice('Demo plan in memory only; no account data saved.');}}/></MemberSetup>)}
           {tab === 'wellness' && (mode==='guest'?<p>Sign in to manage your own meals, family and assistant.</p>:<DemoMealPlanner/>)}
           {tab === 'library' && (

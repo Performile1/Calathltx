@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Globe,
+  LayoutDashboard, Dumbbell, BookOpen, CreditCard, ShoppingBag,
   Menu,
   Moon,
   ShieldCheck,
@@ -46,11 +47,11 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { href: '/?page=dashboard', label: 'Dashboard' },
-    { href: `${homeLinkPrefix}#ovningar`, label: t.nav.exercises },
-    { href: `${homeLinkPrefix}#blogg`, label: copy.navBlog },
-    { href: `${homeLinkPrefix}#medlemskap`, label: t.nav.membership },
-    { href: '/?page=shop', label: locale === 'sv' ? 'Webbshop' : 'Shop' },
+    { href: '/?page=dashboard', label: 'Dashboard', icon:LayoutDashboard },
+    { href: `${homeLinkPrefix}#ovningar`, label: t.nav.exercises, icon:Dumbbell },
+    { href: `${homeLinkPrefix}#blogg`, label: copy.navBlog, icon:BookOpen },
+    { href: `${homeLinkPrefix}#medlemskap`, label: t.nav.membership, icon:CreditCard },
+    { href: '/?page=shop', label: locale === 'sv' ? 'Webbshop' : 'Shop', icon:ShoppingBag },
   ];
 
   return (
@@ -67,15 +68,15 @@ export function Header({
         {/* Zone 2: 5 concise single-line nav links */}
         <nav
           aria-label={t.nav.mainNavLabel}
-          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[var(--text-secondary)]"
+          className="hidden lg:flex items-center gap-3 text-sm font-medium text-[var(--text-secondary)]"
         >
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="whitespace-nowrap shrink-0 py-1 transition-colors hover:text-[var(--text-primary)] hover:underline underline-offset-8 decoration-[var(--accent-primary)] decoration-2"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 py-1 transition-colors hover:text-[var(--text-primary)] hover:underline underline-offset-8 decoration-[var(--accent-primary)] decoration-2"
             >
-              {link.label}
+              <link.icon className="h-4 w-4 shrink-0" aria-hidden="true"/><span>{link.label}</span>
             </a>
           ))}
         </nav>
@@ -199,9 +200,9 @@ export function Header({
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
-                {link.label}
+                <link.icon className="h-4 w-4 shrink-0" aria-hidden="true"/><span>{link.label}</span>
               </a>
             ))}
             {canOpenAdmin && (

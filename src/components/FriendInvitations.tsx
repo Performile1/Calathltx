@@ -1,3 +1,5 @@
+import { UserPlus, Send, RefreshCw } from 'lucide-react';
+import { useI18n } from '../i18n';
 import { useEffect, useState, useRef } from 'react';
 import { communityAction } from '../services/community';
 import { DEFAULT_INVITATION_TEMPLATE } from '../utils/invitationTemplate';
@@ -38,7 +40,9 @@ export function InvitationCard({
     </article>
   );
 }
-export function FriendInvitations() {
+export function FriendInvitations({ preview = false }: { preview?: boolean }) {
+  const { locale } = useI18n(),
+    sv = locale === 'sv';
   const pendingInvite = useRef<{
     id: string;
     email: string;
@@ -53,17 +57,32 @@ export function FriendInvitations() {
       { id: string; email: string; status: string; mailState: string }[]
     >([]);
   return (
-    <section className="mx-auto max-w-6xl p-4 space-y-4">
-      <h2 className="text-2xl font-bold">Bjud in en vän / Invite a friend</h2>
-      <p>
-        Skapa en personlig inbjudan. Vännen behöver registrera eller logga in
-        med den inbjudna, verifierade e-postadressen och acceptera. Inga pass
-        eller streaks hittas på.
+    <section className="experience-card min-w-0 space-y-4">
+      <header className="flex items-start gap-3">
+        <span className="rounded-xl bg-[var(--accent-soft)] p-2.5 text-[var(--accent-primary)]">
+          <UserPlus className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-xl font-bold">
+            {sv ? 'Bjud in en vän' : 'Invite a friend'}
+          </h2>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            {sv
+              ? 'Skicka en personlig inbjudan via e-post eller dela en länk. Vännen behöver logga in med rätt verifierad adress och acceptera.'
+              : 'Create a personal email invitation or share a link. Your friend signs in with the invited verified email and accepts.'}
+          </p>
+        </div>
+      </header>
+      <p className="text-xs text-[var(--text-muted)]">
+        {sv
+          ? '1. Bjud in → 2. Vännen accepterar → 3. Skriv privat'
+          : '1. Invite → 2. Friend accepts → 3. Message privately'}
       </p>
       <form
         className="space-y-3"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (preview || busy) return;
           setBusy(true);
           setNotice('');
           setUrl('');
@@ -98,9 +117,12 @@ export function FriendInvitations() {
         }}
       >
         <label className="block">
-          Vännens e-post / Friend email
+          {sv ? 'Vännens e-post' : 'Friend email'}
           <input
             type="email"
+            autoComplete="email"
+            placeholder="van@example.com"
+            maxLength={200}
             className="experience-input"
             required
             value={email}
@@ -108,18 +130,32 @@ export function FriendInvitations() {
           />
         </label>
         <label className="block">
-          Personlig hälsning / Personal message
+          {sv ? 'Personlig hälsning' : 'Personal message'}
           <textarea
             className="experience-input"
             maxLength={1000}
             rows={3}
+            placeholder={
+              sv
+                ? 'Vill du träna tillsammans med mig?'
+                : 'Would you like to train with me?'
+            }
             value={greeting}
             onChange={(e) => setGreeting(e.target.value)}
           />
         </label>
-        <button className="experience-button" disabled={busy}>
-          Skapa inbjudan / Create invitation
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs text-[var(--text-muted)]">
+            {greeting.length}/1000
+          </span>
+          <button
+            className="experience-button gap-2"
+            disabled={busy || preview}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            {sv ? 'Skapa inbjudan' : 'Create invitation'}
+          </button>
+        </div>
       </form>
       <p role="status">{notice}</p>
       {url && (
@@ -151,9 +187,11 @@ export function FriendInvitations() {
         </div>
       )}
       <button
-        className="underline"
-        disabled={busy}
+        type="button"
+        className="experience-button secondary gap-2"
+        disabled={busy || preview}
         onClick={async () => {
+          if (preview) return;
           setBusy(true);
           try {
             const data = await communityAction<{ invites: typeof invites }>(
@@ -169,8 +207,16 @@ export function FriendInvitations() {
           }
         }}
       >
-        Uppdatera mina inbjudningar / Refresh invitations
+        <RefreshCw className="h-4 w-4" aria-hidden="true" />
+        {sv ? 'Mina inbjudningar' : 'Refresh invitations'}
       </button>
+      {preview && (
+        <p className="text-xs">
+          {sv
+            ? 'Förhandsvisning: inga inbjudningar skickas.'
+            : 'Preview only: no invitations are sent.'}
+        </p>
+      )}
       {invites.map((i) => (
         <article className="border rounded p-3" key={i.id}>
           <p>
