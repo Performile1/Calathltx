@@ -1,4 +1,5 @@
-import {GymWorkouts} from './GymWorkouts';
+import { progressTrends } from '../utils/progressTrends';
+import { GymWorkouts } from './GymWorkouts';
 import { ChangeEvent, useMemo, useState } from 'react';
 import { Download, Lock, Plus, Trash2, Upload } from 'lucide-react';
 import {
@@ -29,7 +30,7 @@ import {
 
 interface ProgressionDashboardProps {
   demo?: boolean;
-  onLogWorkout?:(entry:Omit<WorkoutLog,'id'>)=>void;
+  onLogWorkout?: (entry: Omit<WorkoutLog, 'id'>) => void;
   plan: UserPlan;
   profile: UserProfile;
   workouts: WorkoutLog[];
@@ -58,7 +59,8 @@ export function ProgressionDashboard({
   onDeleteWorkout,
   onUpgradeClick,
 }: ProgressionDashboardProps) {
-  const { t, formatDate, formatNumber } = useI18n();
+  const { t, locale, formatDate, formatNumber } = useI18n();
+  const sv = locale === 'sv';
   const isPro = plan === 'pro';
 
   const [newWeight, setNewWeight] = useState(String(profile.weightKg));
@@ -72,38 +74,17 @@ export function ProgressionDashboard({
   const [photoError, setPhotoError] = useState('');
   const [uploading, setUploading] = useState(false);
 
-  const sortedMeasurements = useMemo(
-    () => [...measurements].sort((a, b) => a.date.localeCompare(b.date)),
-    [measurements]
+  const trends = useMemo(
+    () => progressTrends(workouts, measurements),
+    [workouts, measurements]
   );
-
-  const weightChartData = useMemo(
-    () =>
-      sortedMeasurements.map((m) => ({
-        date: m.date.slice(5),
-        vikt: m.weightKg,
-      })),
-    [sortedMeasurements]
-  );
-
-  const weeklyWorkoutsData = useMemo(() => {
-    const map = new Map<string, number>();
-    workouts.forEach((w) => {
-      const label = w.date.slice(0, 7);
-      map.set(label, (map.get(label) ?? 0) + 1);
-    });
-    const list = Array.from(map.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, count]) => ({ month, pass: count }));
-    return list.length > 0 ? list : [{ month: '-', pass: 0 }];
-  }, [workouts]);
+  const completedWorkouts = trends.completed;
+  const weightChartData = trends.weights;
+  const monthlyWorkoutsData = trends.months;
 
   const personalRecords = useMemo(() => {
-    const map = new Map<
-      string,
-      { value: number; raw: string; date: string }
-    >();
-    workouts.forEach((w) => {
+    const map = new Map<string, { value: number; raw: string; date: string }>();
+    completedWorkouts.forEach((w) => {
       w.exercises.forEach((ex) => {
         const match = ex.repsOrSec.match(/(\d+)\s*(reps|sek|sec|s)/i);
         if (!match) return;
@@ -111,19 +92,22 @@ export function ProgressionDashboard({
         const localizedName = t.library.exercises[ex.id]?.name ?? ex.name;
         const existing = map.get(localizedName);
         if (!existing || val > existing.value) {
-          map.set(localizedName, { value: val, raw: ex.repsOrSec, date: w.date });
+          map.set(localizedName, {
+            value: val,
+            raw: ex.repsOrSec,
+            date: w.date,
+          });
         }
       });
     });
     return Array.from(map.entries())
       .map(([name, info]) => ({ name, ...info }))
       .slice(0, 6);
-  }, [workouts, t]);
+  }, [completedWorkouts, t]);
 
   const latestWeight =
-    sortedMeasurements[sortedMeasurements.length - 1]?.weightKg ??
-    profile.weightKg;
-  const firstWeight = sortedMeasurements[0]?.weightKg ?? latestWeight;
+    weightChartData[weightChartData.length - 1]?.vikt ?? profile.weightKg;
+  const firstWeight = weightChartData[0]?.vikt ?? latestWeight;
   const weightDelta = Math.round((latestWeight - firstWeight) * 10) / 10;
 
   const visiblePhotos = useMemo(
@@ -245,7 +229,7 @@ export function ProgressionDashboard({
               {t.progression.kpiWorkouts}
             </p>
             <p className="mt-1 font-mono-num text-2xl font-semibold text-[var(--text-primary)]">
-              {formatNumber(workouts.length, 0)}
+              {formatNumber(completedWorkouts.length, 0)}
             </p>
           </div>
           <div className="p-5">
@@ -254,7 +238,7 @@ export function ProgressionDashboard({
             </p>
             <p className="mt-1 font-mono-num text-2xl font-semibold text-[var(--text-primary)]">
               {formatNumber(
-                workouts.reduce((sum, w) => sum + w.durationMin, 0),
+                completedWorkouts.reduce((sum, w) => sum + w.durationMin, 0),
                 0
               )}{' '}
               min
@@ -285,17 +269,25 @@ export function ProgressionDashboard({
           </div>
         </div>
 
-        {onLogWorkout&&<GymWorkouts workouts={workouts} weightKg={profile.weightKg} onLogWorkout={onLogWorkout}/>}
+        {onLogWorkout && (
+          <GymWorkouts
+            workouts={workouts}
+            weightKg={profile.weightKg}
+            onLogWorkout={onLogWorkout}
+          />
+        )}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
             <form
               id="body-measurements"
-              style={{scrollMarginTop:'12rem'}}
+              style={{ scrollMarginTop: '12rem' }}
               onSubmit={handleSaveMeasurement}
               className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6"
             >
               <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                {isPro ? t.progression.logTitlePro : t.progression.logTitleBasic}
+                {isPro
+                  ? t.progression.logTitlePro
+                  : t.progression.logTitleBasic}
               </h3>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="block">
@@ -365,56 +357,69 @@ export function ProgressionDashboard({
               <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
                 {t.progression.recentHeading}
               </h3>
-              {workouts.length === 0 ? (
+              {completedWorkouts.length === 0 ? (
                 <p className="mt-3 text-sm text-[var(--text-secondary)]">
                   {t.progression.emptyWorkouts}
                 </p>
               ) : (
                 <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
-                  {workouts.slice(0, 6).map((w) => (
-                    <li key={w.id} className="py-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                            {w.title}
-                          </p>
-                          <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums">
-                            {formatDate(w.date)} ·{' '}
-                            {w.source==='gym'?'Gym':w.mode === 'emom' ? 'EMOM' : t.builder.circleShort} ·{' '}
-                            {w.durationMin} min
-                            {w.bodyWeightKg
-                              ? ` · ${formatNumber(w.bodyWeightKg, 1)} kg`
-                              : ''}
-                          </p>
-                          {(isPro||w.source==='gym') && w.exercises.length > 0 && (
-                            <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                              {w.exercises
-                                .map(
-                                  (ex) =>
-                                    `${
-                                      t.library.exercises[ex.id]?.name ?? ex.name
-                                    } (${ex.repsOrSec})`
-                                )
-                                .join(' · ')}
+                  {completedWorkouts
+                    .slice()
+                    .reverse()
+                    .slice(0, 6)
+                    .map((w) => (
+                      <li key={w.id} className="py-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                              {w.title}
                             </p>
-                          )}
-                          {w.notes && (
-                            <p className="mt-1 text-xs italic text-[var(--text-muted)]">
-                              {w.notes}
+                            <p className="mt-0.5 text-xs text-[var(--text-muted)] tabular-nums">
+                              {formatDate(w.date)} ·{' '}
+                              {w.source === 'gym'
+                                ? 'Gym'
+                                : w.mode === 'emom'
+                                  ? 'EMOM'
+                                  : t.builder.circleShort}{' '}
+                              · {w.durationMin} min
+                              {w.bodyWeightKg
+                                ? ` · ${formatNumber(w.bodyWeightKg, 1)} kg`
+                                : ''}
                             </p>
-                          )}
+                            {(isPro || w.source === 'gym') &&
+                              w.exercises.length > 0 && (
+                                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                                  {w.exercises
+                                    .map(
+                                      (ex) =>
+                                        `${
+                                          t.library.exercises[ex.id]?.name ??
+                                          ex.name
+                                        } (${ex.repsOrSec})`
+                                    )
+                                    .join(' · ')}
+                                </p>
+                              )}
+                            {w.notes && (
+                              <p className="mt-1 text-xs italic text-[var(--text-muted)]">
+                                {w.notes}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`${t.progression.deleteWorkoutAria} ${w.title}`}
+                            onClick={() => onDeleteWorkout(w.id)}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                          >
+                            <Trash2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          aria-label={`${t.progression.deleteWorkoutAria} ${w.title}`}
-                          onClick={() => onDeleteWorkout(w.id)}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    ))}
                 </ul>
               )}
             </div>
@@ -440,95 +445,188 @@ export function ProgressionDashboard({
 
               {isPro ? (
                 <>
-                  <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                    {sv
+                      ? 'Visar samma slutförda pass som listan. Vikt hämtas från mätningar och pass med angiven kroppsvikt; mätning prioriteras samma dag. Profilvikt skapar ingen datapunkt.'
+                      : 'Uses the same completed workouts as the list. Weight includes measurements and logged workout body weight; explicit measurements take priority on the same day. Profile weight does not create a chart point.'}
+                  </p>
+                  <div className="mt-5 grid grid-cols-1 gap-6">
                     <div>
                       <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
                         {t.progression.weightChartTitle}
                       </p>
-                      <div className="h-48 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <LineChart data={weightChartData}>
-                            <CartesianGrid
-                              strokeDasharray="3 3"
-                              stroke="var(--border-subtle)"
-                            />
-                            <XAxis
-                              dataKey="date"
-                              tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                              stroke="var(--border-subtle)"
-                            />
-                            <YAxis
-                              domain={['dataMin - 1', 'dataMax + 1']}
-                              tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                              stroke="var(--border-subtle)"
-                              width={34}
-                            />
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: 'var(--bg-surface)',
-                                borderColor: 'var(--border-subtle)',
-                                color: 'var(--text-primary)',
-                                fontSize: 12,
-                              }}
-                              formatter={(value) => [
-                                `${formatNumber(Number(value), 1)} kg`,
-                                t.progression.tooltipWeight,
-                              ]}
-                            />
-                            <Line
-                              type="monotone"
-                              dataKey="vikt"
-                              stroke="var(--accent-primary)"
-                              strokeWidth={2.5}
-                              dot={{ r: 3.5, fill: 'var(--accent-primary)' }}
-                            />
-                          </LineChart>
-                        </ResponsiveContainer>
-                      </div>
+                      <p className="mb-2 text-sm" role="status">
+                        {weightChartData.length
+                          ? `${weightChartData.length} ${sv ? 'datum med vikt' : 'dates with weight'} · ${formatDate(weightChartData[weightChartData.length - 1].date)}: ${formatNumber(weightChartData[weightChartData.length - 1].vikt, 1)} kg`
+                          : sv
+                            ? 'Ingen registrerad vikt ännu. Logga en mätning eller ett pass med kroppsvikt.'
+                            : 'No recorded weight yet. Log a measurement or a workout with body weight.'}
+                      </p>
+                      {weightChartData.length > 0 && (
+                        <div className="h-56 w-full min-w-0">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <LineChart
+                              data={weightChartData}
+                              accessibilityLayer
+                            >
+                              <CartesianGrid
+                                strokeDasharray="3 3"
+                                stroke="var(--border-subtle)"
+                              />
+                              <XAxis
+                                dataKey="date"
+                                tickFormatter={(value) =>
+                                  String(value).slice(5)
+                                }
+                                tick={{
+                                  fill: 'var(--text-muted)',
+                                  fontSize: 11,
+                                }}
+                                stroke="var(--border-subtle)"
+                              />
+                              <YAxis
+                                domain={['dataMin - 1', 'dataMax + 1']}
+                                tick={{
+                                  fill: 'var(--text-muted)',
+                                  fontSize: 11,
+                                }}
+                                stroke="var(--border-subtle)"
+                                width={34}
+                              />
+                              <Tooltip
+                                contentStyle={{
+                                  backgroundColor: 'var(--bg-surface)',
+                                  borderColor: 'var(--border-subtle)',
+                                  color: 'var(--text-primary)',
+                                  fontSize: 12,
+                                }}
+                                formatter={(value) => [
+                                  `${formatNumber(Number(value), 1)} kg`,
+                                  t.progression.tooltipWeight,
+                                ]}
+                              />
+                              <Line
+                                type="monotone"
+                                dataKey="vikt"
+                                isAnimationActive={false}
+                                stroke="var(--accent-primary)"
+                                strokeWidth={2.5}
+                                dot={{ r: 3.5, fill: 'var(--accent-primary)' }}
+                              />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                      <details className="mt-2 text-sm">
+                        <summary className="cursor-pointer underline">
+                          {sv ? 'Visa viktdata' : 'View weight data'}
+                        </summary>
+                        <ul className="mt-2 space-y-1">
+                          {weightChartData.map((p) => (
+                            <li key={p.date}>
+                              {formatDate(p.date)} · {formatNumber(p.vikt, 1)}{' '}
+                              kg ·{' '}
+                              {p.source === 'measurement'
+                                ? sv
+                                  ? 'Viktmätning'
+                                  : 'Measurement'
+                                : sv
+                                  ? 'Kroppsvikt från pass'
+                                  : 'Workout body weight'}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
                     </div>
 
                     <div>
                       <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
                         {t.progression.workoutsChartTitle}
                       </p>
-                      <div className="h-48 w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={weeklyWorkoutsData}>
-                            <CartesianGrid
-                              strokeDasharray="3 3"
-                              stroke="var(--border-subtle)"
-                            />
-                            <XAxis
-                              dataKey="month"
-                              tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                              stroke="var(--border-subtle)"
-                            />
-                            <YAxis
-                              allowDecimals={false}
-                              tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                              stroke="var(--border-subtle)"
-                              width={28}
-                            />
-                            <Tooltip
-                              contentStyle={{
-                                backgroundColor: 'var(--bg-surface)',
-                                borderColor: 'var(--border-subtle)',
-                                color: 'var(--text-primary)',
-                                fontSize: 12,
-                              }}
-                              formatter={(value) => [
-                                formatNumber(Number(value), 0),
-                                t.progression.tooltipWorkouts,
-                              ]}
-                            />
-                            <Bar
-                              dataKey="pass"
-                              fill="var(--accent-success)"
-                              radius={[4, 4, 0, 0]}
-                            />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
+                      <p className="mb-2 text-sm" role="status">
+                        {completedWorkouts.length}{' '}
+                        {sv
+                          ? 'slutförda pass totalt'
+                          : 'completed workouts total'}{' '}
+                        ·{' '}
+                        {monthlyWorkoutsData
+                          .map((m) => `${m.month}: ${m.pass}`)
+                          .join(' · ')}
+                      </p>
+                      {monthlyWorkoutsData.length > 0 && (
+                        <div className="h-56 w-full min-w-0">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                              data={monthlyWorkoutsData}
+                              accessibilityLayer
+                            >
+                              <CartesianGrid
+                                strokeDasharray="3 3"
+                                stroke="var(--border-subtle)"
+                              />
+                              <XAxis
+                                dataKey="month"
+                                tick={{
+                                  fill: 'var(--text-muted)',
+                                  fontSize: 11,
+                                }}
+                                stroke="var(--border-subtle)"
+                              />
+                              <YAxis
+                                allowDecimals={false}
+                                tick={{
+                                  fill: 'var(--text-muted)',
+                                  fontSize: 11,
+                                }}
+                                stroke="var(--border-subtle)"
+                                width={28}
+                              />
+                              <Tooltip
+                                contentStyle={{
+                                  backgroundColor: 'var(--bg-surface)',
+                                  borderColor: 'var(--border-subtle)',
+                                  color: 'var(--text-primary)',
+                                  fontSize: 12,
+                                }}
+                                formatter={(value) => [
+                                  formatNumber(Number(value), 0),
+                                  t.progression.tooltipWorkouts,
+                                ]}
+                              />
+                              <Bar
+                                dataKey="pass"
+                                isAnimationActive={false}
+                                maxBarSize={64}
+                                label={{
+                                  position: 'top',
+                                  fill: 'var(--text-primary)',
+                                  fontSize: 12,
+                                }}
+                                fill="var(--accent-success)"
+                                radius={[4, 4, 0, 0]}
+                              />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                      <details className="mt-2 text-sm">
+                        <summary className="cursor-pointer underline">
+                          {sv
+                            ? 'Visa pass som ingår'
+                            : 'View included workouts'}
+                        </summary>
+                        <ul className="mt-2 space-y-1">
+                          {completedWorkouts
+                            .slice()
+                            .reverse()
+                            .map((w) => (
+                              <li key={w.id}>
+                                {formatDate(w.date)} · {w.title} ·{' '}
+                                {w.durationMin} min
+                              </li>
+                            ))}
+                        </ul>
+                      </details>
                     </div>
                   </div>
 
@@ -599,7 +697,11 @@ export function ProgressionDashboard({
               )}
             </div>
 
-            <div id="progress-photos" style={{scrollMarginTop:'12rem'}} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+            <div
+              id="progress-photos"
+              style={{ scrollMarginTop: '12rem' }}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
@@ -746,7 +848,10 @@ export function ProgressionDashboard({
                               onClick={() => onDeletePhoto(photo.id)}
                               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Trash2
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                             </button>
                           </figcaption>
                         </figure>
