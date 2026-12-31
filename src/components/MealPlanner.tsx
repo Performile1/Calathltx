@@ -1,3 +1,4 @@
+import { useMealCopy, mealText, type MealTextKey } from '../i18n/meals';
 import { newRecipeMeal, recipeShoppingList } from '../utils/recipePlanning';
 import { MealPartnerCatalog } from './MealPartnerCatalog';
 import { MealJournal } from './MealJournal';
@@ -23,6 +24,8 @@ export function NutrientSummary({
   ingredients: Ingredient[];
   servings?: number;
 }) {
+  const mt = useMealCopy();
+  const { formatNumber } = useI18n();
   const totals = ingredients.length
     ? mealTotals(ingredients)
     : { kcal: null, protein: null, carbohydrate: null, fat: null, fibre: null };
@@ -32,17 +35,17 @@ export function NutrientSummary({
         <div key={key}>
           <dt>
             {key === 'kcal'
-              ? 'Energi (kcal)'
+              ? mt('Energy (kcal)')
               : key === 'protein'
-                ? 'Protein (g)'
+                ? mt('Protein (g)')
                 : key === 'carbohydrate'
-                  ? 'Kolhydrater / carbs (g)'
+                  ? mt('Carbs (g)')
                   : key === 'fat'
-                    ? 'Fett / fat (g)'
-                    : 'Fiber (g)'}
+                    ? mt('Fat (g)')
+                    : mt('Fibre (g)')}
           </dt>
           <dd className="font-bold">
-            {value == null ? '—' : Math.round((value / servings) * 10) / 10}
+            {value == null ? '—' : formatNumber(value / servings, 1)}
           </dd>
         </div>
       ))}
@@ -62,8 +65,8 @@ export function MealsEditor({
   lookupEnabled?: boolean;
   catalogMode?: boolean;
 }) {
-  const { locale } = useI18n(),
-    sv = locale === 'sv';
+  const { locale, formatNumber, formatDate } = useI18n(),
+    mt = (key: MealTextKey) => mealText(locale, key);
   const editor = useRef<HTMLDivElement>(null);
   const [periodDays, setPeriodDays] = useState<7 | 30>(7);
   const [selected, setSelected] = useState('');
@@ -128,12 +131,11 @@ export function MealsEditor({
   const shopping = recipeShoppingList(weekMeals, excluded);
   return (
     <section id="meal-planner" className="space-y-4 scroll-mt-48">
-      <h2 className="text-2xl font-bold">Måltidsplanerare / Meal planner</h2>
+      <h2 className="text-2xl font-bold">{mt('Meal planner')}</h2>
       <p>
-        Sök livsmedel eller maträtt, bekräfta valet och ange gram. En maträtt är
-        ett databasgenomsnitt, inte ditt exakta recept. För egna recept: lägg
-        varje ingrediens och justera t.ex. grädden. Rå/kokt vikt och allergener
-        måste kontrolleras. Inga automatiska kalorimål.
+        {mt(
+          'Search food or dishes, confirm your choice and enter grams. A dish is a database average, not your exact recipe. For your own recipes, add ingredients individually and adjust quantities. Check raw/cooked weights and allergens. No automatic calorie targets.'
+        )}
       </p>
       <a
         className="underline"
@@ -141,12 +143,12 @@ export function MealsEditor({
         target="_blank"
         rel="noreferrer"
       >
-        Källa: Livsmedelsverket · CC BY 4.0 · per 100 g ätlig del
+        {mt('Source: Livsmedelsverket · CC BY 4.0 · per 100 g edible portion')}
       </a>
       <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
-            {sv ? 'Periodens start' : 'Period starts'}
+            {mt('Period starts')}
             <input
               className="experience-input"
               type="date"
@@ -157,21 +159,21 @@ export function MealsEditor({
             />
           </label>
           <label className="text-sm">
-            {sv ? 'Period' : 'Period'}
+            {mt('Period')}
             <select
               className="experience-input"
               value={periodDays}
               onChange={(e) => setPeriodDays(Number(e.target.value) as 7 | 30)}
             >
-              <option value={7}>{sv ? '7 dagar' : '7 days'}</option>
-              <option value={30}>{sv ? '30 dagar' : '30 days'}</option>
+              <option value={7}>{mt('7 days')}</option>
+              <option value={30}>{mt('30 days')}</option>
             </select>
           </label>
           <div className="flex gap-2">
             <button
               type="button"
               className="experience-button secondary"
-              aria-label={sv ? 'Föregående period' : 'Previous period'}
+              aria-label={mt('Previous period')}
               onClick={() =>
                 setPlanStart(shiftMealDate(planStart, -periodDays))
               }
@@ -185,12 +187,12 @@ export function MealsEditor({
                 setPlanStart(shiftMealDate(today(), -(periodDays - 1)))
               }
             >
-              {sv ? 'Till idag' : 'Through today'}
+              {mt('Through today')}
             </button>
             <button
               type="button"
               className="experience-button secondary"
-              aria-label={sv ? 'Nästa period' : 'Next period'}
+              aria-label={mt('Next period')}
               onClick={() => setPlanStart(shiftMealDate(planStart, periodDays))}
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -198,10 +200,8 @@ export function MealsEditor({
           </div>
         </div>
         <p className="text-xs text-[var(--text-muted)]">
-          {planStart} – {planEnd} ·{' '}
-          {sv
-            ? 'Listan, graferna och inköpslistan följer samma period.'
-            : 'List, charts and shopping list use the same period.'}
+          {formatDate(planStart)} – {formatDate(planEnd)} ·{' '}
+          {mt('List, charts and shopping list use the same period.')}
         </p>
       </div>
       <MealNutritionCharts
@@ -225,7 +225,7 @@ export function MealsEditor({
             const meal = {
               id: crypto.randomUUID(),
               date: today(),
-              name: sv ? 'Ny måltid' : 'New meal',
+              name: mt('New meal'),
               servings: 1,
               ingredients: [],
             };
@@ -235,10 +235,10 @@ export function MealsEditor({
             setSelected(meal.id);
           }}
         >
-          Lägg till måltid / Add meal
+          {mt('Add meal')}
         </button>
         <label>
-          {sv ? 'Öppna annan sparad måltid' : 'Open another saved meal'}
+          {mt('Open another saved meal')}
           <select
             className="experience-input"
             value={selected}
@@ -246,10 +246,10 @@ export function MealsEditor({
               openMeal(e.target.value);
             }}
           >
-            <option value="">Välj / Select</option>
+            <option value="">{mt('Select')}</option>
             {state.meals.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.date} · {m.name}
+                {formatDate(m.date)} · {m.name}
               </option>
             ))}
           </select>
@@ -263,26 +263,24 @@ export function MealsEditor({
           className="scroll-mt-48 space-y-4 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-xl font-bold">
-              {sv ? 'Redigera måltid' : 'Edit meal'}
-            </h3>
+            <h3 className="text-xl font-bold">{mt('Edit meal')}</h3>
             <button
               type="button"
               className="experience-button secondary gap-2"
               onClick={() => setSelected('')}
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              {sv ? 'Stäng redigering' : 'Close editor'}
+              {mt('Close editor')}
             </button>
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
-            {sv
-              ? 'Ändringar ligger i ditt utkast tills du sparar måltider nedan. Att stänga redigeringen tar inte bort dem.'
-              : 'Edits stay in your draft until you save wellness below. Closing the editor keeps them.'}
+            {mt(
+              'Edits stay in your draft until you save wellness below. Closing the editor keeps them.'
+            )}
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             <label>
-              Namn / Name
+              {mt('Name')}
               <input
                 className="experience-input"
                 maxLength={120}
@@ -291,7 +289,7 @@ export function MealsEditor({
               />
             </label>
             <label>
-              Datum / Date
+              {mt('Date')}
               <input
                 className="experience-input"
                 type="date"
@@ -300,7 +298,7 @@ export function MealsEditor({
               />
             </label>
             <label>
-              Portioner i receptet / Recipe servings
+              {mt('Recipe servings')}
               <input
                 className="experience-input"
                 type="number"
@@ -312,22 +310,20 @@ export function MealsEditor({
             </label>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 space-y-3">
-            <h4 className="font-semibold">
-              {sv ? 'Har du ätit måltiden?' : 'Have you eaten this meal?'}
-            </h4>
+            <h4 className="font-semibold">{mt('Have you eaten this meal?')}</h4>
             <p className="text-sm text-[var(--text-secondary)]">
-              {sv
-                ? 'Receptportioner beskriver hela receptet. Endast de portioner du markerar som ätna räknas i graferna.'
-                : 'Recipe servings describe the whole recipe. Only portions you explicitly log as eaten count in charts.'}
+              {mt(
+                'Recipe servings describe the whole recipe. Only portions you explicitly log as eaten count in charts.'
+              )}
             </p>
             {active.status === 'eaten' ? (
               <>
                 <p className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-success)]">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  {sv ? 'Markerad som äten' : 'Marked as eaten'}
+                  {mt('Marked as eaten')}
                 </p>
                 <label className="block text-sm">
-                  {sv ? 'Portioner jag åt' : 'Servings I ate'}
+                  {mt('Servings I ate')}
                   <input
                     className="experience-input"
                     type="number"
@@ -345,9 +341,9 @@ export function MealsEditor({
                   active.consumedServings! < 0.1 ||
                   active.consumedServings! > active.servings) && (
                   <p role="alert">
-                    {sv
-                      ? 'Ange en giltig mängd (0,1 till receptets antal portioner), ingredienser och ett datum som inte ligger i framtiden.'
-                      : 'Use a valid amount (0.1 to recipe servings), ingredients and a non-future date.'}
+                    {mt(
+                      'Use a valid amount (0.1 to recipe servings), ingredients and a non-future date.'
+                    )}
                   </p>
                 )}
                 <button
@@ -357,7 +353,7 @@ export function MealsEditor({
                     change({ status: 'planned', consumedServings: undefined })
                   }
                 >
-                  {sv ? 'Ångra: endast planerad' : 'Undo: planned only'}
+                  {mt('Undo: planned only')}
                 </button>
               </>
             ) : (
@@ -368,14 +364,14 @@ export function MealsEditor({
                 onClick={() => change({ status: 'eaten', consumedServings: 1 })}
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                {sv ? 'Markera 1 portion som äten' : 'Log 1 serving as eaten'}
+                {mt('Log 1 serving as eaten')}
               </button>
             )}
             {!validEaten && active.status !== 'eaten' && (
               <p className="text-xs">
-                {sv
-                  ? 'Lägg till ingredienser och välj dagens eller ett tidigare datum innan du registrerar intag.'
-                  : 'Add ingredients and use today or a past date before logging intake.'}
+                {mt(
+                  'Add ingredients and use today or a past date before logging intake.'
+                )}
               </p>
             )}
           </div>
@@ -398,7 +394,7 @@ export function MealsEditor({
             <div className="border rounded p-3 space-y-2" key={i.id}>
               <div className="flex flex-wrap gap-2 items-end">
                 <label className="flex-1 min-w-0">
-                  Livsmedel / Food
+                  {mt('Food')}
                   <input
                     className="experience-input"
                     value={i.name}
@@ -408,7 +404,7 @@ export function MealsEditor({
                   />
                 </label>
                 <label>
-                  Gram
+                  {mt('Grams')}
                   <input
                     className="experience-input"
                     type="number"
@@ -432,17 +428,28 @@ export function MealsEditor({
                     })
                   }
                 >
-                  Ta bort / Remove
+                  {mt('Remove')}
                 </button>
               </div>
               <p className="text-xs">
-                {i.source} · näringsvärden per 100 g / nutrients per 100 g
+                {i.source === 'manual' ? mt('manual') : i.source} ·{' '}
+                {mt('nutrients per 100 g')}
               </p>
               {i.foodId === null && (
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {Object.keys(i.per100).map((k) => (
                     <label key={k}>
-                      {k}
+                      {mt(
+                        (
+                          {
+                            kcal: 'Energy (kcal)',
+                            protein: 'Protein (g)',
+                            carbohydrate: 'Carbs (g)',
+                            fat: 'Fat (g)',
+                            fibre: 'Fibre (g)',
+                          } as const
+                        )[k as keyof Nutrients]
+                      )}
                       <input
                         className="experience-input"
                         type="number"
@@ -478,7 +485,7 @@ export function MealsEditor({
                   ...active.ingredients,
                   {
                     id: crypto.randomUUID(),
-                    name: 'Eget livsmedel',
+                    name: mt('Manual food'),
                     grams: 100,
                     foodId: null,
                     source: 'manual',
@@ -494,18 +501,15 @@ export function MealsEditor({
               })
             }
           >
-            Lägg till eget livsmedel / Manual food
+            {mt('Add manual food')}
           </button>
-          <h3 className="font-bold">
-            Per portion / Per serving (uppskattning / estimate)
-          </h3>
+          <h3 className="font-bold">{mt('Per serving (estimate)')}</h3>
           <NutrientSummary
             ingredients={active.ingredients}
             servings={active.servings || 1}
           />
           <p className="text-xs">
-            — = uppgift saknas, inte noll. Egna värden är självrapporterade. /
-            Missing is not zero.
+            {mt('— = missing, not zero. Manual values are self-reported.')}
           </p>
           <button
             className="underline"
@@ -518,7 +522,7 @@ export function MealsEditor({
               setSelected('');
             }}
           >
-            Ta bort måltid / Remove meal
+            {mt('Remove meal')}
           </button>
         </div>
       )}
@@ -529,17 +533,17 @@ export function MealsEditor({
       />
       <details className="rounded-xl border border-[var(--border-subtle)] p-4">
         <summary className="font-semibold cursor-pointer">
-          {sv ? 'Inköpslista för perioden' : 'Shopping list for period'}
+          {mt('Shopping list for period')}
         </summary>
         <p className="my-2 text-xs text-[var(--text-secondary)]">
-          {planStart} – {planEnd} ·{' '}
-          {sv
-            ? 'Ingredienser för hela recepten, både planerade och ätna. Inte en summering av intag.'
-            : 'Whole recipe ingredients, planned and eaten. Not a record of intake.'}
+          {formatDate(planStart)} – {formatDate(planEnd)} ·{' '}
+          {mt(
+            'Whole recipe ingredients, planned and eaten. Not a record of intake.'
+          )}
         </p>
         <fieldset className="mb-4 space-y-2">
           <legend className="text-sm font-semibold">
-            {sv ? 'Välj recept att handla till' : 'Choose recipes to shop for'}
+            {mt('Choose recipes to shop for')}
           </legend>
           {weekMeals.map((m) => (
             <label className="flex gap-2 text-sm" key={m.id}>
@@ -554,8 +558,7 @@ export function MealsEditor({
                   )
                 }
               />
-              {m.date} · {m.name} · {m.servings}{' '}
-              {sv ? 'portion(er)' : 'serving(s)'}
+              {formatDate(m.date)} · {m.name} · {m.servings} {mt('serving(s)')}
             </label>
           ))}
         </fieldset>
@@ -566,9 +569,7 @@ export function MealsEditor({
               key={key}
             >
               <span>{i.name}</span>
-              <strong className="shrink-0">
-                {Math.round(i.grams * 10) / 10} g
-              </strong>
+              <strong className="shrink-0">{formatNumber(i.grams, 1)} g</strong>
             </li>
           ))}
         </ul>
@@ -580,7 +581,7 @@ export function MealsEditor({
             const text = [
               `Calathltx ${planStart} – ${planEnd}`,
               ...[...shopping.values()].map(
-                (i) => `${i.name}: ${Math.round(i.grams * 10) / 10} g`
+                (i) => `${i.name}: ${formatNumber(i.grams, 1)} g`
               ),
             ].join('\n');
             const url = URL.createObjectURL(
@@ -591,24 +592,16 @@ export function MealsEditor({
             a.download = 'calathltx-shopping-list.txt';
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
-            setShoppingStatus(
-              sv
-                ? 'Inköpslista skapad. Ingen beställning skickad.'
-                : 'Shopping list created. No order sent.'
-            );
+            setShoppingStatus(mt('Shopping list created. No order sent.'));
           }}
         >
-          {sv ? 'Ladda ner inköpslista' : 'Download shopping list'}
+          {mt('Download shopping list')}
         </button>
         <p role="status" className="mt-2 text-xs">
           {shoppingStatus}
         </p>
         {!shopping.size && (
-          <p className="text-sm">
-            {sv
-              ? 'Inga ingredienser i perioden.'
-              : 'No ingredients in this period.'}
-          </p>
+          <p className="text-sm">{mt('No ingredients in this period.')}</p>
         )}
       </details>
     </section>

@@ -1,3 +1,4 @@
+import { useMealCopy } from '../i18n/meals';
 import { useState } from 'react';
 import type { Wellness } from '../types/wellness';
 import { recoveryFocus } from '../../functions/wellnessDomain';
@@ -9,21 +10,21 @@ export function RecoveryEditor({
   state: Wellness;
   onChange: (s: Wellness) => void;
 }) {
+  const mt = useMealCopy();
   const [day, setDay] = useState(today()),
     [kind, setKind] = useState('rest'),
     [note, setNote] = useState('');
   return (
     <section id="recovery-days" className="space-y-3 scroll-mt-48">
-      <h2 className="text-2xl font-bold">
-        Återhämtning och mål / Recovery & goals
-      </h2>
+      <h2 className="text-2xl font-bold">{mt('Recovery & goals')}</h2>
       <p>
-        Vila och sjukdagar är inte misslyckanden. De ger inga träningspoäng och
-        skriver inte över pass eller vikt. / Rest is part of progress.
+        {mt(
+          'Rest and sick days are not failures. They earn no workout points and do not overwrite workouts or weight.'
+        )}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
-          Realistiskt mål, dagar/vecka / Days per week
+          {mt('Days per week')}
           <input
             className="experience-input"
             type="number"
@@ -39,7 +40,7 @@ export function RecoveryEditor({
           />
         </label>
         <label>
-          Fokus
+          {mt('Focus')}
           <select
             className="experience-input"
             value={state.goal.focus}
@@ -51,7 +52,9 @@ export function RecoveryEditor({
             }
           >
             {['consistency', 'strength', 'mobility', 'endurance'].map((x) => (
-              <option key={x}>{x}</option>
+              <option key={x} value={x}>
+                {mt(x as 'consistency' | 'strength' | 'mobility' | 'endurance')}
+              </option>
             ))}
           </select>
         </label>
@@ -67,11 +70,11 @@ export function RecoveryEditor({
             })
           }
         />
-        Visa varsam uppmuntran / Gentle encouragement
+        {mt('Gentle encouragement')}
       </label>
       <div className="grid gap-3 sm:grid-cols-3">
         <label>
-          Datum
+          {mt('Date')}
           <input
             className="experience-input"
             type="date"
@@ -81,19 +84,19 @@ export function RecoveryEditor({
           />
         </label>
         <label>
-          Typ
+          {mt('Type')}
           <select
             className="experience-input"
             value={kind}
             onChange={(e) => setKind(e.target.value)}
           >
-            <option value="rest">Vila / Rest</option>
-            <option value="sick">Sjuk / Sick</option>
-            <option value="light">Lugn rörelse / Light mobility</option>
+            <option value="rest">{mt('Rest')}</option>
+            <option value="sick">{mt('Sick')}</option>
+            <option value="light">{mt('Light mobility')}</option>
           </select>
         </label>
         <label>
-          Anteckning / Note
+          {mt('Note')}
           <input
             className="experience-input"
             maxLength={500}
@@ -115,7 +118,7 @@ export function RecoveryEditor({
           })
         }
       >
-        Lägg i utkast / Add to draft
+        {mt('Add to draft')}
       </button>
       <ul>
         {state.recovery
@@ -123,7 +126,17 @@ export function RecoveryEditor({
           .sort((a, b) => b.date.localeCompare(a.date))
           .map((r) => (
             <li className="flex flex-wrap gap-3" key={r.id}>
-              {r.date} · {r.kind} · {r.note}
+              {r.date} ·{' '}
+              {mt(
+                (
+                  {
+                    rest: 'Rest',
+                    sick: 'Sick',
+                    light: 'Light mobility',
+                  } as const
+                )[r.kind as 'rest' | 'sick' | 'light']
+              )}{' '}
+              · {r.note}
               <button
                 type="button"
                 className="underline"
@@ -134,12 +147,16 @@ export function RecoveryEditor({
                   })
                 }
               >
-                Ta bort / Remove
+                {mt('Remove')}
               </button>
             </li>
           ))}
       </ul>
-      <p>{recoveryFocus(state, today())}</p>
+      <p>
+        {mt(
+          recoveryFocus(state, today()) as import('../i18n/meals').MealTextKey
+        )}
+      </p>
     </section>
   );
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useMealCopy, mealText, type MealTextKey } from '../i18n/meals';
+import { useMemo, useEffect, useState } from 'react';
 import { ExternalLink, ShoppingBasket } from 'lucide-react';
 import { communityAction } from '../services/community';
 import { useI18n } from '../i18n';
@@ -43,7 +44,7 @@ export function MealPartnerCatalog({
   preview?: boolean;
 }) {
   const { locale } = useI18n(),
-    sv = locale === 'sv';
+    mt = (key: MealTextKey) => mealText(locale, key);
   const [partners, setPartners] = useState<MealPartner[]>([]),
     [error, setError] = useState(''),
     [attempt, setAttempt] = useState(0),
@@ -64,27 +65,23 @@ export function MealPartnerCatalog({
       .catch(() => {
         if (active)
           setError(
-            sv
-              ? 'Partnerrecept kunde inte hämtas. Egna recept fungerar fortfarande.'
-              : 'Partner recipes unavailable. Your own recipes still work.'
+            mt('Partner recipes unavailable. Your own recipes still work.')
           );
       });
     return () => {
       active = false;
     };
-  }, [enabled, attempt, sv, load]);
+  }, [enabled, attempt, locale, load]);
   if (!enabled || (!partners.length && !error)) return null;
   return (
     <section className="space-y-4">
-      <h3 className="text-xl font-bold">
-        {sv ? 'Måltidskassar och partnerrecept' : 'Meal kits & partner recipes'}
-      </h3>
+      <h3 className="text-xl font-bold">{mt('Meal kits & partner recipes')}</h3>
       <p className="text-sm">
         {preview
-          ? 'Isolerad exempelkatalog – inga verkliga partners eller avtal. / Fixture only, no real partnerships.'
-          : sv
-            ? 'Publicerade samarbeten. Partnerrecept är redaktionellt inlagda, inte verifierade Livsmedelsverksrecept. Ingen inköpslista eller hälsodata skickas till partnern av appen.'
-            : 'Published partnerships. Partner recipes are editorial, not verified official recipes. The app does not send shopping lists or health data to partners.'}
+          ? mt('Isolated example catalog – no real partnerships or agreements.')
+          : mt(
+              'Published partnerships. Partner recipes are editorial, not verified official recipes. The app does not send shopping lists or health data to partners.'
+            )}
       </p>
       {error && (
         <p role="alert">
@@ -94,7 +91,7 @@ export function MealPartnerCatalog({
             className="underline"
             onClick={() => setAttempt((n) => n + 1)}
           >
-            {sv ? 'Försök igen' : 'Retry'}
+            {mt('Retry')}
           </button>
         </p>
       )}
@@ -114,15 +111,13 @@ export function MealPartnerCatalog({
           <h4 className="font-bold">{p.name}</h4>
           <p className="text-sm whitespace-pre-wrap">{p.offerText}</p>
           <details className="text-xs">
-            <summary>{sv ? 'Villkor' : 'Terms'}</summary>
+            <summary>{mt('Terms')}</summary>
             <p className="whitespace-pre-wrap">{p.terms}</p>
           </details>
           {p.affiliateUrl && (
             <>
               <p className="text-xs font-semibold">
-                {sv
-                  ? 'Annons / affiliatelänk – Calathltx kan få provision.'
-                  : 'Ad / affiliate link – Calathltx may receive commission.'}
+                {mt('Ad / affiliate link – Calathltx may receive commission.')}
               </p>
               <a
                 href={p.affiliateUrl}
@@ -131,7 +126,7 @@ export function MealPartnerCatalog({
                 className="experience-button secondary gap-2"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                {sv ? 'Visa partnererbjudande' : 'View partner offer'}
+                {mt('View partner offer')}
               </a>
             </>
           )}
@@ -151,8 +146,8 @@ export function MealPartnerCatalog({
                 )}
                 <h5 className="font-semibold">{r.name}</h5>
                 <p className="text-xs">
-                  {r.servings} {sv ? 'receptportioner' : 'recipe servings'} ·{' '}
-                  {r.ingredients.length} {sv ? 'ingredienser' : 'ingredients'}
+                  {r.servings} {mt('recipe servings')} · {r.ingredients.length}{' '}
+                  {mt('ingredients')}
                 </p>
                 <button
                   type="button"
@@ -163,7 +158,7 @@ export function MealPartnerCatalog({
                     setConfirmed(false);
                   }}
                 >
-                  {sv ? 'Granska recept' : 'Review recipe'}
+                  {mt('Review recipe')}
                 </button>
               </li>
             ))}
@@ -184,9 +179,9 @@ export function MealPartnerCatalog({
             ))}
           </ul>
           <p className="text-xs">
-            {sv
-              ? 'Kontrollera rå/kokt variant, mängder och allergener. Näringsvärden är partnerns/manuellt inlagda uppskattningar. Du kan ändra kopian efter import.'
-              : 'Check raw/cooked state, quantities and allergens. Nutrients are partner/manual estimates. Edit your copy after import.'}
+            {mt(
+              'Check raw/cooked state, quantities and allergens. Nutrients are partner/manual estimates. Edit your copy after import.'
+            )}
           </p>
           <label className="flex gap-2 text-sm">
             <input
@@ -194,7 +189,7 @@ export function MealPartnerCatalog({
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            {sv ? 'Jag har granskat receptet.' : 'I reviewed the recipe.'}
+            {mt('I reviewed the recipe.')}
           </label>
           <button
             type="button"
@@ -211,20 +206,27 @@ export function MealPartnerCatalog({
                   foodId: null,
                   source: 'manual',
                 })),
-                recipeNote: `Partnerrecept / Partner recipe: ${review.p.name}. Manuella näringsvärden; kontrollera mängder, rå/kokt och allergener. ${review.r.instructions}`,
+                recipeNote:
+                  mealText(
+                    locale,
+                    'Partner recipe: {partner}. Manual nutrients; check amounts, raw/cooked state and allergens.',
+                    { partner: review.p.name }
+                  ) +
+                  ' ' +
+                  review.r.instructions,
               });
               setReview(null);
             }}
           >
             <ShoppingBasket className="h-4 w-4" aria-hidden="true" />
-            {sv ? 'Lägg i veckoplanen' : 'Add to meal plan'}
+            {mt('Add to meal plan')}
           </button>
           <button
             type="button"
             className="underline ml-3"
             onClick={() => setReview(null)}
           >
-            {sv ? 'Avbryt' : 'Cancel'}
+            {mt('Cancel')}
           </button>
         </div>
       )}
@@ -232,32 +234,32 @@ export function MealPartnerCatalog({
   );
 }
 
-const previewPartners = async () => ({
+const previewPartners = async (mt: ReturnType<typeof useMealCopy>) => ({
   partners: [
     {
       id: 'preview-only',
-      name: 'Exempelpartner – inget avtal',
+      name: mt('Example partner \u2013 no agreement'),
       enabled: true,
       startsAt: '2000-01-01',
       endsAt: '2099-12-31',
       imageUrl: '',
       imageAlt: '',
-      offerText: 'Enbart layoutvisning. Inget erbjudande kan köpas.',
-      terms: 'Testdata. Ingen beställning eller överföring.',
+      offerText: mt('Layout preview only. No purchasable offer.'),
+      terms: mt('Test data. No order or transfer.'),
       affiliateUrl: '',
       recipes: [
         {
           id: 'example-recipe',
-          name: 'Exempelrecept – manuella mängder',
+          name: mt('Example recipe \u2013 manual quantities'),
           servings: 2,
           imageUrl: '',
           imageAlt: '',
-          instructions: 'Endast testdata, inte ett granskat matrecept.',
+          instructions: mt('Test data only, not a reviewed recipe.'),
           ingredients: [
             {
               id: 'example-ingredient',
               foodId: null,
-              name: 'Exempelingrediens',
+              name: mt('Example ingredient'),
               grams: 200,
               source: 'manual',
               per100: {
@@ -275,15 +277,20 @@ const previewPartners = async () => ({
   ],
 });
 export function DemoPartnerRecipes() {
+  const mt = useMealCopy();
+  const { locale } = useI18n();
+  const load = useMemo(() => () => previewPartners(mt), [locale]);
   const [notice, setNotice] = useState('');
   return (
     <section className="experience-card">
       <MealPartnerCatalog
         enabled
         preview
-        load={previewPartners}
+        load={load}
         onUse={(r) =>
-          setNotice(`Demokopia granskad: ${r.name}. Ingen sparning utförd.`)
+          setNotice(
+            mt('Demo copy reviewed: {name}. Nothing saved.', { name: r.name })
+          )
         }
       />
       <p role="status">{notice}</p>

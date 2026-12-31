@@ -1,3 +1,4 @@
+import { useMealCopy, mealText, type MealTextKey } from '../i18n/meals';
 import { useRef, useEffect, useState } from 'react';
 import { BookOpen, ShoppingBasket } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -30,7 +31,7 @@ export function RecipeImport({
   sourceLabel?: string;
 }) {
   const { locale } = useI18n(),
-    sv = locale === 'sv';
+    mt = (key: MealTextKey) => mealText(locale, key);
   const [draft, setDraft] = useState<RecipeDraft | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -57,9 +58,9 @@ export function RecipeImport({
     } catch {
       if (alive.current)
         setError(
-          sv
-            ? 'Receptet kunde inte hämtas eller saknar säkra mängder. Försök igen eller skapa eget recept.'
-            : 'Recipe unavailable or quantities unsupported. Retry or create your own recipe.'
+          mt(
+            'Recipe unavailable or quantities unsupported. Retry or create your own recipe.'
+          )
         );
     } finally {
       if (alive.current) {
@@ -79,29 +80,25 @@ export function RecipeImport({
         onClick={() => void read()}
       >
         <BookOpen className="h-4 w-4" aria-hidden="true" />
-        {busy
-          ? sv
-            ? 'Hämtar recept…'
-            : 'Loading recipe…'
-          : sv
-            ? 'Granska ingrediensrecept'
-            : 'Review ingredient recipe'}
+        {busy ? mt('Loading recipe…') : mt('Review ingredient recipe')}
       </button>
       {error && <p role="alert">{error}</p>}
       {draft && !draft.available && (
         <p role="status" className="text-sm">
-          {sv
-            ? 'Ingen ingredienslista finns för detta livsmedel. Använd det som en färdig maträtt eller skapa ett eget recept.'
-            : 'No ingredient recipe is available. Use the composite dish value or create your own recipe.'}
+          {mt(
+            'No ingredient recipe is available. Use the composite dish value or create your own recipe.'
+          )}
         </p>
       )}
       {draft?.available && (
         <div className="space-y-3">
           <h4 className="font-bold">{draft.name}</h4>
           <p className="text-sm">
-            {sv
-              ? `Källa: ${sourceLabel}. Mängder nedan är före tillagning, inte portionsstorlekar. Bestäm hur många portioner hela receptet ger och granska ingredienserna.`
-              : `Source: ${sourceLabel}. Quantities below are before cooking, not serving sizes. Choose the yield in servings and review ingredients.`}
+            {mealText(
+              locale,
+              'Source: {source}. Quantities below are before cooking, not serving sizes. Choose the yield in servings and review ingredients.',
+              { source: sourceLabel }
+            )}
           </p>
           <ul className="space-y-1 text-sm">
             {draft.ingredients.map((i, index) => (
@@ -116,16 +113,12 @@ export function RecipeImport({
           </ul>
           {(draft.beforeTotal || draft.afterTotal) && (
             <p className="text-xs text-[var(--text-secondary)]">
-              {sv
-                ? 'Källans totalvikt före/efter tillagning'
-                : 'Source total before/after cooking'}
-              : {draft.beforeTotal ?? '—'} g / {draft.afterTotal ?? '—'} g
+              {mt('Source total before/after cooking')}:{' '}
+              {draft.beforeTotal ?? '—'} g / {draft.afterTotal ?? '—'} g
             </p>
           )}
           <label className="block text-sm">
-            {sv
-              ? 'Antal portioner som hela receptet ger'
-              : 'Servings produced by whole recipe'}
+            {mt('Servings produced by whole recipe')}
             <input
               className="experience-input"
               type="number"
@@ -137,9 +130,9 @@ export function RecipeImport({
             />
           </label>
           <p className="text-xs">
-            {sv
-              ? 'Näring räknas om från ingrediensernas angivna mängder utan källans retentions-/tillagningsfaktorer. Resultatet kan skilja sig från färdigrättens värde. Välj rätt rå/kokt variant, kontrollera allergener och lägg till saknade kryddor eller tillbehör själv.'
-              : 'Nutrition is recalculated from listed ingredients without source retention/cooking factors; it may differ from composite dish values. Check raw/cooked variants, allergens and missing seasoning or sides.'}
+            {mt(
+              'Nutrition is recalculated from listed ingredients without source retention/cooking factors; it may differ from composite dish values. Check raw/cooked variants, allergens and missing seasoning or sides.'
+            )}
           </p>
           <label className="flex gap-2 text-sm">
             <input
@@ -147,9 +140,7 @@ export function RecipeImport({
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            {sv
-              ? 'Jag har granskat mängder, portioner och ingredienser.'
-              : 'I reviewed quantities, servings and ingredients.'}
+            {mt('I reviewed quantities, servings and ingredients.')}
           </label>
           <button
             type="button"
@@ -165,14 +156,19 @@ export function RecipeImport({
                   id: crypto.randomUUID(),
                 })),
                 recipeNote:
-                  `Bearbetat ingrediensrecept från ${sourceLabel}. Mängder före tillagning; portioner användarvalda. Näringsberäkning utan retentions-/tillagningsfaktorer. ` +
+                  mealText(
+                    locale,
+                    'Adapted ingredient recipe from {source}. Before-cooking weights; servings chosen by user. Nutrition excludes retention/cooking factors.',
+                    { source: sourceLabel }
+                  ) +
+                  ' ' +
                   (draft.sourceUrl || ''),
               });
               setDraft(null);
             }}
           >
             <ShoppingBasket className="h-4 w-4" aria-hidden="true" />
-            {sv ? 'Använd som nytt recept' : 'Use as new recipe'}
+            {mt('Use as new recipe')}
           </button>
         </div>
       )}
@@ -180,15 +176,17 @@ export function RecipeImport({
   );
 }
 
-const demoRecipe = async (): Promise<RecipeDraft> => ({
+const demoRecipe = async (
+  mt: ReturnType<typeof useMealCopy>
+): Promise<RecipeDraft> => ({
   available: true,
-  name: 'Exempelrätt – inte ett officiellt recept',
+  name: mt('Example dish – not an official recipe'),
   beforeTotal: 300,
   afterTotal: 250,
   ingredients: [
     {
       foodId: null,
-      name: 'Exempelingrediens A',
+      name: mt('Example ingredient') + ' A',
       grams: 200,
       source: 'manual',
       per100: {
@@ -201,7 +199,7 @@ const demoRecipe = async (): Promise<RecipeDraft> => ({
     },
     {
       foodId: null,
-      name: 'Exempelingrediens B',
+      name: mt('Example ingredient') + ' B',
       grams: 100,
       source: 'manual',
       per100: {
@@ -215,23 +213,28 @@ const demoRecipe = async (): Promise<RecipeDraft> => ({
   ],
 });
 export function DemoRecipeImport() {
+  const mt = useMealCopy();
+  const load = useRef(() => demoRecipe(mt));
+  load.current = () => demoRecipe(mt);
   const [notice, setNotice] = useState('');
   return (
     <section className="experience-card space-y-3">
-      <h2 className="text-xl font-bold">
-        Receptimport – isolerat test / Recipe import preview
-      </h2>
+      <h2 className="text-xl font-bold">{mt('Recipe import preview')}</h2>
       <p>
-        Endast testmängder utan näringsvärden, inte Livsmedelsverkets recept.
-        Ingen extern hämtning eller sparning.
+        {mt(
+          'Test quantities only, without nutrients; not an official recipe. No external lookup or saving.'
+        )}
       </p>
       <RecipeImport
         foodId={1}
-        load={demoRecipe}
-        sourceLabel="testdata (inte officiellt recept)"
+        load={() => load.current()}
+        sourceLabel={mt('test data (not an official recipe)')}
         onImport={(r) =>
           setNotice(
-            `Ny demokopia: ${r.servings} portioner, ${r.ingredients.length} ingredienser. Ingen måltid sparad.`
+            mt(
+              'New demo copy: {servings} servings, {ingredients} ingredients. No meal saved.',
+              { servings: r.servings, ingredients: r.ingredients.length }
+            )
           )
         }
       />

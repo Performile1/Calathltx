@@ -1,3 +1,4 @@
+import { useMealCopy, mealText, type MealTextKey } from '../i18n/meals';
 import { RecipeImport } from './RecipeImport';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search, LoaderCircle, Plus, X } from 'lucide-react';
@@ -6,24 +7,24 @@ import { communityAction } from '../services/community';
 import type { Ingredient } from '../types/wellness';
 export type FoodSuggestion = { id: number; name: string };
 type Food = Omit<Ingredient, 'id' | 'grams'> & { recipeAvailable?: boolean };
-export const foodSearchError = (error: unknown, sv: boolean) => {
+export const foodSearchError = (
+  error: unknown,
+  language: boolean | import('../types/calcomp').Locale
+) => {
+  const locale =
+    typeof language === 'boolean' ? (language ? 'sv' : 'en') : language;
+  const mt = (key: MealTextKey) => mealText(locale, key);
   const code = (error as { code?: string })?.code || '',
     message = error instanceof Error ? error.message : '';
   if (code.includes('unauthenticated'))
-    return sv
-      ? 'Logga in igen för att söka. Ditt måltidsutkast är kvar.'
-      : 'Sign in again to search. Your meal draft is retained.';
+    return mt('Sign in again to search. Your meal draft is retained.');
   if (message.includes('Unknown operation'))
-    return sv
-      ? 'Livsmedelssökningen behöver senaste community-funktionen. Be ägaren publicera den.'
-      : 'Food search needs the latest community function. Ask the owner to deploy it.';
+    return mt(
+      'Food search needs the latest community function. Ask the owner to deploy it.'
+    );
   if (message.includes('limit') || code.includes('resource-exhausted'))
-    return sv
-      ? 'För många sökningar. Vänta en minut och försök igen.'
-      : 'Too many searches. Wait a minute and retry.';
-  return sv
-    ? 'Sökningen kunde inte slutföras. Försök igen eller lägg till ett eget livsmedel nedan.'
-    : 'Search could not finish. Retry or add a manual food below.';
+    return mt('Too many searches. Wait a minute and retry.');
+  return mt('Search could not finish. Retry or add a manual food below.');
 };
 export const foodLookup = {
   search: async (query: string) =>
@@ -55,7 +56,7 @@ export function FoodSearch({
   lookup?: typeof foodLookup;
 }) {
   const { locale } = useI18n(),
-    sv = locale === 'sv',
+    mt = (key: MealTextKey) => mealText(locale, key),
     listId = useId();
   const [query, setQuery] = useState(''),
     [items, setItems] = useState<FoodSuggestion[]>([]),
@@ -109,7 +110,7 @@ export function FoodSearch({
         }
       } catch (e) {
         if (alive.current && turn === generation.current)
-          setError(foodSearchError(e, sv));
+          setError(foodSearchError(e, locale));
       } finally {
         if (alive.current && turn === generation.current) setLoading(false);
       }
@@ -117,7 +118,7 @@ export function FoodSearch({
     return () => {
       clearTimeout(timer);
     };
-  }, [query, lookupEnabled, disabled, picked, retry, lookup, sv]);
+  }, [query, lookupEnabled, disabled, picked, retry, lookup, locale]);
   useEffect(() => {
     if (expanded && active >= 0)
       document
@@ -142,7 +143,7 @@ export function FoodSearch({
       }
     } catch (e) {
       if (alive.current && turn === generation.current)
-        setError(foodSearchError(e, sv));
+        setError(foodSearchError(e, locale));
     } finally {
       if (alive.current) {
         setChoosing(false);
@@ -164,7 +165,7 @@ export function FoodSearch({
         className="block text-sm font-semibold"
         htmlFor={`${listId}-input`}
       >
-        {sv ? 'Sök livsmedel eller maträtt' : 'Search food or dish'}
+        {mt('Search food or dish')}
       </label>
       <div className="relative">
         <Search
@@ -187,11 +188,7 @@ export function FoodSearch({
           disabled={disabled || choosing || !lookupEnabled}
           value={query}
           maxLength={80}
-          placeholder={
-            sv
-              ? 'T.ex. kyckling, grädde eller lasagne'
-              : 'e.g. kyckling, grädde or lasagne (Swedish)'
-          }
+          placeholder={mt('e.g. kyckling, grädde or lasagne (Swedish)')}
           onFocus={() => {
             if (items.length) setExpanded(true);
           }}
@@ -228,26 +225,20 @@ export function FoodSearch({
         />
       </div>
       <p id={`${listId}-hint`} className="text-xs text-[var(--text-secondary)]">
-        {sv
-          ? 'Skriv minst två bokstäver på svenska. Välj förslag och ange sedan gram.'
-          : 'Type at least two letters in Swedish. Choose a suggestion, then set grams.'}
+        {mt(
+          'Type at least two letters in Swedish. Choose a suggestion, then set grams.'
+        )}
       </p>
       {(loading || choosing) && (
         <p role="status" className="flex items-center gap-2 text-sm">
           <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-          {choosing
-            ? sv
-              ? 'Hämtar näringsvärden…'
-              : 'Loading nutrients…'
-            : sv
-              ? 'Söker…'
-              : 'Searching…'}
+          {choosing ? mt('Loading nutrients…') : mt('Searching…')}
         </p>
       )}
       <ul
         id={`${listId}-list`}
         role="listbox"
-        aria-label={sv ? 'Livsmedelsförslag' : 'Food suggestions'}
+        aria-label={mt('Food suggestions')}
         hidden={!expanded || !items.length}
         className="max-h-64 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1 shadow-sm"
       >
@@ -273,9 +264,7 @@ export function FoodSearch({
       </ul>
       {searched && !loading && !items.length && !picked && !error && (
         <p role="status" className="text-sm">
-          {sv
-            ? 'Inga träffar. Prova ett kortare svenskt ord, eller lägg till ett eget livsmedel.'
-            : 'No matches. Try a shorter Swedish word or add a manual food.'}
+          {mt('No matches. Try a shorter Swedish word or add a manual food.')}
         </p>
       )}
       {error && (
@@ -290,7 +279,7 @@ export function FoodSearch({
               setRetry((n) => n + 1);
             }}
           >
-            {sv ? 'Försök igen' : 'Retry search'}
+            {mt('Retry search')}
           </button>
         </div>
       )}
@@ -301,7 +290,7 @@ export function FoodSearch({
             <button
               type="button"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg"
-              aria-label={sv ? 'Välj annat livsmedel' : 'Choose another food'}
+              aria-label={mt('Choose another food')}
               onClick={() => {
                 setPicked(null);
                 setQuery('');
@@ -312,9 +301,7 @@ export function FoodSearch({
             </button>
           </div>
           <p className="text-xs">
-            {sv
-              ? 'Kontrollera rå/kokt variant. Ingen ingrediens tillagd ännu.'
-              : 'Check raw/cooked variant. No ingredient added yet.'}
+            {mt('Check raw/cooked variant. No ingredient added yet.')}
           </p>
           {onRecipe && picked.foodId && (
             <RecipeImport
@@ -325,7 +312,7 @@ export function FoodSearch({
             />
           )}
           <label className="block text-sm">
-            {sv ? 'Mängd (gram)' : 'Amount (grams)'}
+            {mt('Amount (grams)')}
             <input
               className="experience-input"
               type="text"
@@ -349,7 +336,7 @@ export function FoodSearch({
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            {sv ? 'Lägg till ingrediens' : 'Add ingredient'}
+            {mt('Add ingredient')}
           </button>
         </div>
       )}
@@ -389,16 +376,15 @@ const PREVIEW_LOOKUP = {
   }),
 };
 export function DemoFoodSearch() {
+  const mt = useMealCopy();
   const [added, setAdded] = useState<Ingredient[]>([]);
   return (
     <section className="experience-card space-y-4">
-      <h2 className="text-xl font-bold">
-        Skrivförslag – isolerad demo / Isolated typeahead demo
-      </h2>
+      <h2 className="text-xl font-bold">{mt('Isolated typeahead demo')}</h2>
       <p className="text-sm">
-        Skriv ”gr” eller ”gradde”. Förslagen är märkta exempel utan
-        näringsvärden. Ingen sökning mot Firebase/Livsmedelsverket och ingen
-        kontosparning.
+        {mt(
+          'Type “gr” or “gradde”. Suggestions are labelled examples without nutrients. No real lookup or account saving.'
+        )}
       </p>
       <FoodSearch
         lookup={PREVIEW_LOOKUP}
@@ -407,7 +393,7 @@ export function DemoFoodSearch() {
       <ul>
         {added.map((f) => (
           <li key={f.id}>
-            {f.name} · {f.grams} g · endast i demominnet / demo memory only
+            {f.name} · {f.grams} g · {mt('demo memory only')}
           </li>
         ))}
       </ul>
