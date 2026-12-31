@@ -596,6 +596,7 @@ export const community = onCall(
       }
       throw new HttpsError('invalid-argument', 'Unknown operation.');
     } catch (error) {
+      if (['foodSearch','foodDetails'].includes(action) && !(error instanceof HttpsError))throw new HttpsError('unavailable','Food lookup unavailable. Retry or use manual food entry; your meal draft is retained.');
       if (error instanceof HttpsError) throw error;
       if (
         error instanceof Error &&

@@ -1,5 +1,5 @@
+import { FoodSearch } from './FoodSearch';
 import { useState } from 'react';
-import { communityAction } from '../services/community';
 import { mealTotals } from '../../functions/wellnessDomain';
 import type { Wellness, Meal, Ingredient, Nutrients } from '../types/wellness';
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -45,13 +45,8 @@ export function MealsEditor({
   onBusy?: (b: boolean) => void;
   lookupEnabled?: boolean;
 }) {
-  const [selected, setSelected] = useState(''),
-    [query, setQuery] = useState(''),
-    [results, setResults] = useState<{ id: number; name: string }[]>([]),
-    [busy, setLocalBusy] = useState(false),
-    [error, setError] = useState('');
+  const [selected, setSelected] = useState('');
   const setBusy = (b: boolean) => {
-    setLocalBusy(b);
     onBusy(b);
   };
   const [planStart, setPlanStart] = useState(today());
@@ -125,8 +120,6 @@ export function MealsEditor({
             value={selected}
             onChange={(e) => {
               setSelected(e.target.value);
-              setResults([]);
-              setError('');
             }}
           >
             <option value="">Välj / Select</option>
@@ -171,81 +164,15 @@ export function MealsEditor({
               />
             </label>
           </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="flex-1 min-w-0">
-              Sök livsmedel / maträtt (svenska)
-              <input
-                className="experience-input"
-                value={query}
-                maxLength={80}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              className="experience-button secondary"
-              disabled={!lookupEnabled || busy || query.trim().length < 2}
-              onClick={async () => {
-                setBusy(true);
-                setError('');
-                try {
-                  const r = await communityAction<{ items: typeof results }>(
-                    'foodSearch',
-                    { query }
-                  );
-                  setResults(r.items);
-                  if (!r.items.length) setError('Inga träffar / No matches');
-                } catch (e) {
-                  setError(
-                    e instanceof Error ? e.message : 'Food lookup failed'
-                  );
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Sök / Search
-            </button>
-          </div>
-          {error && <p role="alert">{error}</p>}
-          {busy && <p role="status">Hämtar livsmedelsdata… / Loading…</p>}
-          <ul className="space-y-2 max-h-64 overflow-auto">
-            {results.map((r) => (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  className="underline text-left"
-                  disabled={busy || active.ingredients.length >= 30}
-                  onClick={async () => {
-                    const mealId = selected;
-                    setBusy(true);
-                    setError('');
-                    try {
-                      const food = await communityAction<
-                        Omit<Ingredient, 'id' | 'grams'>
-                      >('foodDetails', { id: r.id });
-                      if (mealId !== selected) return;
-                      change({
-                        ingredients: [
-                          ...active.ingredients,
-                          { ...food, id: crypto.randomUUID(), grams: 100 },
-                        ],
-                      });
-                      setResults([]);
-                    } catch (e) {
-                      setError(
-                        e instanceof Error ? e.message : 'Lookup failed'
-                      );
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  {r.name} · Lägg till 100 g / Add 100 g
-                </button>
-              </li>
-            ))}
-          </ul>
+          <FoodSearch
+            key={active.id}
+            lookupEnabled={lookupEnabled}
+            disabled={active.ingredients.length >= 30}
+            onBusy={setBusy}
+            onAdd={(food) =>
+              change({ ingredients: [...active.ingredients, food] })
+            }
+          />
           {active.ingredients.map((i) => (
             <div className="border rounded p-3 space-y-2" key={i.id}>
               <div className="flex flex-wrap gap-2 items-end">
