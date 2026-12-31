@@ -170,9 +170,9 @@ test('Dashboard boundary never evaluates gated children for guests and preserves
       children: createElement('p', null, 'Member tools'),
     })
   );
-  assert.match(html, /href="#schema"/);
-  assert.match(html, /href="#workout-calendar"/);
-  assert.match(html, /href="#community"/);
+  assert.match(html, /view=training/);
+  assert.match(html, /view=progress/);
+  assert.match(html, /view=community/);
 });
 
 test('privacy is linked in actual website and installed-app footer without requiring login', async () => {
@@ -222,9 +222,11 @@ test('real signed-in Dashboard starts with achievements/reminders, then progress
       1,
       `${id} exists once`
     );
-    assert.ok(html.includes(`href="#${id}"`));
+    // Legacy section IDs remain mounted for deep links; page visibility is tested separately.
   }
-  assert.match(html, /Jump to section/);
+  assert.match(html, /Choose a page/);
+  assert.match(html, /aria-current="page"/);
+  assert.match(html, /data-dashboard-view="progress"/);
   assert.match(html, /Edit profile|edit profile/);
   const guest = await renderPage('https://example.com/?page=dashboard', false);
   assert.doesNotMatch(
@@ -257,4 +259,37 @@ test('incomplete installed-app account uses the same first-plan screen rather th
   assert.match(html, /Welcome! Build your personal plan/);
   assert.match(html, /Step 1 of 8/);
   assert.doesNotMatch(html, /Built-in 15-minute timer|id="timer"/);
+});
+
+test('completed member pages separate overview, training, progress and meals without deleting mounted histories', async () => {
+  for (const [view, shown, hidden] of [
+    ['overview', 'gamification', 'progression'],
+    ['progress', 'progression', 'gamification'],
+    ['training', 'timer', 'progression'],
+    ['meals', 'meal-planner', 'timer'],
+    ['membership', 'medlemskap', 'timer'],
+  ]) {
+    const html = await renderPage(
+      `https://example.com/?page=dashboard&view=${view}`,
+      false,
+      true
+    );
+    const window = new Window();
+    try {
+      window.document.body.innerHTML = html;
+      const visible = (id: string) => {
+        const element = window.document.getElementById(id);
+        assert.ok(element, `${id} stays mounted`);
+        return !element.closest('[hidden]');
+      };
+      assert.equal(visible(shown), true, `${view} shows ${shown}`);
+      assert.equal(visible(hidden), false, `${view} hides ${hidden}`);
+      assert.equal(
+        window.document.querySelectorAll('nav a[aria-current="page"]').length,
+        1
+      );
+    } finally {
+      await window.happyDOM.close();
+    }
+  }
 });

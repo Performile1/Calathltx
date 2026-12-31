@@ -1,7 +1,13 @@
+import {
+  DashboardView,
+  useDashboardViews,
+  type DashboardViewId,
+} from './DashboardViews';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 /** Open nested disclosures before scrolling; never unmount private editors. */
 export function revealDashboardTarget(id: string, focus = false) {
+  window.dispatchEvent(new window.CustomEvent('dashboard-target', { detail: id }));
   const target = document.getElementById(id);
   if (!target) return;
   let ancestor = target.parentElement;
@@ -28,13 +34,16 @@ export function DashboardPanel({
   icon: Icon,
   children,
   defaultOpen = false,
+  page,
 }: {
   title: string;
   description: string;
   icon: LucideIcon;
   children: ReactNode;
   defaultOpen?: boolean;
+  page?: DashboardViewId;
 }) {
+  const nav = useDashboardViews();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const reveal = () => {
@@ -77,6 +86,25 @@ export function DashboardPanel({
       document.removeEventListener('click', click);
     };
   }, []);
+  if (nav && page)
+    return (
+      <DashboardView page={page}>
+        <section className="mx-auto my-4 max-w-6xl px-4 sm:px-6">
+          <header className="mb-4 flex items-center gap-3">
+            <span className="rounded-xl bg-[var(--accent-soft)] p-3 text-[var(--accent-primary)]">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-xl font-bold">{title}</h2>
+              <p className="text-sm text-[var(--text-secondary)]">
+                {description}
+              </p>
+            </div>
+          </header>
+          {children}
+        </section>
+      </DashboardView>
+    );
   return (
     <details
       ref={ref}
