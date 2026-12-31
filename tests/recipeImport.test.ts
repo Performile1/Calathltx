@@ -76,7 +76,7 @@ test('official recipe review requires user yield and confirmation and does not o
     assert.equal(imported[0].servings, 4);
     assert.equal(imported[0].ingredients[0].grams, 200);
     assert.ok(imported[0].ingredients[0].id);
-    assert.match(imported[0].recipeNote, /retentions/);
+    assert.match(imported[0].recipeNote, /retention/);
     assert.equal(data.ingredients[0].grams, 200);
   } finally {
     await act(async () => root.unmount());

@@ -1,3 +1,4 @@
+import { useMealCopy } from '../i18n/meals';
 import {
   useDashboardViews,
   DASHBOARD_VIEWS,
@@ -70,18 +71,19 @@ const ICONS: Record<string, LucideIcon> = {
   medlemskap: CreditCard,
 };
 export function DashboardQuickNav() {
+  const mt = useMealCopy();
   const { locale } = useI18n(),
     sv = locale === 'sv';
   const pages = useDashboardViews();
   if (pages)
     return (
       <nav
-        aria-label={sv ? 'Dashboardsektioner' : 'Dashboard sections'}
+        aria-label={mt('Dashboard sections')}
         className="sticky top-16 z-30 border-y border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 px-4 py-3 backdrop-blur-md"
       >
         <div className="mx-auto max-w-6xl">
           <label className="block text-sm font-semibold lg:hidden">
-            {sv ? 'Välj sida' : 'Choose a page'}
+            {mt('Choose a page')}
             <select
               className="experience-input mt-1"
               value={pages.view}
@@ -91,7 +93,7 @@ export function DashboardQuickNav() {
             >
               {DASHBOARD_VIEWS.map(([id, en, svText]) => (
                 <option key={id} value={id}>
-                  {sv ? svText : en}
+                  {mt(en)}
                 </option>
               ))}
             </select>
@@ -131,7 +133,7 @@ export function DashboardQuickNav() {
                   className={`inline-flex items-center gap-2 min-h-11 rounded-lg border px-3 text-sm font-semibold ${pages.view === id ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]'}`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
-                  {sv ? svText : en}
+                  {mt(en)}
                 </a>
               );
             })}
@@ -141,7 +143,7 @@ export function DashboardQuickNav() {
     );
   return (
     <nav
-      aria-label={sv ? 'Dashboardsektioner' : 'Dashboard sections'}
+      aria-label={mt('Dashboard sections')}
       className="sticky top-16 z-30 border-y border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 px-4 py-3 backdrop-blur-md"
     >
       <div className="mx-auto max-w-6xl">

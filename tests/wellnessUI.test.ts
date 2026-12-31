@@ -10,7 +10,7 @@ test('meal source attribution and consent-gated coach are clear without fake fam
   const html = renderToStaticMarkup(createElement(DemoMealPlanner));
   assert.match(html, /Livsmedelsverket/);
   assert.match(html, /CC BY 4.0/);
-  assert.match(html, /Ingen sparning/);
+  assert.match(html, /no saving/);
   assert.doesNotMatch(
     html,
     /Chef-approved|automatically charged|payment successful/
@@ -78,7 +78,7 @@ test('manual meal editor can add and resize ingredients in isolated memory with 
       )!;
     await act(async () => button('Add meal').click());
     assert.match(host.textContent!, /Recipe servings/);
-    await act(async () => button('Manual food').click());
+    await act(async () => button('Add manual food').click());
     assert.match(host.textContent!, /manual/);
     const input = (text: string) =>
       [...host.querySelectorAll('label')]
@@ -95,7 +95,7 @@ test('manual meal editor can add and resize ingredients in isolated memory with 
       });
     }
     await change('Gram', '50');
-    await change('kcal', '200');
+    await change('Energy (kcal)', '200');
     assert.match(host.querySelector('#meal-editor dl')!.textContent!, /100/);
     assert.equal(
       host

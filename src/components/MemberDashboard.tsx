@@ -1,3 +1,4 @@
+import { useMealCopy } from '../i18n/meals';
 import {
   DashboardViews,
   useDashboardViews,
@@ -43,6 +44,7 @@ export function MemberDashboard({
 }
 
 function DashboardPageTitle() {
+  const mt = useMealCopy();
   const nav = useDashboardViews(),
     { locale } = useI18n();
   const page = DASHBOARD_VIEWS.find(([id]) => id === nav?.view);
@@ -52,7 +54,7 @@ function DashboardPageTitle() {
         Dashboard
       </p>
       <h1 id="dashboard-page-title" className="scroll-mt-36 text-3xl font-bold">
-        {page ? (locale === 'sv' ? page[2] : page[1]) : 'Dashboard'}
+        {page ? mt(page[1]) : 'Dashboard'}
       </h1>
     </div>
   );

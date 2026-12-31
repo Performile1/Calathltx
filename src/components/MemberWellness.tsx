@@ -1,5 +1,6 @@
-import {DemoRecipeImport} from './RecipeImport';
-import {DemoPartnerRecipes} from './MealPartnerCatalog';
+import { useMealCopy } from '../i18n/meals';
+import { DemoRecipeImport } from './RecipeImport';
+import { DemoPartnerRecipes } from './MealPartnerCatalog';
 import { DashboardView } from './DashboardViews';
 import { mealIntakeReceiptMatches } from '../utils/mealInsights';
 import { DemoFoodSearch } from './FoodSearch';
@@ -32,6 +33,7 @@ export function MemberWellness({
   onNavigate?: (id: string) => void;
   appMode?: boolean;
 }) {
+  const mt = useMealCopy();
   const [foodBusy, setFoodBusy] = useState(false);
   const [state, setState] = useState<Wellness | null>(null),
     [baseline, setBaseline] = useState(''),
@@ -82,14 +84,18 @@ export function MemberWellness({
       }>('saveWellness', { state, revision });
       if (!mealIntakeReceiptMatches(state.meals, d.state.meals))
         throw Error(
-          'Måltidsstatus kunde inte bekräftas. Publicera senaste community-funktionen och läs serverversionen innan nytt försök. Exportera utkastet först; det är kvar här. / Meal status not confirmed. Update community and reload saved version before retrying. Export this retained draft first.'
+          mt(
+            'Meal status not confirmed. Update community and reload saved version before retrying. Export this retained draft first.'
+          )
         );
       setState(d.state);
       setBaseline(JSON.stringify(d.state));
       setRevision(d.revision);
-      setNotice('Sparat på servern. / Saved on server.');
+      setNotice(mt('Saved on server.'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Save failed; draft retained');
+      setError(
+        e instanceof Error ? e.message : mt('Save failed; draft retained.')
+      );
     } finally {
       setBusy(false);
     }
@@ -98,14 +104,14 @@ export function MemberWellness({
     return (
       <DashboardView page={['meals', 'recovery', 'membership', 'account']}>
         <section className="experience-card">
-          <h2>Måltider, återhämtning, familj och assistent</h2>
+          <h2>{mt('Meals, recovery, family and assistant')}</h2>
           <div className="flex flex-wrap gap-3 text-xs">
             {[
-              ['meal-planner', 'Måltider / Meals'],
-              ['recovery-days', 'Återhämtning / Recovery'],
-              ['family-membership', 'Familj / Family'],
-              ['training-assistant', 'Assistent / Coach'],
-              ['account-data', 'Dina uppgifter / Your data'],
+              ['meal-planner', mt('Meals')],
+              ['recovery-days', mt('Recovery')],
+              ['family-membership', mt('Family')],
+              ['training-assistant', mt('Coach')],
+              ['account-data', mt('Your data')],
             ].map(([id, label]) => (
               <p key={id} id={id} className="scroll-mt-48">
                 {label}
@@ -113,14 +119,14 @@ export function MemberWellness({
             ))}
           </div>
           <p role={error ? 'alert' : 'status'}>
-            {error || 'Laddar ditt privata konto… / Loading…'}
+            {error || mt('Loading your private account…')}
           </p>
           {error && (
             <button
               className="experience-button secondary"
               onClick={() => setAttempt((v) => v + 1)}
             >
-              Försök igen / Retry
+              {mt('Retry')}
             </button>
           )}
         </section>
@@ -132,16 +138,15 @@ export function MemberWellness({
         <p role="alert" className="experience-card text-sm">
           {error}{' '}
           <a href="#meal-planner" className="underline">
-            Öppna måltider och sparning / Open meals & save
+            {mt('Open meals & save')}
           </a>
         </p>
       )}
       {dirty && (
         <p role="status" className="text-xs text-[var(--text-secondary)]">
-          Osparat måltids-/målutkast behålls vid sidbyte. / Unsaved meal/goal
-          draft retained when switching pages.{' '}
+          {mt('Unsaved meal/goal draft retained when switching pages.')}{' '}
           <a href="#meal-planner" className="underline">
-            Öppna / Open
+            {mt('Open')}
           </a>
         </p>
       )}
@@ -151,11 +156,23 @@ export function MemberWellness({
             className="experience-card space-y-2"
             aria-label="Goal check-in"
           >
-            <h2 className="font-bold">Ditt nästa steg / Your next step</h2>
-            <p>{goalCheckIn(state, workouts, today())!.text}</p>
+            <h2 className="font-bold">{mt('Your next step')}</h2>
+            <p>
+              {mt(
+                goalCheckIn(state, workouts, today())!.kind === 'recovery'
+                  ? state.recovery.some(
+                      (r) => r.date === today() && r.kind === 'sick'
+                    )
+                    ? 'Rest while sick; do not exercise for a streak.'
+                    : 'Recovery day. Follow recovery instead of chasing points.'
+                  : goalCheckIn(state, workouts, today())!.kind === 'achieved'
+                    ? 'You reached your weekly goal. Make room for recovery and choose the next step when ready.'
+                    : 'A small step is enough. Choose a workout when well, or plan your next training day. Do not train through pain.'
+              )}
+            </p>
             <p>
               {goalCheckIn(state, workouts, today())!.kind !== 'recovery' &&
-                `${goalCheckIn(state, workouts, today())!.done} / ${state.goal.daysPerWeek} träningsdagar senaste 7 dagarna`}
+                `${goalCheckIn(state, workouts, today())!.done} / ${state.goal.daysPerWeek} ${mt('training days in the last 7 days')}`}
             </p>
             <a
               className="underline"
@@ -169,11 +186,12 @@ export function MemberWellness({
               }}
               href={goalCheckIn(state, workouts, today())!.destination}
             >
-              Öppna nästa steg / Open next step
+              {mt('Open next step')}
             </a>
             <p className="text-xs">
-              Baserat på visad träningshistorik; osparade pass kan ingå tills
-              servern bekräftat. Ingen bakgrundspush.
+              {mt(
+                'Based on displayed workout history; unsaved workouts may count until server confirmation. No background push.'
+              )}
             </p>
           </aside>
         )}
@@ -194,8 +212,8 @@ export function MemberWellness({
           </fieldset>
           <p className="font-semibold">
             {dirty
-              ? 'Osparade ändringar / Unsaved changes'
-              : `Bekräftad serverversion / Server revision: ${revision}`}
+              ? mt('Unsaved changes')
+              : `${mt('Server revision')}: ${revision}`}
           </p>
           <div className="flex flex-wrap gap-3">
             <button
@@ -203,7 +221,7 @@ export function MemberWellness({
               disabled={busy || foodBusy || !dirty}
               onClick={() => void saveWellness()}
             >
-              Spara måltider, mål och samtycke / Save wellness
+              {mt('Save meals, goals and consent')}
             </button>
             <button
               className="experience-button secondary"
@@ -212,7 +230,7 @@ export function MemberWellness({
                 download('calathltx-wellness-draft.json', { revision, state })
               }
             >
-              Exportera utkast / Export draft
+              {mt('Export draft')}
             </button>
             <button
               className="underline"
@@ -221,18 +239,22 @@ export function MemberWellness({
                 if (
                   !dirty ||
                   confirm(
-                    'Exportera utkastet först. Läsa serverversion och ersätta utkast? / Replace draft with saved version?'
+                    mt(
+                      'Export the draft first. Replace it with the saved version?'
+                    )
                   )
                 )
                   setAttempt((v) => v + 1);
               }}
             >
-              Läs serverversion / Reload saved
+              {mt('Reload saved')}
             </button>
           </div>
           <p role="status">{notice}</p>
           {error && (
-            <p role="alert">{error} · Utkastet är kvar. / Draft retained.</p>
+            <p role="alert">
+              {error} · {mt('Draft retained.')}
+            </p>
           )}
         </section>
       </DashboardView>
@@ -261,15 +283,13 @@ export function MemberWellness({
               setState({ ...state, coachConsent: e.target.checked })
             }
           />
-          Jag samtycker till den beskrivna AI-behandlingen av min fråga och den
-          begränsade sammanfattningen. Kan återkallas här. / I consent to the
-          described AI processing.
+          {mt(
+            'I consent to the described AI processing of my question and limited summary. I can withdraw consent here.'
+          )}
         </label>
 
         <p className="text-xs font-semibold" role="status">
-          {dirty
-            ? 'Osparade ändringar / Unsaved changes'
-            : notice || 'Inga osparade ändringar / No unsaved changes'}
+          {dirty ? mt('Unsaved changes') : notice || mt('No unsaved changes')}
         </p>
         <button
           type="button"
@@ -277,18 +297,17 @@ export function MemberWellness({
           disabled={busy || foodBusy || !dirty}
           onClick={() => void saveWellness()}
         >
-          {busy
-            ? 'Sparar… / Saving…'
-            : 'Spara samtycke och ändringar / Save consent & changes'}
+          {busy ? mt('Saving…') : mt('Save consent & changes')}
         </button>
         {dirty && (
           <p className="text-xs">
-            Sparar även måltids- och måländringar i detta utkast. / Also saves
-            meal and goal edits in this draft.
+            {mt('Also saves meal and goal edits in this draft.')}
           </p>
         )}
         {error && (
-          <p role="alert">{error} · Utkastet behålls. / Draft retained.</p>
+          <p role="alert">
+            {error} · {mt('Draft retained.')}
+          </p>
         )}
       </FloatingAssistant>
       <DashboardView page="membership">
@@ -301,6 +320,7 @@ export function MemberWellness({
   );
 }
 export function AccountDataTools() {
+  const mt = useMealCopy();
   const [status, setStatus] = useState(''),
     [busy, setBusy] = useState(false);
   return (
@@ -308,13 +328,11 @@ export function AccountDataTools() {
       id="account-data"
       className="experience-card space-y-3 scroll-mt-48"
     >
-      <h2 className="text-xl font-bold">Dina uppgifter / Your data</h2>
+      <h2 className="text-xl font-bold">{mt('Your data')}</h2>
       <p>
-        Exporten innehåller sparad profil, pass, mått, bildreferenser, måltider
-        och återhämtning. Den innehåller inte själva bildfilerna,
-        vänmeddelanden, betalningshistorik eller enkätsvar. Fullständig
-        registerexport/radering hanteras av ägaren efter identifiering. /
-        Contact the owner for a complete access request.
+        {mt(
+          'Export includes saved profile, workouts, measurements, photo references, meals and recovery. It excludes image files, messages, billing history and survey responses. Contact the owner for complete access or deletion after identity verification.'
+        )}
       </p>
       <button
         className="experience-button secondary"
@@ -332,17 +350,15 @@ export function AccountDataTools() {
               member,
               wellness,
             });
-            setStatus(
-              'Export av serverdata skapad / Server data export created'
-            );
+            setStatus(mt('Server data export created'));
           } catch (e) {
-            setStatus(e instanceof Error ? e.message : 'Export failed');
+            setStatus(e instanceof Error ? e.message : mt('Export failed'));
           } finally {
             setBusy(false);
           }
         }}
       >
-        Exportera sparad tränings- och måltidsdata
+        {mt('Export saved training and meal data')}
       </button>
       <button
         className="underline block"
@@ -350,7 +366,9 @@ export function AccountDataTools() {
         onClick={async () => {
           if (
             !confirm(
-              'Begär radering av kontot? Detta skapar en begäran till ägaren, inte omedelbar radering.'
+              mt(
+                'Request account deletion? This sends a request to the owner, not immediate deletion.'
+              )
             )
           )
             return;
@@ -358,16 +376,18 @@ export function AccountDataTools() {
           try {
             await communityAction('requestAccountDeletion', { confirm: true });
             setStatus(
-              'Raderingsbegäran registrerad. Kontot är inte raderat; kontakta ägaren för handläggning.'
+              mt(
+                'Deletion request recorded. Account not deleted; contact the owner for processing.'
+              )
             );
           } catch (e) {
-            setStatus(e instanceof Error ? e.message : 'Request failed');
+            setStatus(e instanceof Error ? e.message : mt('Request failed'));
           } finally {
             setBusy(false);
           }
         }}
       >
-        Begär kontoradering / Request account deletion
+        {mt('Request account deletion')}
       </button>
       <p role="status">{status}</p>
     </section>
@@ -375,19 +395,20 @@ export function AccountDataTools() {
 }
 
 export function DemoMealPlanner() {
+  const mt = useMealCopy();
   const [state, setState] = useState<Wellness>(() =>
     structuredClone(WELLNESS_DEFAULT)
   );
   return (
     <div className="experience-card space-y-6">
       <p>
-        Isolerad förhandsvisning / Isolated preview. Ingen sparning, AI-anrop,
-        livsmedelssökning, familjeaktivering eller betalning. Använd egna
-        manuella ingredienser; allt försvinner när du lämnar sidan.
+        {mt(
+          'Isolated preview: no saving, AI, food search, family activation or payment. Use manual ingredients; changes disappear when you leave.'
+        )}
       </p>
       <DemoFoodSearch />
-      <DemoRecipeImport/>
-      <DemoPartnerRecipes/>
+      <DemoRecipeImport />
+      <DemoPartnerRecipes />
       <MealsEditor state={state} onChange={setState} lookupEnabled={false} />
       <RecoveryEditor state={state} onChange={setState} />
       <FloatingAssistant dirty={state.coachConsent}>
@@ -400,19 +421,20 @@ export function DemoMealPlanner() {
               setState({ ...state, coachConsent: e.target.checked })
             }
           />
-          Jag samtycker till beskriven AI-behandling / I consent to the
-          described AI processing (demo)
+          {mt(
+            'I consent to the described AI processing of my question and limited summary. I can withdraw consent here.'
+          )}
         </label>
         <p role="status">
           {state.coachConsent
-            ? 'Osparade ändringar (demo) / Unsaved demo changes'
-            : 'Demo: samtycke sparas inte. / Consent is not saved.'}
+            ? mt('Unsaved changes')
+            : mt('Consent is not saved in this demo.')}
         </p>
         <button className="experience-button" disabled>
-          Spara samtycke / Save consent (demo)
+          {mt('Save consent (demo)')}
         </button>
         <p className="text-xs">
-          Isolerad demo: ingen sparning eller modellbegäran.
+          {mt('Isolated demo: no saving or model request.')}
         </p>
       </FloatingAssistant>
     </div>
