@@ -96,7 +96,7 @@ test('manual meal editor can add and resize ingredients in isolated memory with 
     }
     await change('Gram', '50');
     await change('kcal', '200');
-    assert.match(host.querySelector('dl')!.textContent!, /100/);
+    assert.match(host.querySelector('#meal-editor dl')!.textContent!, /100/);
     assert.equal(
       host
         .querySelector('#meal-planner input[role="combobox"]')!

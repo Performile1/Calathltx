@@ -120,6 +120,18 @@ export function validateWellness(v, today) {
       date: day(m.date, true),
       name: text(m.name, 120),
       servings: bounded(m.servings, 1, 20),
+      ...(m.status === undefined
+        ? {}
+        : {
+            status: ['planned', 'eaten'].includes(m.status)
+              ? m.status
+              : (() => {
+                  throw Error('Invalid meal status');
+                })(),
+          }),
+      ...(m.status === 'eaten'
+        ? { consumedServings: bounded(m.consumedServings, 0.1, m.servings) }
+        : {}),
       ingredients: unique(
         list(m.ingredients, 30).map((i) => {
           const per100 = Object.fromEntries(
@@ -142,6 +154,14 @@ export function validateWellness(v, today) {
       ),
     }))
   );
+  for (const meal of meals)
+    if (
+      meal.status === 'eaten' &&
+      (meal.date > today || meal.ingredients.length === 0)
+    )
+      throw Error(
+        'Invalid consumed meal: use a non-future date and at least one ingredient'
+      );
   const recovery = unique(
     list(v.recovery, 366).map((r) => ({
       id: id(r.id),
