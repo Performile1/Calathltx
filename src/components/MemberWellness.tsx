@@ -1,3 +1,5 @@
+import {DemoRecipeImport} from './RecipeImport';
+import {DemoPartnerRecipes} from './MealPartnerCatalog';
 import { DashboardView } from './DashboardViews';
 import { mealIntakeReceiptMatches } from '../utils/mealInsights';
 import { DemoFoodSearch } from './FoodSearch';
@@ -384,6 +386,8 @@ export function DemoMealPlanner() {
         manuella ingredienser; allt försvinner när du lämnar sidan.
       </p>
       <DemoFoodSearch />
+      <DemoRecipeImport/>
+      <DemoPartnerRecipes/>
       <MealsEditor state={state} onChange={setState} lookupEnabled={false} />
       <RecoveryEditor state={state} onChange={setState} />
       <FloatingAssistant dirty={state.coachConsent}>

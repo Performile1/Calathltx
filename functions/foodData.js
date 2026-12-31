@@ -1,3 +1,4 @@
+import { parseRecipeIngredients } from './recipeIngredients.js';
 const BASE =
   'https://dataportal.livsmedelsverket.se/livsmedel/api/v1/livsmedel';
 // In-flight cache prevents simultaneous typeahead requests from repeatedly
@@ -82,7 +83,14 @@ export function createFoodSource(fetcher = fetch) {
           a.namn.localeCompare(b.namn, 'sv')
       )
       .slice(0, 20)
-      .map((r) => ({ id: r.nummer, name: r.namn, version: r.version || '' }));
+      .map((r) => ({
+        id: r.nummer,
+        name: r.namn,
+        version: r.version || '',
+        recipeAvailable:
+          Array.isArray(r.links) &&
+          r.links.some((link) => link.rel === 'ingredienser'),
+      }));
   }
   async function foodDetails(id) {
     if (!Number.isInteger(id) || id < 1 || id > 1000000)
@@ -96,6 +104,9 @@ export function createFoodSource(fetcher = fetch) {
     return {
       foodId: id,
       name: food.namn,
+      recipeAvailable:
+        Array.isArray(food.links) &&
+        food.links.some((link) => link.rel === 'ingredienser'),
       per100: normalizeNutrients(rows),
       source: 'Livsmedelsverket',
       version: food.version || '',
@@ -103,7 +114,47 @@ export function createFoodSource(fetcher = fetch) {
         'https://www.livsmedelsverket.se/om-oss/psidata/livsmedelsdatabasen/',
     };
   }
-  return { searchFoods, foodDetails };
+  async function foodRecipe(id) {
+    if (!Number.isInteger(id) || id < 1 || id > 1000000)
+      throw Error('Invalid food ID');
+    const food = await json(`${BASE}/${id}?sprak=1`);
+    if (typeof food.namn !== 'string') throw Error('Recipe name unavailable');
+    if (
+      !Array.isArray(food.links) ||
+      !food.links.some((link) => link.rel === 'ingredienser')
+    )
+      return {
+        available: false,
+        name: food.namn,
+        ingredients: [],
+        reason: 'no-ingredient-data',
+      };
+    const parsed = parseRecipeIngredients(
+      await json(`${BASE}/${id}/ingredienser?sprak=1`)
+    );
+    if (!parsed.available) return { ...parsed, name: food.namn };
+    const ingredients = [];
+    // Bound concurrency to avoid issuing 60 simultaneous external requests.
+    for (let i = 0; i < parsed.ingredients.length; i += 5) {
+      const batch = await Promise.all(
+        parsed.ingredients.slice(i, i + 5).map(async (row) => {
+          const detail = await foodDetails(row.foodId);
+          return { ...detail, grams: row.grams };
+        })
+      );
+      ingredients.push(...batch);
+    }
+    return {
+      ...parsed,
+      ingredients,
+      name: food.namn,
+      sourceId: id,
+      sourceUrl:
+        'https://www.livsmedelsverket.se/om-oss/psidata/livsmedelsdatabasen/',
+      version: food.version || '',
+    };
+  }
+  return { searchFoods, foodDetails, foodRecipe };
 }
 export const normalizeFoodSearch = (value) =>
   value
@@ -115,6 +166,7 @@ export const normalizeFoodSearch = (value) =>
 const source = createFoodSource();
 export const searchFoods = source.searchFoods;
 export const foodDetails = source.foodDetails;
+export const foodRecipe = source.foodRecipe;
 
 export function normalizeNutrients(rows) {
   if (!Array.isArray(rows))

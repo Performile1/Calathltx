@@ -534,3 +534,8 @@ test('wellness, family, AI usage and deletion records are callable-only even for
   for(const db of [member,guest,adminDb()])for(const path of paths){await assertFails(getDoc(doc(db,path)));await assertFails(setDoc(doc(db,path),{spoofed:true}));}
   for(const db of [member,guest,adminDb()]){await assertSucceeds(getDoc(doc(db,'settings/memberFeatures')));await assertFails(setDoc(doc(db,'settings/memberFeatures'),{family:{enabled:true}}));}
 });
+
+test('meal-kit partner draft catalog cannot be read or changed directly by clients',async()=>{
+ await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'settings/mealPartners'),{revision:1,partners:[{enabled:false}]});});
+ for(const db of [env.unauthenticatedContext().firestore(),env.authenticatedContext('member',{email_verified:true}).firestore(),adminDb()]){await assertFails(getDoc(doc(db,'settings/mealPartners')));await assertFails(setDoc(doc(db,'settings/mealPartners'),{revision:2,partners:[]}));}
+});

@@ -120,6 +120,7 @@ export function validateWellness(v, today) {
       date: day(m.date, true),
       name: text(m.name, 120),
       servings: bounded(m.servings, 1, 20),
+      ...(m.recipeNote===undefined?{}:{recipeNote:optionalText(m.recipeNote,6000)}),
       ...(m.status === undefined
         ? {}
         : {

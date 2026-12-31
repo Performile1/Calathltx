@@ -1,3 +1,4 @@
+import {AdminMealPartners} from './AdminMealPartners';
 import {AdminMemberFeatures} from './AdminMemberFeatures';
 import {AdminCommerce} from './AdminCommerce';
 import {AdminInvitationTemplate} from './AdminInvitationTemplate';
@@ -173,6 +174,7 @@ export function AdminDashboard({
   const [invitationDirty,setInvitationDirty]=useState(false);
   const [commerceDirty,setCommerceDirty]=useState(false);
   const [featuresDirty,setFeaturesDirty]=useState(false);
+  const [partnersDirty,setPartnersDirty]=useState(false);
   const [tab, setTab] = useState<AdminTab>('community');
   const [memberSearch, setMemberSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<
@@ -374,7 +376,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => {
-              if (!(exerciseDirty || shopDirty || surveyDirty || invitationDirty || commerceDirty || featuresDirty) || window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
+              if (!(exerciseDirty || shopDirty || surveyDirty || invitationDirty || commerceDirty || featuresDirty || partnersDirty) || window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                 onClose();
             }}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
@@ -395,11 +397,11 @@ export function AdminDashboard({
                 onClick={() => {
                   if (
                     item.id === tab ||
-                    ((exerciseDirty || shopDirty || surveyDirty || invitationDirty || commerceDirty || featuresDirty) && !window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
+                    ((exerciseDirty || shopDirty || surveyDirty || invitationDirty || commerceDirty || featuresDirty || partnersDirty) && !window.confirm(locale === 'sv' ? 'Lämna osparade ändringar?' : 'Leave unsaved changes?'))
                   ) return;
                   setExerciseDirty(false);
                   setShopDirty(false);
-                  setSurveyDirty(false);setInvitationDirty(false);setCommerceDirty(false);setFeaturesDirty(false);
+                  setSurveyDirty(false);setInvitationDirty(false);setCommerceDirty(false);setFeaturesDirty(false);setPartnersDirty(false);
                   setTab(item.id);
                 }}
                 className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
@@ -437,7 +439,7 @@ export function AdminDashboard({
               onDirtyChange={setExerciseDirty}
             />
           )}
-          {tab === 'community' && <><AdminCommunity/><AdminCommerce onDirtyChange={setCommerceDirty}/><AdminMemberFeatures onDirtyChange={setFeaturesDirty}/><AdminInvitationTemplate onDirtyChange={setInvitationDirty}/></>}
+          {tab === 'community' && <><AdminCommunity/><AdminCommerce onDirtyChange={setCommerceDirty}/><AdminMemberFeatures onDirtyChange={setFeaturesDirty}/><AdminMealPartners onDirtyChange={setPartnersDirty}/><AdminInvitationTemplate onDirtyChange={setInvitationDirty}/></>}
           {tab === 'marketing' && <AdminMarketing />}
           {tab === 'shop' && <AdminShop onDirtyChange={setShopDirty} />}
           {tab === 'survey' && <AdminSignupSurvey onDirtyChange={setSurveyDirty} />}

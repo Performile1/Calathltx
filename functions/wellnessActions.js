@@ -8,7 +8,7 @@ import {
   familyActive,
   recoveryFocus,
 } from './wellnessDomain.js';
-import { foodDetails, searchFoods } from './foodData.js';
+import { foodDetails, searchFoods, foodRecipe } from './foodData.js';
 const ACTIONS = [
   'featureSettings',
   'saveFeatureSettings',
@@ -16,6 +16,7 @@ const ACTIONS = [
   'saveWellness',
   'foodSearch',
   'foodDetails',
+  'foodRecipe',
   'familyStatus',
   'familyAccess',
   'createFamily',
@@ -45,7 +46,7 @@ export async function wellnessAction({
   db,
   now,
   fail,
-  foods = { searchFoods, foodDetails },
+  foods = { searchFoods, foodDetails, foodRecipe },
 }) {
   if (!ACTIONS.includes(action)) return undefined;
   const today = new Date(now).toISOString().slice(0, 10);
@@ -71,13 +72,13 @@ export async function wellnessAction({
       .collection('memberAudit')
       .add({ actor: uid, target: t, action: kind, at: now });
   const stateRef = db.doc(`memberWellness/${target}`);
-  async function rateFood() {
+  async function rateFood(cost=1) {
     await db.runTransaction(async (tx) => {
       const r = db.doc(`foodUsage/${uid}`),
         s = (await tx.get(r)).data(),
         n = s?.window === Math.floor(now / 60000) ? s.count : 0;
-      if (n >= 40) fail('Food request limit reached. Wait one minute.');
-      tx.set(r, { window: Math.floor(now / 60000), count: n + 1 });
+      if (n + cost > 40) fail('Food request limit reached. Wait one minute.');
+      tx.set(r, { window: Math.floor(now / 60000), count: n + cost });
     });
   }
   async function requireAdult() {
@@ -193,9 +194,10 @@ export async function wellnessAction({
     });
     return { state, revision: revision + 1 };
   }
-  if (action === 'foodSearch' || action === 'foodDetails') {
-    // Account-bound shared rate window, not an in-memory throttle per server instance.
-    await rateFood();
+  if (action === 'foodSearch' || action === 'foodDetails' || action==='foodRecipe') {
+    // A recipe fans out to ingredient nutrient requests; reserve8 source units.
+    await rateFood(action==='foodRecipe'?8:1);
+    if(action==='foodRecipe')return await foods.foodRecipe(integer(payload.id,1,1000000));
     return action === 'foodSearch'
       ? { items: await foods.searchFoods(text(payload.query, 80)) }
       : await foods.foodDetails(integer(payload.id, 1, 1000000));

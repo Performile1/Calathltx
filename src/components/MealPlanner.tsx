@@ -1,3 +1,5 @@
+import { newRecipeMeal, recipeShoppingList } from '../utils/recipePlanning';
+import { MealPartnerCatalog } from './MealPartnerCatalog';
 import { MealJournal } from './MealJournal';
 import { MealNutritionCharts } from './MealNutritionCharts';
 import { shiftMealDate } from '../utils/mealInsights';
@@ -52,11 +54,13 @@ export function MealsEditor({
   onChange,
   onBusy = () => {},
   lookupEnabled = true,
+  catalogMode = false,
 }: {
   state: Wellness;
   onChange: (s: Wellness) => void;
   onBusy?: (b: boolean) => void;
   lookupEnabled?: boolean;
+  catalogMode?: boolean;
 }) {
   const { locale } = useI18n(),
     sv = locale === 'sv';
@@ -109,13 +113,19 @@ export function MealsEditor({
         i.id === id ? { ...i, ...patch } : i
       ),
     });
-  const shopping = new Map<string, { name: string; grams: number }>();
-  for (const m of weekMeals)
-    for (const i of m.ingredients) {
-      const key = i.foodId ? String(i.foodId) : i.name.toLowerCase();
-      const old = shopping.get(key);
-      shopping.set(key, { name: i.name, grams: (old?.grams || 0) + i.grams });
-    }
+  const [excluded, setExcluded] = useState<string[]>([]),
+    [shoppingStatus, setShoppingStatus] = useState('');
+  function addRecipe(
+    recipe: Pick<Meal, 'name' | 'ingredients' | 'servings' | 'recipeNote'>
+  ) {
+    if (state.meals.length >= 60) return;
+    const meal = newRecipeMeal(recipe, today());
+    onChange({ ...state, meals: [...state.meals, meal] });
+    if (meal.date < planStart || meal.date > planEnd)
+      setPlanStart(shiftMealDate(meal.date, -(periodDays - 1)));
+    setSelected(meal.id);
+  }
+  const shopping = recipeShoppingList(weekMeals, excluded);
   return (
     <section id="meal-planner" className="space-y-4 scroll-mt-48">
       <h2 className="text-2xl font-bold">Måltidsplanerare / Meal planner</h2>
@@ -369,11 +379,17 @@ export function MealsEditor({
               </p>
             )}
           </div>
+          {active.recipeNote && (
+            <p className="rounded-lg bg-[var(--bg-canvas)] p-3 text-xs whitespace-pre-wrap">
+              {active.recipeNote}
+            </p>
+          )}
           <FoodSearch
             key={active.id}
             lookupEnabled={lookupEnabled}
             disabled={active.ingredients.length >= 30}
             onBusy={setBusy}
+            onRecipe={state.meals.length < 60 ? addRecipe : undefined}
             onAdd={(food) =>
               change({ ingredients: [...active.ingredients, food] })
             }
@@ -506,6 +522,11 @@ export function MealsEditor({
           </button>
         </div>
       )}
+      <MealPartnerCatalog
+        enabled={lookupEnabled && !catalogMode}
+        onUse={addRecipe}
+        disabled={state.meals.length >= 60}
+      />
       <details className="rounded-xl border border-[var(--border-subtle)] p-4">
         <summary className="font-semibold cursor-pointer">
           {sv ? 'Inköpslista för perioden' : 'Shopping list for period'}
@@ -516,6 +537,28 @@ export function MealsEditor({
             ? 'Ingredienser för hela recepten, både planerade och ätna. Inte en summering av intag.'
             : 'Whole recipe ingredients, planned and eaten. Not a record of intake.'}
         </p>
+        <fieldset className="mb-4 space-y-2">
+          <legend className="text-sm font-semibold">
+            {sv ? 'Välj recept att handla till' : 'Choose recipes to shop for'}
+          </legend>
+          {weekMeals.map((m) => (
+            <label className="flex gap-2 text-sm" key={m.id}>
+              <input
+                type="checkbox"
+                checked={!excluded.includes(m.id)}
+                onChange={(e) =>
+                  setExcluded((old) =>
+                    e.target.checked
+                      ? old.filter((id) => id !== m.id)
+                      : [...old, m.id]
+                  )
+                }
+              />
+              {m.date} · {m.name} · {m.servings}{' '}
+              {sv ? 'portion(er)' : 'serving(s)'}
+            </label>
+          ))}
+        </fieldset>
         <ul className="space-y-2 text-sm">
           {[...shopping.entries()].map(([key, i]) => (
             <li
@@ -529,6 +572,37 @@ export function MealsEditor({
             </li>
           ))}
         </ul>
+        <button
+          type="button"
+          className="experience-button secondary mt-4"
+          disabled={!shopping.size}
+          onClick={() => {
+            const text = [
+              `Calathltx ${planStart} – ${planEnd}`,
+              ...[...shopping.values()].map(
+                (i) => `${i.name}: ${Math.round(i.grams * 10) / 10} g`
+              ),
+            ].join('\n');
+            const url = URL.createObjectURL(
+              new Blob([text], { type: 'text/plain;charset=utf-8' })
+            );
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'calathltx-shopping-list.txt';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setShoppingStatus(
+              sv
+                ? 'Inköpslista skapad. Ingen beställning skickad.'
+                : 'Shopping list created. No order sent.'
+            );
+          }}
+        >
+          {sv ? 'Ladda ner inköpslista' : 'Download shopping list'}
+        </button>
+        <p role="status" className="mt-2 text-xs">
+          {shoppingStatus}
+        </p>
         {!shopping.size && (
           <p className="text-sm">
             {sv
