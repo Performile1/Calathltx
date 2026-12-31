@@ -1,3 +1,4 @@
+import {mealPartnerAction} from './mealPartners.js';
 import { wellnessAction } from './wellnessActions.js';
 import {commerceAction} from './commercePolicy.js';
 import {invitationAction} from './friendInvitations.js';
@@ -108,6 +109,7 @@ export const community = onCall(
           action: `callable-attempt:${String(action).slice(0, 80)}`,
           at: now,
         });
+      const mealPartnersResult=await mealPartnerAction({action,payload,uid,admin,db,now,fail});if(mealPartnersResult!==undefined)return mealPartnersResult;
       const wellnessResult=await wellnessAction({action,payload,uid,identity,admin,db,now,fail});if(wellnessResult!==undefined)return wellnessResult;
       const commerceResult=await commerceAction({action,payload,uid,admin,db,now,fail});if(commerceResult!==undefined)return commerceResult;
       const invitationResult=await invitationAction({action,payload,uid,identity,admin,db,now,fail});
@@ -596,7 +598,7 @@ export const community = onCall(
       }
       throw new HttpsError('invalid-argument', 'Unknown operation.');
     } catch (error) {
-      if (['foodSearch','foodDetails'].includes(action) && !(error instanceof HttpsError))throw new HttpsError('unavailable','Food lookup unavailable. Retry or use manual food entry; your meal draft is retained.');
+      if (['foodSearch','foodDetails','foodRecipe'].includes(action) && !(error instanceof HttpsError))throw new HttpsError('unavailable','Food lookup unavailable. Retry or use manual food entry; your meal draft is retained.');
       if (error instanceof HttpsError) throw error;
       if (
         error instanceof Error &&

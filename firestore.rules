@@ -147,6 +147,8 @@ service cloud.firestore {
 
     // Feature settings contain public plan information and non-secret assistant limits.
     // All mutations and private access use authenticated callable authorization/audit.
+    // Partner catalog is read and changed only through the verified callable.
+    match /settings/mealPartners { allow read, write: if false; }
     match /settings/memberFeatures { allow get: if true; allow list, write: if false; }
     match /memberWellness/{uid} { allow read, write: if false; }
     match /families/{id} { allow read, write: if false; }

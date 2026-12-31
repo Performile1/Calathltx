@@ -89,3 +89,5 @@ test('old backend stripping intake metadata is not accepted as saved, while lega
   assert.equal(mealIntakeReceiptMatches([eaten], [eaten]), true);
   assert.equal(mealIntakeReceiptMatches([sampleMeal()], [sampleMeal()]), true);
 });
+
+test('import provenance must round-trip before save can be acknowledged',()=>{const recipe=sampleMeal({recipeNote:'Source note'});assert.equal(mealIntakeReceiptMatches([recipe],[sampleMeal()]),false);assert.equal(mealIntakeReceiptMatches([recipe],[recipe]),true);});

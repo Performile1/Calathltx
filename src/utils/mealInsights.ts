@@ -96,6 +96,11 @@ export function mealInsights(
  * response as an intake save or discard the user's draft. */
 export function mealIntakeReceiptMatches(requested: Meal[], returned: Meal[]) {
   return requested.every((m) => {
+    if (
+      m.recipeNote !== undefined &&
+      returned.find((v) => v.id === m.id)?.recipeNote !== m.recipeNote
+    )
+      return false;
     if (m.status === undefined) return true;
     const saved = returned.find((v) => v.id === m.id);
     return (

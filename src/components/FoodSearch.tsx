@@ -1,10 +1,11 @@
+import { RecipeImport } from './RecipeImport';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search, LoaderCircle, Plus, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { communityAction } from '../services/community';
 import type { Ingredient } from '../types/wellness';
 export type FoodSuggestion = { id: number; name: string };
-type Food = Omit<Ingredient, 'id' | 'grams'>;
+type Food = Omit<Ingredient, 'id' | 'grams'> & { recipeAvailable?: boolean };
 export const foodSearchError = (error: unknown, sv: boolean) => {
   const code = (error as { code?: string })?.code || '',
     message = error instanceof Error ? error.message : '';
@@ -35,12 +36,19 @@ export const foodLookup = {
 };
 export function FoodSearch({
   onAdd,
+  onRecipe,
   disabled = false,
   lookupEnabled = true,
   onBusy = () => {},
   lookup = foodLookup,
 }: {
   onAdd: (food: Ingredient) => void;
+  onRecipe?: (
+    recipe: Pick<
+      import('../types/wellness').Meal,
+      'name' | 'servings' | 'ingredients' | 'recipeNote'
+    >
+  ) => void;
   disabled?: boolean;
   lookupEnabled?: boolean;
   onBusy?: (v: boolean) => void;
@@ -308,6 +316,14 @@ export function FoodSearch({
               ? 'Kontrollera rå/kokt variant. Ingen ingrediens tillagd ännu.'
               : 'Check raw/cooked variant. No ingredient added yet.'}
           </p>
+          {onRecipe && picked.foodId && (
+            <RecipeImport
+              key={picked.foodId}
+              foodId={picked.foodId}
+              onImport={onRecipe}
+              onBusy={onBusy}
+            />
+          )}
           <label className="block text-sm">
             {sv ? 'Mängd (gram)' : 'Amount (grams)'}
             <input

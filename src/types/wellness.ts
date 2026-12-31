@@ -21,6 +21,7 @@ export type Meal = {
   status?: 'planned' | 'eaten';
   consumedServings?: number;
   ingredients: Ingredient[];
+  recipeNote?: string;
 };
 export type Wellness = {
   meals: Meal[];
