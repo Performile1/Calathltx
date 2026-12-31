@@ -99,7 +99,7 @@ export function DashboardQuickNav() {
           {DASHBOARD_SECTIONS.map(([id, en, svLabel]) => (
             <a
               key={id}
-              onClick={() => revealDashboardTarget(id, true)}
+              onClick={(event) => {event.preventDefault();window.history.replaceState(null,'',`${window.location.pathname}${window.location.search}#${id}`);revealDashboardTarget(id,true);window.dispatchEvent(new HashChangeEvent('hashchange'));}}
               className="inline-flex shrink-0 gap-2 min-h-[44px] items-center rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg-subtle)] focus-visible:outline focus-visible:outline-2"
               href={`#${id}`}
             >
