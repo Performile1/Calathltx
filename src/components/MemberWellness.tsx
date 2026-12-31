@@ -1,4 +1,5 @@
-import {DemoFoodSearch} from './FoodSearch';
+import { mealIntakeReceiptMatches } from '../utils/mealInsights';
+import { DemoFoodSearch } from './FoodSearch';
 import { FloatingAssistant } from './FloatingAssistant';
 import { useEffect, useState } from 'react';
 import { communityAction } from '../services/community';
@@ -76,6 +77,10 @@ export function MemberWellness({
         state: Wellness;
         revision: number;
       }>('saveWellness', { state, revision });
+      if (!mealIntakeReceiptMatches(state.meals, d.state.meals))
+        throw Error(
+          'Måltidsstatus kunde inte bekräftas. Publicera senaste community-funktionen och läs serverversionen innan nytt försök. Exportera utkastet först; det är kvar här. / Meal status not confirmed. Update community and reload saved version before retrying. Export this retained draft first.'
+        );
       setState(d.state);
       setBaseline(JSON.stringify(d.state));
       setRevision(d.revision);
@@ -339,7 +344,7 @@ export function DemoMealPlanner() {
         livsmedelssökning, familjeaktivering eller betalning. Använd egna
         manuella ingredienser; allt försvinner när du lämnar sidan.
       </p>
-      <DemoFoodSearch/>
+      <DemoFoodSearch />
       <MealsEditor state={state} onChange={setState} lookupEnabled={false} />
       <RecoveryEditor state={state} onChange={setState} />
       <FloatingAssistant dirty={state.coachConsent}>

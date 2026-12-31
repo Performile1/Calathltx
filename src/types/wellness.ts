@@ -18,6 +18,8 @@ export type Meal = {
   date: string;
   name: string;
   servings: number;
+  status?: 'planned' | 'eaten';
+  consumedServings?: number;
   ingredients: Ingredient[];
 };
 export type Wellness = {

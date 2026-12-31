@@ -269,3 +269,46 @@ test('deletion is a tracked request, not a fake success or destructive mutation'
   assert.ok(h.store.has('memberPrivate/alice'));
   assert.equal(h.store.get('privacyRequests/alice').status, 'requested');
 });
+
+test('consumption schema is optional/backwards compatible, validates portions/date and round-trips without changing workout history', async () => {
+  const s = state();
+  s.meals = [meal()];
+  const old = validateWellness(s, '2026-12-30');
+  assert.equal('status' in old.meals[0], false);
+  s.meals[0].status = 'eaten';
+  s.meals[0].consumedServings = 1.5;
+  assert.equal(
+    validateWellness(s, '2026-12-30').meals[0].consumedServings,
+    1.5
+  );
+  for (const mutate of [
+    (s) => (s.meals[0].consumedServings = 0),
+    (s) => (s.meals[0].consumedServings = 3),
+    (s) => (s.meals[0].consumedServings = NaN),
+    (s) => (s.meals[0].consumedServings = null),
+    (s) => (s.meals[0].status = 'fake'),
+    (s) => (s.meals[0].date = '2026-12-31'),
+    (s) => (s.meals[0].ingredients = []),
+  ]) {
+    const bad = structuredClone(s);
+    mutate(bad);
+    assert.throws(() => validateWellness(bad, '2026-12-30'));
+  }
+  const h = harness(),
+    original = structuredClone(h.store.get('memberPrivate/alice'));
+  const saved = await h.run('alice', 'saveWellness', { state: s, revision: 0 });
+  assert.equal(saved.state.meals[0].status, 'eaten');
+  assert.equal(
+    (await h.run('alice', 'readWellness')).state.meals[0].consumedServings,
+    1.5
+  );
+  assert.deepEqual(h.store.get('memberPrivate/alice'), original);
+  s.meals[0].status = 'planned';
+  s.meals[0].consumedServings = undefined;
+  const undone = await h.run('alice', 'saveWellness', {
+    state: s,
+    revision: 1,
+  });
+  assert.equal(undone.state.meals[0].status, 'planned');
+  assert.equal('consumedServings' in undone.state.meals[0], false);
+});
