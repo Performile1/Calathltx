@@ -1,3 +1,4 @@
+import {DemoFoodSearch} from './FoodSearch';
 import { FloatingAssistant } from './FloatingAssistant';
 import { useEffect, useState } from 'react';
 import { communityAction } from '../services/community';
@@ -338,6 +339,7 @@ export function DemoMealPlanner() {
         livsmedelssökning, familjeaktivering eller betalning. Använd egna
         manuella ingredienser; allt försvinner när du lämnar sidan.
       </p>
+      <DemoFoodSearch/>
       <MealsEditor state={state} onChange={setState} lookupEnabled={false} />
       <RecoveryEditor state={state} onChange={setState} />
       <FloatingAssistant dirty={state.coachConsent}>
