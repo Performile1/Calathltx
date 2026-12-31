@@ -1,3 +1,4 @@
+import {DashboardView} from './components/DashboardViews';
 import {DashboardPanel,revealDashboardTarget} from './components/DashboardPanel';
 import {Users,ChartNoAxesCombined,Utensils,Globe,BookOpen,CalendarDays,CreditCard,ClipboardList} from 'lucide-react';
 import {MemberSetup} from './components/MemberSetup';
@@ -177,7 +178,7 @@ export default function App() {
   const [plan, setPlan] = useState<UserPlan>(() => privateSessionUid()?loadUser()?.plan ?? 'basic':'basic');
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const hadCompletedSetup=useRef(!needsPlanSetup(profile));
-  useEffect(()=>{const completed=!needsPlanSetup(profile);if(completed&&!hadCompletedSetup.current&&isDashboard){requestAnimationFrame(()=>{const id=window.location.hash==='#timer'?'timer':'schema';document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});});}hadCompletedSetup.current=completed;},[profile.onboardingCompletedAt,isDashboard]);
+  useEffect(()=>{const completed=!needsPlanSetup(profile);if(completed&&!hadCompletedSetup.current&&isDashboard){requestAnimationFrame(()=>{const id=window.location.hash==='#timer'?'timer':'schema';revealDashboardTarget(id);});}hadCompletedSetup.current=completed;},[profile.onboardingCompletedAt,isDashboard]);
   const [workouts, setWorkouts] = useState<WorkoutLog[]>(() => loadWorkouts());
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>(() =>
     loadMeasurements()
@@ -1212,15 +1213,15 @@ export default function App() {
             {isPrivacy?<PrivacyPage/>:isShop ? <ShopPage /> : isDashboard ? <MemberDashboard signedIn={Boolean(user)} onSignIn={openLogin} onboarding={user&&needsPlanSetup(profile)?<MemberSetup onSignOut={handleSignOut}><OnboardingBuilder profile={profile} schedule={schedule} onSaveProfile={handleSaveProfile} onStartDay={handleStartDay}/></MemberSetup>:undefined}>
             {user&&new URLSearchParams(window.location.search).get('friendInvite')&&<AcceptFriendInvitation id={new URLSearchParams(window.location.search).get('friendInvite')!}/>}
             {user && (
-              <GamificationSection
+              <DashboardView page="overview"><GamificationSection
                 summary={gamification}
                 reminder={reminder}
                 showNotifControls
-              />
+              /></DashboardView>
             )}
 
             {user && <>
-            <DashboardPanel title={locale==='sv'?'Framsteg och gympass':'Progress & gym workouts'} description={locale==='sv'?'Vikt, historik, import och diagram':'Weight, history, import and charts'} icon={ChartNoAxesCombined} defaultOpen><ProgressionDashboard
+            <DashboardPanel title={locale==='sv'?'Framsteg och gympass':'Progress & gym workouts'} description={locale==='sv'?'Vikt, historik, import och diagram':'Weight, history, import and charts'} page="progress" icon={ChartNoAxesCombined} defaultOpen><ProgressionDashboard
               onLogWorkout={handleLogWorkout}
               plan={effectivePlan}
               profile={profile}
@@ -1234,7 +1235,7 @@ export default function App() {
               onUpgradeClick={() => scrollToId('medlemskap')}
             /></DashboardPanel>
 
-            <DashboardPanel title={locale==='sv'?'Vänner och meddelanden':'Friends & messages'} description={locale==='sv'?'Bjud in, godkänn vänskap och skriv privat':'Invite, accept friendships and message privately'} icon={Users}><FriendsCompetitionSection
+            <DashboardPanel title={locale==='sv'?'Vänner och meddelanden':'Friends & messages'} description={locale==='sv'?'Bjud in, godkänn vänskap och skriv privat':'Invite, accept friendships and message privately'} page="friends" icon={Users}><FriendsCompetitionSection
               user={user}
               userWeeklyWorkouts={userWeeklyWorkouts}
               userStreakDays={userStreakDays}
@@ -1247,21 +1248,21 @@ export default function App() {
 
             </>}
             {user && <>
-            <DashboardPanel title={locale==='sv'?'Mat, återhämtning och familj':'Meals, recovery & family'} description={locale==='sv'?'Planera måltider, följ mål och hantera familjeplatser':'Plan meals, follow goals and manage family seats'} icon={Utensils}><MemberWellness key={user.uid} workouts={workouts}/></DashboardPanel>
-            <SignupSurveyCampaign />
-            <MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} />
-            <TodayWorkout
+            <MemberWellness key={user.uid} workouts={workouts}/>
+            <DashboardView page="membership"><SignupSurveyCampaign /></DashboardView>
+            <DashboardView page="overview"><MemberNotifications workouts={workouts} bestStreak={gamification.bestStreak} /></DashboardView>
+            <DashboardView page="overview"><TodayWorkout
               day={schedule[(new Date().getDay() + 6) % 7]}
               onStart={() => {
                 setActiveDayIndex((new Date().getDay() + 6) % 7);
                 setStartRequest((n) => n + 1);
                 scrollToId('timer');
               }}
-            />
-            <MemberOffer/>
-            <DashboardPanel title={locale==='sv'?'Community och belöningar':'Community & rewards'} description={locale==='sv'?'Dina erbjudanden och utmaningar':'Your offers and challenges'} icon={Globe}><CommunityHub onSignIn={openLogin} /></DashboardPanel>
+            /></DashboardView>
+            <DashboardView page="membership"><MemberOffer/></DashboardView>
+            <DashboardPanel title={locale==='sv'?'Community och belöningar':'Community & rewards'} description={locale==='sv'?'Dina erbjudanden och utmaningar':'Your offers and challenges'} page="community" icon={Globe}><CommunityHub onSignIn={openLogin} /></DashboardPanel>
             </>}
-            <DashboardPanel title={locale==='sv'?'Min plan':'My plan'} description={locale==='sv'?'Veckoschema och profilinställningar':'Weekly schedule and profile settings'} icon={ClipboardList}><OnboardingBuilder
+            <DashboardPanel title={locale==='sv'?'Min plan':'My plan'} description={locale==='sv'?'Veckoschema och profilinställningar':'Weekly schedule and profile settings'} page="training" icon={ClipboardList}><OnboardingBuilder
               profile={profile}
               schedule={schedule}
               onSaveProfile={handleSaveProfile}
@@ -1269,16 +1270,16 @@ export default function App() {
             /></DashboardPanel>
 
             <MemberOnly signedIn={Boolean(user)}>
-              <WorkoutTimer
+              <DashboardView page="training"><WorkoutTimer
                 startRequest={startRequest}
                 activeDay={activeDay}
                 progressionPhase={profile.progressionPhase}
                 bodyWeightKg={profile.weightKg}
                 onLogWorkout={handleLogWorkout}
-              />
+              /></DashboardView>
             </MemberOnly>
-            <SponsorBanners placement="before-exercises" />
-            <DashboardPanel title={locale==='sv'?'Övningsbibliotek':'Exercise library'} description={locale==='sv'?'Teknik, bilder och alternativ':'Technique, images and alternatives'} icon={BookOpen}><ExerciseLibrary
+            <DashboardView page="training"><SponsorBanners placement="before-exercises" /></DashboardView>
+            <DashboardPanel title={locale==='sv'?'Övningsbibliotek':'Exercise library'} description={locale==='sv'?'Teknik, bilder och alternativ':'Technique, images and alternatives'} page="training" icon={BookOpen}><ExerciseLibrary
               isLoggedIn={Boolean(user)}
               plan={effectivePlan}
               userInjuries={profile.injuries}
@@ -1287,13 +1288,13 @@ export default function App() {
             /></DashboardPanel>
 
             {user && (
-              <DashboardPanel title={locale==='sv'?'Träningskalender':'Workout calendar'} description={locale==='sv'?'Dagar, pass och kontinuitet':'Days, workouts and consistency'} icon={CalendarDays}><WorkoutCalendar
+              <DashboardPanel title={locale==='sv'?'Träningskalender':'Workout calendar'} description={locale==='sv'?'Dagar, pass och kontinuitet':'Days, workouts and consistency'} page="progress" icon={CalendarDays}><WorkoutCalendar
                 workouts={workouts}
                 onLogWorkout={handleLogWorkout}
                 onDeleteWorkout={handleDeleteWorkout}
               /></DashboardPanel>
             )}
-            <DashboardPanel title={locale==='sv'?'Mitt medlemskap':'My membership'} description={locale==='sv'?'Planer, priser och kontoalternativ':'Plans, pricing and account options'} icon={CreditCard}><MembershipSection
+            <DashboardPanel title={locale==='sv'?'Mitt medlemskap':'My membership'} description={locale==='sv'?'Planer, priser och kontoalternativ':'Plans, pricing and account options'} page="membership" icon={CreditCard}><MembershipSection
               user={user}
               plan={effectivePlan}
               pricing={pricing}

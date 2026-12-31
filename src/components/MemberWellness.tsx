@@ -1,3 +1,4 @@
+import { DashboardView } from './DashboardViews';
 import { mealIntakeReceiptMatches } from '../utils/mealInsights';
 import { DemoFoodSearch } from './FoodSearch';
 import { FloatingAssistant } from './FloatingAssistant';
@@ -93,112 +94,146 @@ export function MemberWellness({
   }
   if (!state)
     return (
-      <section className="experience-card">
-        <h2>Måltider, återhämtning, familj och assistent</h2>
-        <div className="flex flex-wrap gap-3 text-xs">
-          {[
-            ['meal-planner', 'Måltider / Meals'],
-            ['recovery-days', 'Återhämtning / Recovery'],
-            ['family-membership', 'Familj / Family'],
-            ['training-assistant', 'Assistent / Coach'],
-            ['account-data', 'Dina uppgifter / Your data'],
-          ].map(([id, label]) => (
-            <p key={id} id={id} className="scroll-mt-48">
-              {label}
-            </p>
-          ))}
-        </div>
-        <p role={error ? 'alert' : 'status'}>
-          {error || 'Laddar ditt privata konto… / Loading…'}
-        </p>
-        {error && (
-          <button
-            className="experience-button secondary"
-            onClick={() => setAttempt((v) => v + 1)}
-          >
-            Försök igen / Retry
-          </button>
-        )}
-      </section>
+      <DashboardView page={['meals', 'recovery', 'membership', 'account']}>
+        <section className="experience-card">
+          <h2>Måltider, återhämtning, familj och assistent</h2>
+          <div className="flex flex-wrap gap-3 text-xs">
+            {[
+              ['meal-planner', 'Måltider / Meals'],
+              ['recovery-days', 'Återhämtning / Recovery'],
+              ['family-membership', 'Familj / Family'],
+              ['training-assistant', 'Assistent / Coach'],
+              ['account-data', 'Dina uppgifter / Your data'],
+            ].map(([id, label]) => (
+              <p key={id} id={id} className="scroll-mt-48">
+                {label}
+              </p>
+            ))}
+          </div>
+          <p role={error ? 'alert' : 'status'}>
+            {error || 'Laddar ditt privata konto… / Loading…'}
+          </p>
+          {error && (
+            <button
+              className="experience-button secondary"
+              onClick={() => setAttempt((v) => v + 1)}
+            >
+              Försök igen / Retry
+            </button>
+          )}
+        </section>
+      </DashboardView>
     );
   return (
-    <div className="mx-auto max-w-6xl p-4 space-y-6">
-      {goalCheckIn(state, workouts, today()) && (
-        <aside className="experience-card space-y-2" aria-label="Goal check-in">
-          <h2 className="font-bold">Ditt nästa steg / Your next step</h2>
-          <p>{goalCheckIn(state, workouts, today())!.text}</p>
-          <p>
-            {goalCheckIn(state, workouts, today())!.kind !== 'recovery' &&
-              `${goalCheckIn(state, workouts, today())!.done} / ${state.goal.daysPerWeek} träningsdagar senaste 7 dagarna`}
-          </p>
-          <a
-            className="underline"
-            onClick={(e) => {
-              if (onNavigate) {
-                e.preventDefault();
-                onNavigate(
-                  goalCheckIn(state, workouts, today())!.destination.slice(1)
-                );
-              }
-            }}
-            href={goalCheckIn(state, workouts, today())!.destination}
-          >
-            Öppna nästa steg / Open next step
+    <div className="mx-auto max-w-6xl px-4 space-y-4">
+      {error && (
+        <p role="alert" className="experience-card text-sm">
+          {error}{' '}
+          <a href="#meal-planner" className="underline">
+            Öppna måltider och sparning / Open meals & save
           </a>
-          <p className="text-xs">
-            Baserat på visad träningshistorik; osparade pass kan ingå tills
-            servern bekräftat. Ingen bakgrundspush.
-          </p>
-        </aside>
-      )}
-      <section className="experience-card space-y-8">
-        <fieldset disabled={busy || foodBusy} className="space-y-8">
-          <MealsEditor state={state} onChange={setState} onBusy={setFoodBusy} />
-          <RecoveryEditor state={state} onChange={setState} />
-        </fieldset>
-        <p className="font-semibold">
-          {dirty
-            ? 'Osparade ändringar / Unsaved changes'
-            : `Bekräftad serverversion / Server revision: ${revision}`}
         </p>
-        <div className="flex flex-wrap gap-3">
-          <button
-            className="experience-button"
-            disabled={busy || foodBusy || !dirty}
-            onClick={() => void saveWellness()}
+      )}
+      {dirty && (
+        <p role="status" className="text-xs text-[var(--text-secondary)]">
+          Osparat måltids-/målutkast behålls vid sidbyte. / Unsaved meal/goal
+          draft retained when switching pages.{' '}
+          <a href="#meal-planner" className="underline">
+            Öppna / Open
+          </a>
+        </p>
+      )}
+      <DashboardView page="recovery">
+        {goalCheckIn(state, workouts, today()) && (
+          <aside
+            className="experience-card space-y-2"
+            aria-label="Goal check-in"
           >
-            Spara måltider, mål och samtycke / Save wellness
-          </button>
-          <button
-            className="experience-button secondary"
-            disabled={busy || foodBusy}
-            onClick={() =>
-              download('calathltx-wellness-draft.json', { revision, state })
-            }
-          >
-            Exportera utkast / Export draft
-          </button>
-          <button
-            className="underline"
-            disabled={busy || foodBusy}
-            onClick={() => {
-              if (
-                !dirty ||
-                confirm(
-                  'Exportera utkastet först. Läsa serverversion och ersätta utkast? / Replace draft with saved version?'
-                )
-              )
-                setAttempt((v) => v + 1);
-            }}
-          >
-            Läs serverversion / Reload saved
-          </button>
-        </div>
-        <p role="status">{notice}</p>
-        {error && (
-          <p role="alert">{error} · Utkastet är kvar. / Draft retained.</p>
+            <h2 className="font-bold">Ditt nästa steg / Your next step</h2>
+            <p>{goalCheckIn(state, workouts, today())!.text}</p>
+            <p>
+              {goalCheckIn(state, workouts, today())!.kind !== 'recovery' &&
+                `${goalCheckIn(state, workouts, today())!.done} / ${state.goal.daysPerWeek} träningsdagar senaste 7 dagarna`}
+            </p>
+            <a
+              className="underline"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate(
+                    goalCheckIn(state, workouts, today())!.destination.slice(1)
+                  );
+                }
+              }}
+              href={goalCheckIn(state, workouts, today())!.destination}
+            >
+              Öppna nästa steg / Open next step
+            </a>
+            <p className="text-xs">
+              Baserat på visad träningshistorik; osparade pass kan ingå tills
+              servern bekräftat. Ingen bakgrundspush.
+            </p>
+          </aside>
         )}
-      </section>
+      </DashboardView>
+      <DashboardView page={['meals', 'recovery']}>
+        <section className="experience-card space-y-8">
+          <fieldset disabled={busy || foodBusy} className="space-y-8">
+            <DashboardView page="meals">
+              <MealsEditor
+                state={state}
+                onChange={setState}
+                onBusy={setFoodBusy}
+              />
+            </DashboardView>
+            <DashboardView page="recovery">
+              <RecoveryEditor state={state} onChange={setState} />
+            </DashboardView>
+          </fieldset>
+          <p className="font-semibold">
+            {dirty
+              ? 'Osparade ändringar / Unsaved changes'
+              : `Bekräftad serverversion / Server revision: ${revision}`}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              className="experience-button"
+              disabled={busy || foodBusy || !dirty}
+              onClick={() => void saveWellness()}
+            >
+              Spara måltider, mål och samtycke / Save wellness
+            </button>
+            <button
+              className="experience-button secondary"
+              disabled={busy || foodBusy}
+              onClick={() =>
+                download('calathltx-wellness-draft.json', { revision, state })
+              }
+            >
+              Exportera utkast / Export draft
+            </button>
+            <button
+              className="underline"
+              disabled={busy || foodBusy}
+              onClick={() => {
+                if (
+                  !dirty ||
+                  confirm(
+                    'Exportera utkastet först. Läsa serverversion och ersätta utkast? / Replace draft with saved version?'
+                  )
+                )
+                  setAttempt((v) => v + 1);
+              }}
+            >
+              Läs serverversion / Reload saved
+            </button>
+          </div>
+          <p role="status">{notice}</p>
+          {error && (
+            <p role="alert">{error} · Utkastet är kvar. / Draft retained.</p>
+          )}
+        </section>
+      </DashboardView>
       <FloatingAssistant appMode={appMode} dirty={dirty}>
         <CoachChat
           consent={state.coachConsent}
@@ -254,8 +289,12 @@ export function MemberWellness({
           <p role="alert">{error} · Utkastet behålls. / Draft retained.</p>
         )}
       </FloatingAssistant>
-      <FamilyMembership />
-      <AccountDataTools />
+      <DashboardView page="membership">
+        <FamilyMembership />
+      </DashboardView>
+      <DashboardView page="account">
+        <AccountDataTools />
+      </DashboardView>
     </div>
   );
 }

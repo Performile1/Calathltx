@@ -1,5 +1,11 @@
+import {
+  useDashboardViews,
+  DASHBOARD_VIEWS,
+  type DashboardViewId,
+} from './DashboardViews';
 import { revealDashboardTarget } from './DashboardPanel';
 import {
+  LayoutDashboard,
   Trophy,
   Bell,
   ChartNoAxesCombined,
@@ -66,6 +72,73 @@ const ICONS: Record<string, LucideIcon> = {
 export function DashboardQuickNav() {
   const { locale } = useI18n(),
     sv = locale === 'sv';
+  const pages = useDashboardViews();
+  if (pages)
+    return (
+      <nav
+        aria-label={sv ? 'Dashboardsektioner' : 'Dashboard sections'}
+        className="sticky top-16 z-30 border-y border-[var(--border-subtle)] bg-[var(--bg-canvas)]/95 px-4 py-3 backdrop-blur-md"
+      >
+        <div className="mx-auto max-w-6xl">
+          <label className="block text-sm font-semibold lg:hidden">
+            {sv ? 'Välj sida' : 'Choose a page'}
+            <select
+              className="experience-input mt-1"
+              value={pages.view}
+              onChange={(e) =>
+                pages.navigate(e.target.value as DashboardViewId)
+              }
+            >
+              {DASHBOARD_VIEWS.map(([id, en, svText]) => (
+                <option key={id} value={id}>
+                  {sv ? svText : en}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="hidden lg:flex flex-wrap gap-2">
+            {DASHBOARD_VIEWS.map(([id, en, svText]) => {
+              const Icon = {
+                overview: LayoutDashboard,
+                training: Dumbbell,
+                progress: ChartNoAxesCombined,
+                meals: Utensils,
+                recovery: Heart,
+                friends: Users,
+                community: Globe,
+                membership: CreditCard,
+                account: ShieldCheck,
+              }[id];
+              return (
+                <a
+                  key={id}
+                  href={`?${
+                    typeof window === 'undefined'
+                      ? `page=dashboard&view=${id}`
+                      : (() => {
+                          const p = new URLSearchParams(window.location.search);
+                          p.set('view', id);
+                          return p.toString();
+                        })()
+                  }`}
+                  aria-current={pages.view === id ? 'page' : undefined}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+                      return;
+                    e.preventDefault();
+                    pages.navigate(id);
+                  }}
+                  className={`inline-flex items-center gap-2 min-h-11 rounded-lg border px-3 text-sm font-semibold ${pages.view === id ? 'bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)]' : 'border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]'}`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {sv ? svText : en}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </nav>
+    );
   return (
     <nav
       aria-label={sv ? 'Dashboardsektioner' : 'Dashboard sections'}
@@ -99,7 +172,16 @@ export function DashboardQuickNav() {
           {DASHBOARD_SECTIONS.map(([id, en, svLabel]) => (
             <a
               key={id}
-              onClick={(event) => {event.preventDefault();window.history.replaceState(null,'',`${window.location.pathname}${window.location.search}#${id}`);revealDashboardTarget(id,true);window.dispatchEvent(new HashChangeEvent('hashchange'));}}
+              onClick={(event) => {
+                event.preventDefault();
+                window.history.replaceState(
+                  null,
+                  '',
+                  `${window.location.pathname}${window.location.search}#${id}`
+                );
+                revealDashboardTarget(id, true);
+                window.dispatchEvent(new HashChangeEvent('hashchange'));
+              }}
               className="inline-flex shrink-0 gap-2 min-h-[44px] items-center rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg-subtle)] focus-visible:outline focus-visible:outline-2"
               href={`#${id}`}
             >
